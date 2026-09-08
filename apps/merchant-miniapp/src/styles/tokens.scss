@@ -1,23 +1,24 @@
-// 商家端设计 Token：与消费者端 tokens.scss 对齐，保证两端视觉一致。
-$bg-base: #f8f9fa;
-$bg-surface: #ffffff;
-$bg-muted: #f1f2f3;
+// 商家端设计 Token：以 docs/Merchant-Style.md 3.1「Token 对照表」为唯一口径。
+// 页面/组件只引用语义 Token（CSS 变量或本文件变量），禁止散落裸色值。
+$bg-base: #faf8f5; // 页面底色 --theme-bg
+$bg-surface: #ffffff; // 一级表面 --theme-surface
+$bg-muted: #f1f2f3; // 二级表面/悬停 --theme-bg-muted
 $bg-dark-base: #080c14;
 $bg-dark-surface: #111622;
 $bg-dark-raised: #161d2c;
-$accent-primary: #b45309;
-$accent-champagne: #fef3c7;
+$accent-primary: #d4a359; // 琥珀金主色 --theme-accent
+$accent-champagne: #f5ece1; // 浅金表面 --theme-accent-soft
 $accent-gold-light: #fde68a;
-$text-primary: #0f172a;
-$text-secondary: #64748b;
+$text-primary: #1c1917; // 主文字 --theme-text
+$text-secondary: #706e6b; // 正文/次级文字 --theme-text-secondary
 $text-dark-primary: #f8fafc;
 $text-dark-secondary: #94a3b8;
 $text-on-accent: #ffffff;
-$border-subtle: #e2e8f0;
-$border-gold-subtle: rgba(180, 83, 9, 0.24);
+$border-subtle: #eae4dc; // 普通边框 --theme-border
+$border-gold-subtle: rgba(180, 83, 9, 0.24); // 金色边框
 $border-dark-subtle: rgba(245, 158, 11, 0.15);
-$success-text: #047857;
-$success-bg: #ecfdf5;
+$success-text: #047857; // 成功色 --theme-success
+$success-bg: #ecfdf5; // 成功浅底
 $success-border: #a7f3d0;
 $shadow-luxury: 0 8rpx 24rpx -4rpx rgba(15, 23, 42, 0.06);
 $shadow-dark-luxury: 0 24rpx 64rpx -8rpx rgba(0, 0, 0, 0.6);
@@ -28,5 +29,5 @@ $font-mono: 'JetBrains Mono', 'SF Mono', monospace;
 // 兼容别名：保留旧名以支持渐进迁移
 $accent-gold: $accent-primary;
 // 商家端特有状态色
-$status-warning: #b45309;
-$status-danger: #be123c;
+$status-warning: #b45309; // 告警色（琥珀深金）
+$status-danger: #be123c; // 危险色 --theme-danger

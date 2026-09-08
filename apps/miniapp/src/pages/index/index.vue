@@ -17,12 +17,12 @@ const products = shallowRef<PublicProductResponse[]>([]);
 const isLoading = ref(false);
 const errorMessage = ref<string | null>(null);
 const categoryItems = [
-  { label: '戒指', icon: '/static/figma/home-light/ring.svg' },
-  { label: '项链', icon: '/static/figma/home-light/jewel.svg' },
-  { label: '耳饰', icon: '/static/figma/home-light/jewel.svg' },
-  { label: '手链', icon: '/static/figma/home-light/jewel.svg' },
-  { label: '腕表', icon: '/static/figma/home-light/watch.svg' },
-  { label: '更多', icon: '/static/figma/home-light/layers.svg' },
+  { label: '戒指', icon: '/static/figma/home-light/ring.png' },
+  { label: '项链', icon: '/static/figma/home-light/jewel.png' },
+  { label: '耳饰', icon: '/static/figma/home-light/jewel.png' },
+  { label: '手链', icon: '/static/figma/home-light/jewel.png' },
+  { label: '腕表', icon: '/static/figma/home-light/watch.png' },
+  { label: '更多', icon: '/static/figma/home-light/layers.png' },
 ] as const;
 const popularProducts = computed(() => products.value.slice(0, 2));
 const newProducts = computed(() => products.value.slice(2, 6));
@@ -78,16 +78,16 @@ onPullDownRefresh(async () => {
     <view class="status-bar" :style="{ height: `${statusBarHeight}px` }" />
     <view class="homepage-header">
       <view class="location-pill">
-        <image class="small-icon" src="/static/figma/home-light/map-pin.svg" mode="aspectFit" />
+        <image class="small-icon" src="/static/figma/home-light/map-pin.png" mode="aspectFit" />
         <text>上海国金中心店⌄</text>
       </view>
       <text class="brand-name">HARRY WINSTON</text>
-      <image class="scan-icon" src="/static/figma/home-light/scan.svg" mode="aspectFit" />
+      <image class="scan-icon" src="/static/figma/home-light/scan.png" mode="aspectFit" />
     </view>
 
     <view class="search-wrapper">
       <view class="search-shell" @click="handleOpenSearch()">
-        <image class="search-icon" src="/static/figma/home-light/search.svg" mode="aspectFit" />
+        <image class="search-icon" src="/static/figma/home-light/search.png" mode="aspectFit" />
         <text class="search-placeholder">搜索 经典钻戒、绝美对戒、经典链饰...</text>
       </view>
     </view>

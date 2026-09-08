@@ -3,7 +3,9 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { ProductIntakeService } from '../src/commerce/application/product-intake.service.js';
+import { InventoryService } from '../src/commerce/application/inventory.service.js';
 import { ProductService } from '../src/commerce/application/product.service.js';
+import { ProductReservationService } from '../src/commerce/application/product-reservation.service.js';
 import { PrismaService } from '../src/shared/infrastructure/prisma/prisma.service.js';
 
 const runDatabaseE2e = process.env.RUN_DATABASE_E2E === 'true';
@@ -58,6 +60,7 @@ describe.runIf(runDatabaseE2e)('product intake database flow', () => {
     await prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT set_config('app.current_tenant_id', ${tenantId}, true)`;
       await tx.productIntakeMedia.deleteMany({ where: { tenantId } });
+      await tx.productReservation.deleteMany({ where: { tenantId } });
       await tx.productImage.deleteMany({ where: { tenantId } });
       await tx.productIntake.deleteMany({ where: { tenantId } });
       await tx.inventoryTransaction.deleteMany({ where: { tenantId } });
@@ -136,6 +139,7 @@ describe.runIf(runDatabaseE2e)('product intake database flow', () => {
       condition: 'preowned' as const,
       categoryId,
       brandId,
+      storageLocation: 'A-01-03',
       stockQuantity: 2,
       appraiserEmployeeId: actorId,
       recycledAt: new Date().toISOString(),
@@ -151,6 +155,7 @@ describe.runIf(runDatabaseE2e)('product intake database flow', () => {
     ).rejects.toMatchObject({ response: { code: 40910 } });
     expect(stocked).toMatchObject({
       status: 'stocked',
+      storageLocation: 'A-01-03',
       stockQuantity: 2,
       inventoryAgeWarningDays: 90,
     });
@@ -163,6 +168,8 @@ describe.runIf(runDatabaseE2e)('product intake database flow', () => {
 
     const activeMain = await createAsset(prisma, tenantId, actorId, 'image/jpeg');
     const detail = await createAsset(prisma, tenantId, actorId, 'image/webp');
+    const detailVideo = await createAsset(prisma, tenantId, actorId, 'video/mp4');
+    const warrantyImage = await createAsset(prisma, tenantId, actorId, 'image/jpeg');
     const published = await service.create(tenantId, actorId, {
       ...request,
       idempotencyKey: `publish-${suffix}`,
@@ -170,14 +177,148 @@ describe.runIf(runDatabaseE2e)('product intake database flow', () => {
       title: '入库并上架商品',
       productImageAssetIds: [activeMain],
       detailImageAssetIds: [detail],
+      detailVideoAssetId: detailVideo,
+      detailVideoDurationSeconds: 12,
+      warrantyImageAssetIds: [warrantyImage],
       accessories: ['box'],
     });
     expect(published.status).toBe('published');
-    const publicProduct = await new ProductService(prisma).getPublic(tenantId, published.productId);
-    expect(publicProduct).toMatchObject({ name: '入库并上架商品', availableStockQty: 2 });
-    expect(publicProduct.detailMedia).toEqual([
-      expect.objectContaining({ assetId: detail, type: 'image' }),
+    const products = new ProductService(prisma);
+    const merchantProduct = await products.get(tenantId, published.productId);
+    expect(merchantProduct).toMatchObject({
+      storageLocation: 'A-01-03',
+      intakeSummary: {
+        appraiser: { id: actorId, displayName: '本店鉴定员' },
+        recycler: null,
+      },
+    });
+    expect(merchantProduct.intakeSummary?.stockedAt).toEqual(expect.any(String));
+    expect(
+      (await products.list(tenantId, {})).list.find(({ id }) => id === published.productId),
+    ).toMatchObject({
+      appraiserName: '本店鉴定员',
+      recyclingEmployeeName: null,
+    });
+    expect(merchantProduct.detailMedia).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ assetId: detail, type: 'image' }),
+        expect.objectContaining({
+          assetId: detailVideo,
+          type: 'video',
+          mimeType: 'video/mp4',
+          durationSeconds: 12,
+        }),
+        expect.objectContaining({ assetId: warrantyImage, type: 'image' }),
+      ]),
+    );
+
+    const movedProduct = await products.update(tenantId, actorId, published.productId, {
+      version: merchantProduct.version,
+      storageLocation: 'B-02-01',
+    });
+    expect(movedProduct.storageLocation).toBe('B-02-01');
+
+    const reservations = new ProductReservationService(prisma);
+    const reservationInput = {
+      idempotencyKey: `reservation-${suffix}`,
+      productId: published.productId,
+      variantId: movedProduct.variants[0]!.id,
+      quantity: 1,
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      depositDeclaredAmount: '500.00',
+      depositStatus: 'paid' as const,
+      reason: '客户到店复看',
+    };
+    const reservation = await reservations.create(tenantId, actorId, reservationInput);
+    expect(await reservations.get(tenantId, reservation.id)).toMatchObject({
+      id: reservation.id,
+      reservationNo: reservation.reservationNo,
+    });
+    await expect(reservations.get(foreignTenantId, reservation.id)).rejects.toMatchObject({
+      response: { code: 40420 },
+    });
+    expect((await reservations.create(tenantId, actorId, reservationInput)).id).toBe(
+      reservation.id,
+    );
+    expect(await reservations.list(tenantId, actorId, {})).toMatchObject({
+      total: 1,
+      summary: { activeCount: 1, myActiveCount: 1, depositPendingCount: 0 },
+    });
+    expect(
+      (await new InventoryService(prisma).getBalance(tenantId, reservation.variantId)).locked,
+    ).toBe(1);
+    expect((await products.get(tenantId, published.productId)).variants[0]).toMatchObject({
+      stockQty: 2,
+      lockedQty: 1,
+      availableStockQty: 1,
+    });
+    expect((await reservations.list(foreignTenantId, actorId, {})).total).toBe(0);
+    const canceled = await reservations.cancel(tenantId, actorId, reservation.id, {
+      version: reservation.version,
+      reason: '客户取消',
+    });
+    expect(canceled.status).toBe('canceled');
+    expect(
+      (await new InventoryService(prisma).getBalance(tenantId, reservation.variantId)).locked,
+    ).toBe(0);
+    expect((await products.get(tenantId, published.productId)).variants[0]).toMatchObject({
+      stockQty: 2,
+      lockedQty: 0,
+      availableStockQty: 2,
+    });
+
+    const expiring = await reservations.create(tenantId, actorId, {
+      ...reservationInput,
+      idempotencyKey: `reservation-expire-${suffix}`,
+    });
+    await prisma.productReservation.update({
+      where: { id: expiring.id },
+      data: { expiresAt: new Date(Date.now() - 1000) },
+    });
+    expect(await reservations.expireDue(tenantId)).toBe(1);
+    expect((await reservations.list(tenantId, actorId, { status: 'expired' })).total).toBe(1);
+    expect(
+      (await new InventoryService(prisma).getBalance(tenantId, reservation.variantId)).locked,
+    ).toBe(0);
+
+    const concurrent = await Promise.allSettled([
+      reservations.create(tenantId, actorId, {
+        ...reservationInput,
+        idempotencyKey: `reservation-race-a-${suffix}`,
+        quantity: 2,
+      }),
+      reservations.create(tenantId, actorId, {
+        ...reservationInput,
+        idempotencyKey: `reservation-race-b-${suffix}`,
+        quantity: 2,
+      }),
     ]);
+    expect(concurrent.filter((item) => item.status === 'fulfilled')).toHaveLength(1);
+    expect(concurrent.filter((item) => item.status === 'rejected')).toHaveLength(1);
+    const raceWinner = concurrent.find(
+      (item): item is PromiseFulfilledResult<Awaited<ReturnType<typeof reservations.create>>> =>
+        item.status === 'fulfilled',
+    );
+    if (!raceWinner) throw new Error('expected one concurrent reservation winner');
+    await reservations.cancel(tenantId, actorId, raceWinner.value.id, {
+      version: raceWinner.value.version,
+      reason: '并发测试清理',
+    });
+
+    const publicProduct = await products.getPublic(tenantId, published.productId);
+    expect(publicProduct).toMatchObject({ name: '入库并上架商品', availableStockQty: 2 });
+    expect(JSON.stringify(publicProduct)).not.toContain('storageLocation');
+    expect(JSON.stringify(publicProduct)).not.toContain('intakeSummary');
+    expect(publicProduct.detailMedia).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ assetId: detail, type: 'image' }),
+        expect.objectContaining({ assetId: detailVideo, type: 'video' }),
+      ]),
+    );
+    expect(publicProduct.detailMedia).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ assetId: warrantyImage })]),
+    );
+    await expect(products.get(foreignTenantId, published.productId)).rejects.toThrow('商品不存在');
   });
 
   it('rejects cross-tenant employees and conflicting idempotency reuse', async () => {

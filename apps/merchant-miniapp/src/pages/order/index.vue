@@ -1,9 +1,16 @@
 <!-- 开单：销售、寄卖、同行等业务开单入口（骨架页）。 -->
 <script setup lang="ts">
+import { onLoad } from '@dcloudio/uni-app';
+import { ref } from 'vue';
+
 import { useAppTheme } from '../../composables/use-app-theme';
 
 const { themeClass } = useAppTheme();
 const statusBarHeight = uni.getSystemInfoSync().statusBarHeight ?? 20;
+
+/** 商品详情「开单」跳转带来的已选商品参数。 */
+const selectedProductId = ref('');
+const selectedVariantId = ref('');
 
 const orderTypes = [
   { label: '销售开单', caption: '客户购买、收定金', icon: '/static/icons/order-list.svg' },
@@ -11,8 +18,14 @@ const orderTypes = [
   { label: '同行开单', caption: '同行调货、对接结算', icon: '/static/icons/circle.svg' },
 ] as const;
 
+onLoad((query) => {
+  const params = (query ?? {}) as Record<string, string | undefined>;
+  selectedProductId.value = params.productId ?? '';
+  selectedVariantId.value = params.variantId ?? '';
+});
+
 function handleTodo(): void {
-  uni.showToast({ title: '功能建设中，敬请期待', icon: 'none' });
+  void uni.showToast({ title: '功能建设中，敬请期待', icon: 'none' });
 }
 </script>
 
@@ -25,6 +38,11 @@ function handleTodo(): void {
       <view class="intro">
         <text class="intro-title">选择业务类型</text>
         <text class="intro-caption">开单后自动联动库存、锁单与经营报表</text>
+      </view>
+      <view v-if="selectedProductId" class="selected-tip">
+        <text class="selected-tip-text">
+          已选择商品{{ selectedVariantId ? `（规格 ${selectedVariantId.slice(0, 8)}…）` : '' }}，开单功能建设中
+        </text>
       </view>
       <view class="type-list">
         <view
@@ -83,6 +101,16 @@ function handleTodo(): void {
 }
 .intro-caption {
   color: var(--theme-text-muted);
+  font-size: 24rpx;
+}
+.selected-tip {
+  margin-bottom: 20rpx;
+  padding: 16rpx 24rpx;
+  border-radius: $radius-control;
+  background: var(--theme-accent-soft);
+}
+.selected-tip-text {
+  color: #b45309;
   font-size: 24rpx;
 }
 .type-list {

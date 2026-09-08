@@ -11,6 +11,7 @@ import { AuditController } from './interfaces/audit.controller.js';
 import { RlsTenantProbeService } from './application/rls-tenant-probe.service.js';
 import { RlsProbeController } from './interfaces/rls-probe.controller.js';
 import { BillingModule } from '../billing/billing.module.js';
+import { PublicTenantResolverService } from './application/public-tenant-resolver.service.js';
 
 @Module({
   imports: [BillingModule],
@@ -22,7 +23,8 @@ import { BillingModule } from '../billing/billing.module.js';
     RbacService,
     AuditLogService,
     RlsTenantProbeService,
+    PublicTenantResolverService,
   ],
-  exports: [TenantContextResolver],
+  exports: [TenantContextResolver, PublicTenantResolverService],
 })
 export class TenantModule {}

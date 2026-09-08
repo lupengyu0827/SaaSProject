@@ -12,12 +12,17 @@ import {
   saveProductDraft,
   validateProductDraft,
 } from '../../api/modules/product.api';
+import { restoreUploadQueue } from '../../composables/media-upload-queue';
 import type { UploadQueueItem } from '../../composables/media-upload-queue';
 import { useAppTheme } from '../../composables/use-app-theme';
 import { productDraftFingerprint } from '../../composables/product-draft-autosave';
+import { CONDITION_GRADE_TEXT } from '../../constants/product-display';
 
 const { themeClass } = useAppTheme();
 const MEDIA_QUEUE_KEY = 'saas.merchant.mediaUploadQueue';
+/** 成色枚举顺序与文案，与在售列表/详情页共用 CONDITION_GRADE_TEXT 口径。 */
+const conditionValues = ['new', 'excellent', 'good', 'fair'] as const;
+const conditionRange = conditionValues.map((value) => CONDITION_GRADE_TEXT[value]);
 const productId = ref('');
 const product = shallowRef<ProductResponse | null>(null);
 const categories = shallowRef<CategoryResponse[]>([]);
@@ -28,7 +33,17 @@ const previewing = ref(false);
 const initialized = ref(false);
 const saveMessage = ref('尚未保存');
 const uploadedItems = shallowRef<UploadQueueItem[]>([]);
-const form = reactive({
+/** 草稿编辑器表单状态：conditionGrade 显式收窄为成色枚举，保证与后端契约一致。 */
+interface EditorFormState {
+  name: string;
+  description: string;
+  categoryId: string;
+  price: string;
+  conditionGrade: 'new' | 'excellent' | 'good' | 'fair';
+  material: string;
+  color: string;
+}
+const form = reactive<EditorFormState>({
   name: '',
   description: '',
   categoryId: '',
@@ -93,7 +108,7 @@ async function saveNow(): Promise<ProductResponse | null> {
       description: form.description || null,
       categoryId: form.categoryId || null,
       price: form.price || '0.00',
-      conditionGrade: form.conditionGrade as 'new' | 'excellent' | 'good' | 'fair',
+      conditionGrade: form.conditionGrade,
       material: form.material || null,
       color: form.color || null,
     });
@@ -194,17 +209,8 @@ function showPublishIssues(issues: ProductPublishIssue[]): Promise<void> {
 }
 
 function restoreUploadedItems(): void {
-  const stored = uni.getStorageSync<unknown>(MEDIA_QUEUE_KEY);
-  uploadedItems.value = Array.isArray(stored) ? stored.filter(isUploadQueueItem) : [];
-}
-function isUploadQueueItem(value: unknown): value is UploadQueueItem {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'id' in value &&
-    'status' in value &&
-    'filePath' in value
-  );
+  // 复用上传队列的恢复/校验逻辑，避免本页自行实现宽松版校验导致状态口径不一致。
+  uploadedItems.value = restoreUploadQueue(uni.getStorageSync<unknown>(MEDIA_QUEUE_KEY));
 }
 
 watch(form, scheduleSave);
@@ -300,17 +306,15 @@ onUnload(() => {
         <view class="field">
           <text class="label">成色</text>
           <picker
-            :range="['全新', '近新', '良好', '有使用痕迹']"
-            :value="['new', 'excellent', 'good', 'fair'].indexOf(form.conditionGrade)"
+            :range="conditionRange"
+            :value="conditionValues.indexOf(form.conditionGrade)"
             @change="
               form.conditionGrade =
-                ['new', 'excellent', 'good', 'fair'][Number($event.detail.value)] ?? 'excellent'
+                conditionValues[Number($event.detail.value)] ?? 'excellent'
             "
           >
             <view class="input-shell picker-display">{{
-              { new: '全新', excellent: '近新', good: '良好', fair: '有使用痕迹' }[
-                form.conditionGrade
-              ]
+              CONDITION_GRADE_TEXT[form.conditionGrade]
             }}</view>
           </picker>
         </view>

@@ -133,7 +133,7 @@ function productImage(product: PublicProductResponse): string | null {
     <view class="status-bar" :style="{ height: `${statusBarHeight}px` }" />
     <view class="search-header">
       <view class="search-shell">
-        <image class="search-icon" src="/static/figma/home-light/search.svg" mode="aspectFit" />
+        <image class="search-icon" src="/static/figma/home-light/search.png" mode="aspectFit" />
         <input
           v-model="keyword"
           class="search-input"
@@ -158,7 +158,7 @@ function productImage(product: PublicProductResponse): string | null {
           <image
             v-if="searchHistory.length"
             class="trash-icon"
-            src="/static/figma/home-light/layers.svg"
+            src="/static/figma/home-light/layers.png"
             mode="aspectFit"
             @click="clearHistory"
           />
@@ -244,7 +244,7 @@ function productImage(product: PublicProductResponse): string | null {
             <text class="recommend-series">{{ product.attributes.material ?? '私人藏品' }}</text>
             <text class="recommend-name">{{ product.name }}</text>
             <view v-if="product.rating != null" class="recommend-rating">
-              <image class="star-icon" src="/static/figma/home-light/star.svg" mode="aspectFit" />
+              <image class="star-icon" src="/static/figma/home-light/star.png" mode="aspectFit" />
               <text class="rating-text">{{ product.rating.toFixed(1) }}{{ product.reviewCount != null ? ` (${product.reviewCount})` : '' }}</text>
             </view>
             <text class="recommend-price">{{ productPrice(product) }}</text>

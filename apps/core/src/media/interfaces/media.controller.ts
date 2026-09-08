@@ -23,6 +23,7 @@ import type {
   MediaUploadSessionResponse,
 } from '@saas/contracts';
 import { MediaService } from '../application/media.service.js';
+import { PublicTenantResolverService } from '../../tenant/application/public-tenant-resolver.service.js';
 
 interface UploadedMediaFile {
   buffer: Buffer;
@@ -36,7 +37,11 @@ interface MediaHttpResponse {
 
 @Controller('internal/media')
 export class MediaController {
-  constructor(@Inject(MediaService) private readonly media: MediaService) {}
+  constructor(
+    @Inject(MediaService) private readonly media: MediaService,
+    @Inject(PublicTenantResolverService)
+    private readonly publicTenants: PublicTenantResolverService,
+  ) {}
 
   @Get('limits')
   limits(): MediaUploadLimitsResponse {
@@ -98,6 +103,17 @@ export class MediaController {
     @Res() response: MediaHttpResponse,
   ): Promise<void> {
     const asset = await this.media.readPublic(tenantId, id);
+    response.type(asset.mimeType).send(asset.content);
+  }
+
+  @Get('public/stores/:storeCode/assets/:id/content')
+  async publicStoreContent(
+    @Param('storeCode') storeCode: string,
+    @Param('id') id: string,
+    @Res() response: MediaHttpResponse,
+  ): Promise<void> {
+    const store = await this.publicTenants.resolve(storeCode);
+    const asset = await this.media.readPublic(store.tenantId, id);
     response.type(asset.mimeType).send(asset.content);
   }
 }

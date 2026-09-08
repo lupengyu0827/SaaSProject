@@ -7,6 +7,7 @@ export interface AuthenticatedActor {
 }
 
 export interface SaasRequest extends Request {
+  requestId?: string;
   tenantId?: string;
   actor?: AuthenticatedActor;
   tenantState?: TenantAccessState;

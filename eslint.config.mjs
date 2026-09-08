@@ -44,6 +44,10 @@ export default tseslint.config(
     },
     rules: {
       'vue/multi-word-component-names': 'off',
+      // 商家端统一使用 uView-Plus，其 props 官方为 camelCase（如 placeholderStyle / inputAlign / customStyle），
+      // 与 kebab-case 规则冲突且无法通过 ignoreCustomAttributes 枚举，故关闭。
+      'vue/attribute-hyphenation': 'off',
+      'vue/v-on-event-hyphenation': 'off',
     },
   },
 );

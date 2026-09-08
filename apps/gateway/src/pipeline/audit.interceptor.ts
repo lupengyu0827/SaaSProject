@@ -2,18 +2,25 @@ import {
   type CallHandler,
   type ExecutionContext,
   Injectable,
+  Logger,
   type NestInterceptor,
 } from '@nestjs/common';
 import type { CreateAuditLogRequest } from '@saas/contracts';
+import type { Response } from 'express';
 import type { Observable } from 'rxjs';
 import { tap } from 'rxjs';
 
+import { resolveTraceId } from '../http/request-trace.js';
 import type { SaasRequest } from './request-context.js';
 
 @Injectable()
 export class AuditInterceptor implements NestInterceptor {
+  private readonly logger = new Logger(AuditInterceptor.name);
+
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const request = context.switchToHttp().getRequest<SaasRequest>();
+    const response = context.switchToHttp().getResponse<Response>();
+    const requestId = resolveTraceId(request, response);
     return next.handle().pipe(
       tap(() => {
         if (
@@ -27,7 +34,7 @@ export class AuditInterceptor implements NestInterceptor {
             actorType: request.actor.type,
             action: request.method.toLowerCase(),
             resourceType: normalizeResourceType(request.path),
-            requestId: request.header('x-request-id') ?? crypto.randomUUID(),
+            requestId,
             ip: request.ip,
             userAgent: request.header('user-agent'),
           });
@@ -44,8 +51,15 @@ export class AuditInterceptor implements NestInterceptor {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(input),
       });
-    } catch {
-      // Audit delivery will move to a durable queue when the event bus is introduced.
+    } catch (error) {
+      this.logger.warn(
+        JSON.stringify({
+          event: 'audit_delivery_failed',
+          requestId: input.requestId ?? null,
+          tenantId: input.tenantId,
+          error: error instanceof Error ? error.message : 'unknown error',
+        }),
+      );
     }
   }
 }

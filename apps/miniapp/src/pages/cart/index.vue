@@ -7,6 +7,7 @@ import { computed, ref, shallowRef } from 'vue';
 import { getCart } from '../../api/modules/cart.api';
 import { listActiveProducts } from '../../api/modules/product.api';
 import HomeProductCard from '../../components/product/HomeProductCard.vue';
+import { isLoggedIn, requireLogin } from '../../composables/use-auth';
 import { useAppTheme } from '../../composables/use-app-theme';
 import { useSafeArea } from '../../composables/use-safe-area';
 import { formatCurrency } from '../../utils/product-view';
@@ -82,10 +83,10 @@ function toggleManage(): void {
 
 function handleCheckout(): void {
   if (!cart.value?.summary.selectedCount) {
-    uni.showToast({ title: '请先选择藏品', icon: 'none' });
+    void uni.showToast({ title: '请先选择藏品', icon: 'none' });
     return;
   }
-  uni.showToast({ title: '结算将在私域成交链路后上线', icon: 'none' });
+  void uni.showToast({ title: '结算将在私域成交链路后上线', icon: 'none' });
 }
 
 function handleDelete(item: CartItemResponse): void {
@@ -123,7 +124,14 @@ function multiplyDecimal(price: string, quantity: number): string {
   return `${integer}.${rem}`;
 }
 
-onLoad(() => void loadCart());
+async function bootstrapAuth(): Promise<void> {
+  if (isLoggedIn()) await loadCart();
+  else await requireLogin();
+}
+
+onLoad(() => {
+  void bootstrapAuth();
+});
 </script>
 
 <template>

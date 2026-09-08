@@ -26,7 +26,10 @@ import {
   getRecyclingTypes,
 } from '../../api/modules/intake.api';
 import { confirmMediaUpload, createMediaUploadSession, uploadMediaFile } from '../../api/modules/media.api';
+import ImageGrid from '../../components/intake/ImageGrid.vue';
 import { useAppTheme } from '../../composables/use-app-theme';
+import { ACCESSORY_TEXT, WARRANTY_TEXT } from '../../constants/product-display';
+import type { ImageGroupKey, ImageItem } from '../../types/media';
 
 const { themeClass } = useAppTheme();
 
@@ -40,35 +43,18 @@ const CONDITION_OPTIONS: { label: string; value: ProductCondition }[] = [
   { label: '闲置未使用', value: 'unused' },
   { label: '二手', value: 'preowned' },
 ];
-const WARRANTY_OPTIONS: { label: string; value: WarrantyCardStatus }[] = [
-  { label: '有', value: 'present' },
-  { label: '无', value: 'absent' },
-];
+/** 保卡选项：文案与商品详情页共用 WARRANTY_TEXT 口径。 */
+const WARRANTY_OPTIONS: { label: string; value: WarrantyCardStatus }[] = (
+  Object.entries(WARRANTY_TEXT) as [WarrantyCardStatus, string][]
+).map(([value, label]) => ({ label, value }));
 /** 适用人群：单选。 */
 const SUITABLE_OPTIONS = ['通用', '男', '女'];
-const ACCESSORY_OPTIONS: { label: string; value: ProductAccessory }[] = [
-  { label: '无', value: 'none' },
-  { label: '包装盒', value: 'box' },
-  { label: '发票', value: 'invoice' },
-  { label: '收据', value: 'receipt' },
-  { label: '保卡', value: 'warranty_card' },
-  { label: '身份证', value: 'identity_card' },
-  { label: '防尘袋', value: 'dust_bag' },
-  { label: '说明书', value: 'manual' },
-  { label: '品牌包', value: 'bag' },
-];
+/** 附件选项：文案与商品详情页共用 ACCESSORY_TEXT 口径。 */
+const ACCESSORY_OPTIONS: { label: string; value: ProductAccessory }[] = (
+  Object.entries(ACCESSORY_TEXT) as [ProductAccessory, string][]
+).map(([value, label]) => ({ label, value }));
 
 /** 图片分组（key 对应提交字段，value 为前端展示数组）。 */
-type ImageItem = { path: string; assetId: string; uploading: boolean; progress: number; error: boolean };
-type ImageGroupKey = 'product' | 'detail' | 'recycling' | 'warranty' | 'remark';
-
-const groupMax: Record<ImageGroupKey, number> = {
-  product: 9,
-  detail: 50,
-  recycling: 9,
-  warranty: 9,
-  remark: 25,
-};
 const groupPurpose: Record<ImageGroupKey, 'product' | 'recycling'> = {
   product: 'product',
   detail: 'product',
@@ -77,11 +63,47 @@ const groupPurpose: Record<ImageGroupKey, 'product' | 'recycling'> = {
   remark: 'product',
 };
 
-const form = reactive({
+/** 入库表单状态：显式类型约束枚举字段，避免 reactive 推断丢失联合类型。 */
+interface IntakeFormState {
+  title: string;
+  description: string;
+  customTips: string;
+  condition: ProductCondition;
+  categoryId: string;
+  brandId: string;
+  seriesId: string;
+  modelId: string;
+  material: string;
+  size: string;
+  officialGuidePrice: string;
+  productCode: string;
+  ownershipType: ProductOwnershipType;
+  stockQuantity: string;
+  inventoryAgeWarningDays: string;
+  totalCostPrice: string;
+  peerPrice: string;
+  agentPrice: string;
+  salePrice: string;
+  appraiserEmployeeId: string;
+  recyclingTypeId: string;
+  recyclingEmployeeId: string;
+  recyclingNotes: string;
+  recycledAt: string;
+  audience: string;
+  warrantyCard: WarrantyCardStatus;
+  warrantyCardYear: string;
+  uniqueCode: string;
+  tagsText: string;
+  accessories: ProductAccessory[];
+  internalNotes: string;
+  detailVideoDuration: number;
+}
+
+const form = reactive<IntakeFormState>({
   title: '',
   description: '',
   customTips: '',
-  condition: 'unused' as ProductCondition,
+  condition: 'unused',
   categoryId: '',
   brandId: '',
   seriesId: '',
@@ -90,7 +112,7 @@ const form = reactive({
   size: '',
   officialGuidePrice: '',
   productCode: '',
-  ownershipType: 'owned' as ProductOwnershipType,
+  ownershipType: 'owned',
   stockQuantity: '',
   inventoryAgeWarningDays: '90',
   totalCostPrice: '0.00',
@@ -103,11 +125,11 @@ const form = reactive({
   recyclingNotes: '',
   recycledAt: '',
   audience: '',
-  warrantyCard: 'absent' as WarrantyCardStatus,
+  warrantyCard: 'absent',
   warrantyCardYear: '',
   uniqueCode: '',
   tagsText: '',
-  accessories: [] as ProductAccessory[],
+  accessories: [],
   internalNotes: '',
   detailVideoDuration: 0,
 });
@@ -130,8 +152,15 @@ const uploadingCount = ref(0);
 const submitting = ref(false);
 const action = ref<ProductIntakeAction>('stock_only');
 const pageTitle = ref('商品入库');
+/** 本次入库单的幂等键：进入页面时生成一次并整单复用，重试不换 key，保证后端去重生效。 */
+const idempotencyKey = ref('');
 
-/** uView 组件定制样式（对齐琥珀金浅色表单视觉）。 */
+/**
+ * uView 组件定制样式。
+ * 色值对应语义 Token：背景 #faf8f5 = --theme-bg，主色 #d4a359 = --theme-accent，
+ * 深金 #b45309 = 规范 3.1「琥珀深金」，占位 #9e9a96 = --theme-text-muted。
+ * （uView 的 customStyle 为 JS 对象，无法直接引用 SCSS 变量，值需与 themes.scss 保持同步。）
+ */
 const inputFieldStyle = { width: '100%', height: '80rpx', background: '#faf8f5', borderRadius: '12rpx', padding: '0 24rpx' };
 const inputMonoStyle = { width: '100%', height: '80rpx', background: '#faf8f5', borderRadius: '12rpx', padding: '0 24rpx', fontFamily: 'monospace' };
 const textareaFieldStyle = { width: '100%', background: '#faf8f5', borderRadius: '12rpx', padding: '16rpx 24rpx' };
@@ -146,11 +175,16 @@ const imageGroups: Record<ImageGroupKey, { list: typeof productImages; max: numb
   remark: { list: remarkImages, max: 25 },
 };
 
-const currentDate = computed(() => {
-  const now = new Date();
+/** 将 ISO 8601 时间转为本地展示字符串（YYYY-MM-DD HH:mm）。
+ * 提交给后端的 recycledAt 始终是 ISO 8601（toISOString），仅展示层转本地，避免 UTC 偏移 8 小时。 */
+function formatLocalDateTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
   const pad = (n: number): string => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-});
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(
+    date.getHours(),
+  )}:${pad(date.getMinutes())}`;
+}
 
 function pickerLabel(
   options: { label: string; value: string }[],
@@ -230,14 +264,28 @@ async function uploadImageToAsset(
   return asset.id;
 }
 
-function addImageItem(group: ImageGroupKey, path: string): void {
-  const entry = imageGroups[group];
-  const item: ImageItem = { path, assetId: '', uploading: true, progress: 0, error: false };
-  entry.list.value.push(item);
+/**
+ * 上传串行队列：微信 uploadFile 并发上限约 5，超限请求会挂起（不回调），
+ * 表现为"永远上传中"。所有文件排队逐个上传，前序失败不阻断队列。
+ */
+let uploadChain: Promise<unknown> = Promise.resolve();
+
+/** 启动一次上传并跟踪条目状态；图片与视频共用同一套进度/失败/重试逻辑。 */
+function startUpload(
+  item: ImageItem,
+  group: ImageGroupKey,
+  path: string,
+  failToast = '图片上传失败，点击可重试',
+): void {
+  item.uploading = true;
+  item.error = false;
+  item.progress = 0;
   uploadingCount.value += 1;
-  void uploadImageToAsset(path, groupPurpose[group], (progress) => {
-    item.progress = progress;
-  })
+  uploadChain = uploadChain
+    .catch(() => undefined)
+    .then(() => uploadImageToAsset(path, groupPurpose[group], (progress) => {
+      item.progress = progress;
+    }))
     .then((assetId) => {
       item.assetId = assetId;
       item.uploading = false;
@@ -245,36 +293,25 @@ function addImageItem(group: ImageGroupKey, path: string): void {
     .catch(() => {
       item.uploading = false;
       item.error = true;
-      void uni.showToast({ title: '图片上传失败，点击图片可重试', icon: 'none' });
+      void uni.showToast({ title: failToast, icon: 'none' });
     })
     .finally(() => {
       uploadingCount.value -= 1;
     });
 }
 
+function addImageItem(group: ImageGroupKey, path: string): void {
+  const entry = imageGroups[group];
+  const item: ImageItem = { path, assetId: '', uploading: false, progress: 0, error: false };
+  entry.list.value.push(item);
+  startUpload(item, group, path);
+}
+
 /** 重试上传失败图片。 */
 function retryImage(group: ImageGroupKey, index: number): void {
-  const entry = imageGroups[group];
-  const item = entry.list.value[index];
+  const item = imageGroups[group].list.value[index];
   if (!item || item.uploading) return;
-  item.uploading = true;
-  item.error = false;
-  item.progress = 0;
-  uploadingCount.value += 1;
-  void uploadImageToAsset(item.path, groupPurpose[group], (progress) => {
-    item.progress = progress;
-  })
-    .then((assetId) => {
-      item.assetId = assetId;
-      item.uploading = false;
-    })
-    .catch(() => {
-      item.uploading = false;
-      item.error = true;
-    })
-    .finally(() => {
-      uploadingCount.value -= 1;
-    });
+  startUpload(item, group, item.path);
 }
 
 function pickImages(group: ImageGroupKey): void {
@@ -303,25 +340,15 @@ function pickVideo(): void {
     success: (res) => {
       const file = res.tempFiles[0];
       if (!file) return;
-      detailVideo.value = { path: file.tempFilePath, assetId: '', uploading: true, progress: 0, error: false };
+      detailVideo.value = {
+        path: file.tempFilePath,
+        assetId: '',
+        uploading: false,
+        progress: 0,
+        error: false,
+      };
       form.detailVideoDuration = Math.round(file.duration ?? 0);
-      uploadingCount.value += 1;
-      void uploadImageToAsset(file.tempFilePath, 'product', (progress) => {
-        if (detailVideo.value) detailVideo.value.progress = progress;
-      })
-        .then((assetId) => {
-          if (detailVideo.value) {
-            detailVideo.value.assetId = assetId;
-            detailVideo.value.uploading = false;
-          }
-        })
-        .catch(() => {
-          if (detailVideo.value) detailVideo.value.error = true;
-          void uni.showToast({ title: '视频上传失败，点击可重试', icon: 'none' });
-        })
-        .finally(() => {
-          uploadingCount.value -= 1;
-        });
+      startUpload(detailVideo.value, 'product', file.tempFilePath, '视频上传失败，点击可重试');
     },
   });
 }
@@ -330,25 +357,7 @@ function pickVideo(): void {
 function retryVideo(): void {
   const video = detailVideo.value;
   if (!video || video.uploading) return;
-  video.uploading = true;
-  video.error = false;
-  video.progress = 0;
-  uploadingCount.value += 1;
-  void uploadImageToAsset(video.path, 'product', (progress) => {
-    if (detailVideo.value) detailVideo.value.progress = progress;
-  })
-    .then((assetId) => {
-      if (detailVideo.value) {
-        detailVideo.value.assetId = assetId;
-        detailVideo.value.uploading = false;
-      }
-    })
-    .catch(() => {
-      if (detailVideo.value) detailVideo.value.error = true;
-    })
-    .finally(() => {
-      uploadingCount.value -= 1;
-    });
+  startUpload(video, 'product', video.path, '视频上传失败，点击可重试');
 }
 
 /** 商品附件多选弹层。 */
@@ -359,17 +368,8 @@ const accessorySummary = computed(() =>
     .join('、'),
 );
 
-/* ---------- uView u-picker 统一弹层选择 ---------- */
-type PickerKind =
-  | 'ownership'
-  | 'condition'
-  | 'category'
-  | 'brand'
-  | 'series'
-  | 'model'
-  | 'appraiser'
-  | 'recyclingType'
-  | 'recyclingEmployee';
+/* ---------- uView u-picker 统一弹层选择（品牌/系列/型号已改为跳转新页） ---------- */
+type PickerKind = 'ownership' | 'condition' | 'category' | 'appraiser' | 'recyclingType' | 'recyclingEmployee';
 const pickerShow = ref(false);
 const pickerKind = ref<PickerKind>('ownership');
 const pickerColumns = computed<{ text: string; value: string }[][]>(() => {
@@ -380,12 +380,6 @@ const pickerColumns = computed<{ text: string; value: string }[][]>(() => {
       return [CONDITION_OPTIONS.map((option) => ({ text: option.label, value: option.value }))];
     case 'category':
       return [categories.value.map((item) => ({ text: item.name, value: item.id }))];
-    case 'brand':
-      return [brands.value.map((item) => ({ text: item.name, value: item.id }))];
-    case 'series':
-      return [series.value.map((item) => ({ text: item.name, value: item.id }))];
-    case 'model':
-      return [models.value.map((item) => ({ text: item.name, value: item.id }))];
     case 'appraiser':
       return [employees.value.map((item) => ({ text: item.displayName, value: item.id }))];
     case 'recyclingType':
@@ -399,7 +393,8 @@ function openPicker(kind: PickerKind): void {
   pickerShow.value = true;
 }
 function onPickerConfirm(event: { value: Record<string, unknown>[] }): void {
-  const value = String(event.value[0]?.value ?? '');
+  const raw = event.value[0]?.value;
+  const value = typeof raw === 'string' ? raw : '';
   switch (pickerKind.value) {
     case 'ownership':
       form.ownershipType = (value || 'owned') as ProductOwnershipType;
@@ -409,17 +404,6 @@ function onPickerConfirm(event: { value: Record<string, unknown>[] }): void {
       break;
     case 'category':
       form.categoryId = value;
-      break;
-    case 'brand':
-      form.brandId = value;
-      void handleBrandChange();
-      break;
-    case 'series':
-      form.seriesId = value;
-      break;
-    case 'model':
-      form.modelId = value;
-      handleModelChange();
       break;
     case 'appraiser':
       form.appraiserEmployeeId = value;
@@ -432,6 +416,74 @@ function onPickerConfirm(event: { value: Record<string, unknown>[] }): void {
       break;
   }
   pickerShow.value = false;
+}
+
+/* ---------- 品牌/系列/型号：跳转新页选择，eventChannel 接收回写 ---------- */
+type BrandSelectionPayload = { id: string; name: string; englishName: string | null; initial: string };
+type SeriesSelectionPayload = { id: string; name: string; brandId: string };
+type ModelSelectionPayload = {
+  id: string;
+  name: string;
+  seriesId: string | null;
+  seriesName: string | null;
+  officialGuidePrice: string | null;
+  defaultMaterial: string | null;
+  brandId: string;
+};
+
+function buildQuery(params: Record<string, string | null | undefined>): string {
+  // 微信小程序运行环境（JSCore）无 URLSearchParams，使用原生拼接。
+  const pairs: string[] = [];
+  for (const [key, value] of Object.entries(params)) {
+    if (value) pairs.push(`${encodeURIComponent(key)}=${encodeURIComponent(value)}`);
+  }
+  const suffix = pairs.join('&');
+  return suffix ? `?${suffix}` : '';
+}
+
+function chooseBrand(): void {
+  void uni.navigateTo({
+    url: '/pages/intake/brand-directory',
+    events: {
+      select: (data: BrandSelectionPayload) => {
+        form.brandId = data.id;
+        void handleBrandChange();
+      },
+    },
+  });
+}
+
+function chooseSeries(): void {
+  if (!form.brandId) return;
+  const brand = brands.value.find((b) => b.id === form.brandId);
+  void uni.navigateTo({
+    url: `/pages/intake/brand-series${buildQuery({ brandId: form.brandId, brandName: brand?.name ?? null })}`,
+    events: {
+      selectSeries: (data: SeriesSelectionPayload) => {
+        form.seriesId = data.id;
+      },
+    },
+  });
+}
+
+function chooseModel(): void {
+  if (!form.brandId) return;
+  const brand = brands.value.find((b) => b.id === form.brandId);
+  const currentSeries = series.value.find((s) => s.id === form.seriesId);
+  void uni.navigateTo({
+    url: `/pages/intake/brand-models${buildQuery({
+      brandId: form.brandId,
+      brandName: brand?.name ?? null,
+      seriesId: form.seriesId || null,
+      seriesName: currentSeries?.name ?? null,
+    })}`,
+    events: {
+      selectModel: (data: ModelSelectionPayload) => {
+        form.modelId = data.id;
+        handleModelChange();
+      },
+    },
+  });
 }
 
 function pickDateTime(): void {
@@ -448,6 +500,9 @@ function pickDateTime(): void {
 
 function validate(): string | null {
   if (productImages.value.length === 0) return '请至少上传 1 张商品图片';
+  if (productImages.value.some((img) => !img.assetId)) {
+    return '存在未上传成功的商品图片，请等待上传完成、重试失败项或移除后再提交';
+  }
   if (!form.title.trim()) return '请填写商品标题';
   if (!form.description.trim()) return '请填写商品描述';
   if (!form.categoryId) return '请选择商品分类';
@@ -472,7 +527,7 @@ async function handleSubmit(targetAction: ProductIntakeAction): Promise<void> {
   submitting.value = true;
   try {
     await createProductIntake({
-      idempotencyKey: `intake-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      idempotencyKey: idempotencyKey.value,
       action: targetAction,
       title: form.title.trim(),
       description: form.description.trim(),
@@ -517,7 +572,9 @@ async function handleSubmit(targetAction: ProductIntakeAction): Promise<void> {
       remarkImageAssetIds: remarkImages.value.map((item) => item.assetId),
     });
     void uni.showToast({ title: '入库成功', icon: 'success' });
-    setTimeout(() => uni.navigateBack(), 800);
+    setTimeout(() => {
+      void uni.navigateBack();
+    }, 800);
   } catch (error: unknown) {
     void uni.showToast({
       title: error instanceof Error ? error.message : '入库失败',
@@ -528,7 +585,7 @@ async function handleSubmit(targetAction: ProductIntakeAction): Promise<void> {
   }
 }
 
-onLoad(async (query) => {
+onLoad((query) => {
   const params = (query ?? {}) as Record<string, string | undefined>;
   if (params.ownership === 'consigned') form.ownershipType = 'consigned';
   if (params.ownership === 'pledged') form.ownershipType = 'pledged';
@@ -539,7 +596,8 @@ onLoad(async (query) => {
   }
   const now = new Date();
   form.recycledAt = now.toISOString();
-  await loadOptions();
+  idempotencyKey.value = `intake-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  void loadOptions();
 });
 </script>
 
@@ -551,23 +609,13 @@ onLoad(async (query) => {
         <text class="section-title">1. 商品图片</text>
         <text class="section-required">必填 · 最多 9 张</text>
       </view>
-      <view class="img-grid">
-        <view v-for="(img, index) in productImages" :key="img.path" class="img-item">
-          <image class="img-preview" :src="img.path" mode="aspectFill" />
-          <view v-if="img.uploading" class="img-mask">
-            <text class="img-mask-text">{{ img.progress > 0 && img.progress < 100 ? img.progress + '%' : '上传中' }}</text>
-          </view>
-          <view v-else-if="img.error" class="img-mask img-mask--error" @click.stop="retryImage('product', index)">
-            <text class="img-mask-text">上传失败·点此重试</text>
-          </view>
-          <view class="img-remove" @click.stop="removeImage('product', index)">×</view>
-        </view>
-        <view v-if="productImages.length < 9" class="img-add" @click="pickImages('product')">
-          <text class="img-add-plus">＋</text>
-          <text class="img-add-label">添加图片</text>
-          <text class="img-add-tip">{{ productImages.length }}/9</text>
-        </view>
-      </view>
+      <ImageGrid
+        :items="productImages"
+        :max="9"
+        @add="pickImages('product')"
+        @remove="removeImage('product', $event)"
+        @retry="retryImage('product', $event)"
+      />
     </view>
 
     <!-- 2. 商品资料 -->
@@ -649,7 +697,7 @@ onLoad(async (query) => {
       <view class="field">
         <text class="label">品牌 <text class="star">*</text></text>
         <view class="field-control">
-          <view class="picker-value" :class="{ 'picker-value--empty': !form.brandId }" @click="openPicker('brand')">
+          <view class="picker-value" :class="{ 'picker-value--empty': !form.brandId }" @click="chooseBrand">
             {{ brands.find((b) => b.id === form.brandId)?.name ?? '请选择品牌' }}
           </view>
         </view>
@@ -657,7 +705,11 @@ onLoad(async (query) => {
       <view class="field">
         <text class="label">系列</text>
         <view class="field-control">
-          <view class="picker-value" :class="{ 'picker-value--empty': !form.seriesId }" @click="form.brandId && openPicker('series')">
+          <view
+            class="picker-value"
+            :class="{ 'picker-value--empty': !form.seriesId, 'picker-value--disabled': !form.brandId }"
+            @click="chooseSeries"
+          >
             {{ series.find((s) => s.id === form.seriesId)?.name ?? (form.brandId ? '请选择系列' : '请先选择品牌') }}
           </view>
         </view>
@@ -665,8 +717,12 @@ onLoad(async (query) => {
       <view class="field">
         <text class="label">型号</text>
         <view class="field-control">
-          <view class="picker-value" :class="{ 'picker-value--empty': !form.modelId }" @click="form.brandId && openPicker('model')">
-            {{ models.find((m) => m.id === form.modelId)?.name ?? (form.brandId ? '选择型号自动带出系列' : '请先选择品牌') }}
+          <view
+            class="picker-value"
+            :class="{ 'picker-value--empty': !form.modelId, 'picker-value--disabled': !form.brandId }"
+            @click="chooseModel"
+          >
+            {{ models.find((m) => m.id === form.modelId)?.name ?? (form.brandId ? '请选择型号' : '请先选择品牌') }}
           </view>
         </view>
       </view>
@@ -851,28 +907,18 @@ onLoad(async (query) => {
       <view class="field">
         <text class="label">回收时间 <text class="star">*</text></text>
         <view class="picker-value" @click="pickDateTime">
-          {{ form.recycledAt ? form.recycledAt.replace('T', ' ').slice(0, 16) : '请选择回收时间' }}
+          {{ form.recycledAt ? formatLocalDateTime(form.recycledAt) : '请选择回收时间' }}
         </view>
       </view>
       <view class="field field--stack">
         <text class="label">回收留底图</text>
-        <view class="img-grid">
-          <view v-for="(img, index) in recyclingImages" :key="img.path" class="img-item">
-            <image class="img-preview" :src="img.path" mode="aspectFill" />
-            <view v-if="img.uploading" class="img-mask">
-              <text class="img-mask-text">{{ img.progress > 0 && img.progress < 100 ? img.progress + '%' : '上传中' }}</text>
-            </view>
-            <view v-else-if="img.error" class="img-mask img-mask--error" @click.stop="retryImage('recycling', index)">
-              <text class="img-mask-text">上传失败·点此重试</text>
-            </view>
-            <view class="img-remove" @click.stop="removeImage('recycling', index)">×</view>
-          </view>
-          <view v-if="recyclingImages.length < 9" class="img-add" @click="pickImages('recycling')">
-            <text class="img-add-plus">＋</text>
-            <text class="img-add-label">添加图片</text>
-            <text class="img-add-tip">{{ recyclingImages.length }}/9</text>
-          </view>
-        </view>
+        <ImageGrid
+          :items="recyclingImages"
+          :max="9"
+          @add="pickImages('recycling')"
+          @remove="removeImage('recycling', $event)"
+          @retry="retryImage('recycling', $event)"
+        />
       </view>
       <view class="field field--stack">
         <text class="label">回收备注</text>
@@ -953,23 +999,13 @@ onLoad(async (query) => {
       <view class="field field--stack">
         <text class="label">保卡 / 独立编码照片留底</text>
         <text class="field-hint">仅内部人员可见 · 最多 9 张</text>
-        <view class="img-grid">
-          <view v-for="(img, index) in warrantyImages" :key="img.path" class="img-item">
-            <image class="img-preview" :src="img.path" mode="aspectFill" />
-            <view v-if="img.uploading" class="img-mask">
-              <text class="img-mask-text">{{ img.progress > 0 && img.progress < 100 ? img.progress + '%' : '上传中' }}</text>
-            </view>
-            <view v-else-if="img.error" class="img-mask img-mask--error" @click.stop="retryImage('warranty', index)">
-              <text class="img-mask-text">上传失败·点此重试</text>
-            </view>
-            <view class="img-remove" @click.stop="removeImage('warranty', index)">×</view>
-          </view>
-          <view v-if="warrantyImages.length < 9" class="img-add" @click="pickImages('warranty')">
-            <text class="img-add-plus">＋</text>
-            <text class="img-add-label">添加图片</text>
-            <text class="img-add-tip">{{ warrantyImages.length }}/9</text>
-          </view>
-        </view>
+        <ImageGrid
+          :items="warrantyImages"
+          :max="9"
+          @add="pickImages('warranty')"
+          @remove="removeImage('warranty', $event)"
+          @retry="retryImage('warranty', $event)"
+        />
       </view>
       <view class="field">
         <text class="label">商品标签</text>
@@ -1004,23 +1040,13 @@ onLoad(async (query) => {
       <view class="field field--stack">
         <text class="label">细节图</text>
         <text class="field-hint">图片最多 50 张</text>
-        <view class="img-grid">
-          <view v-for="(img, index) in detailImages" :key="img.path" class="img-item">
-            <image class="img-preview" :src="img.path" mode="aspectFill" />
-            <view v-if="img.uploading" class="img-mask">
-              <text class="img-mask-text">{{ img.progress > 0 && img.progress < 100 ? img.progress + '%' : '上传中' }}</text>
-            </view>
-            <view v-else-if="img.error" class="img-mask img-mask--error" @click.stop="retryImage('detail', index)">
-              <text class="img-mask-text">上传失败·点此重试</text>
-            </view>
-            <view class="img-remove" @click.stop="removeImage('detail', index)">×</view>
-          </view>
-          <view v-if="detailImages.length < 50" class="img-add" @click="pickImages('detail')">
-            <text class="img-add-plus">＋</text>
-            <text class="img-add-label">添加图片</text>
-            <text class="img-add-tip">{{ detailImages.length }}/50</text>
-          </view>
-        </view>
+        <ImageGrid
+          :items="detailImages"
+          :max="50"
+          @add="pickImages('detail')"
+          @remove="removeImage('detail', $event)"
+          @retry="retryImage('detail', $event)"
+        />
       </view>
       <view class="field field--stack">
         <text class="label">细节视频</text>
@@ -1043,7 +1069,6 @@ onLoad(async (query) => {
         <view v-else class="video-add" @click="pickVideo">
           <text class="img-add-plus">＋</text>
           <text class="img-add-label">添加视频</text>
-          <text class="img-add-tip">添加视频</text>
         </view>
       </view>
       <view class="field field--stack">
@@ -1061,23 +1086,13 @@ onLoad(async (query) => {
       <view class="field field--stack">
         <text class="label">备注图片</text>
         <text class="field-hint">最多 25 张</text>
-        <view class="img-grid">
-          <view v-for="(img, index) in remarkImages" :key="img.path" class="img-item">
-            <image class="img-preview" :src="img.path" mode="aspectFill" />
-            <view v-if="img.uploading" class="img-mask">
-              <text class="img-mask-text">{{ img.progress > 0 && img.progress < 100 ? img.progress + '%' : '上传中' }}</text>
-            </view>
-            <view v-else-if="img.error" class="img-mask img-mask--error" @click.stop="retryImage('remark', index)">
-              <text class="img-mask-text">上传失败·点此重试</text>
-            </view>
-            <view class="img-remove" @click.stop="removeImage('remark', index)">×</view>
-          </view>
-          <view v-if="remarkImages.length < 25" class="img-add" @click="pickImages('remark')">
-            <text class="img-add-plus">＋</text>
-            <text class="img-add-label">添加图片</text>
-            <text class="img-add-tip">{{ remarkImages.length }}/25</text>
-          </view>
-        </view>
+        <ImageGrid
+          :items="remarkImages"
+          :max="25"
+          @add="pickImages('remark')"
+          @remove="removeImage('remark', $event)"
+          @retry="retryImage('remark', $event)"
+        />
       </view>
     </view>
 
@@ -1214,11 +1229,11 @@ onLoad(async (query) => {
   display: block;
   min-height: auto;
   padding-top: 20rpx;
-  padding-bottom: 20rpx;
+  padding-bottom: 36rpx;
 }
 .field--stack > .label {
   width: auto;
-  margin-bottom: 28rpx;
+  margin-bottom: 36rpx;
 }
 .star {
   color: var(--theme-accent);
@@ -1288,25 +1303,7 @@ onLoad(async (query) => {
   font-weight: 600;
 }
 
-/* 图片网格 */
-.img-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16rpx;
-}
-.img-item,
-.img-add {
-  position: relative;
-  width: 176rpx;
-  height: 176rpx;
-  overflow: hidden;
-  border-radius: 12rpx;
-}
-.img-preview {
-  width: 100%;
-  height: 100%;
-  background: var(--theme-accent-soft);
-}
+/* 图片网格样式已抽至 components/intake/ImageGrid.vue；以下保留视频区复用的遮罩与移除样式 */
 .img-mask {
   position: absolute;
   inset: 0;
@@ -1338,30 +1335,6 @@ onLoad(async (query) => {
   color: #fff;
   font-size: 28rpx;
   line-height: 1;
-}
-.img-add {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  border: 1rpx dashed rgba(180, 83, 9, 0.4);
-  background: var(--theme-accent-soft);
-}
-.img-add-plus {
-  color: var(--theme-accent);
-  font-size: 56rpx;
-  line-height: 1;
-}
-.img-add-label {
-  margin-top: 10rpx;
-  color: #b45309;
-  font-size: 22rpx;
-  font-weight: 500;
-}
-.img-add-tip {
-  margin-top: 4rpx;
-  color: var(--theme-text-muted);
-  font-size: 20rpx;
 }
 .video-item {
   position: relative;

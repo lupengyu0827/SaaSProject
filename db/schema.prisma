@@ -13,6 +13,7 @@ model Tenant {
   id                     String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name                   String                  @db.VarChar(100)
   subdomain              String                  @unique @db.VarChar(50)
+  publicStoreCode        String                  @unique @default(dbgenerated("'s_' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)")) @map("public_store_code") @db.VarChar(32)
   customDomain           String?                 @unique @map("custom_domain") @db.VarChar(100)
   isolationLevel         String                  @default("logical") @map("isolation_level") @db.VarChar(20)
   schemaName             String?                 @unique @map("schema_name") @db.VarChar(50)
@@ -41,6 +42,7 @@ model Tenant {
   recyclingTypes         RecyclingType[]
   productIntakes         ProductIntake[]
   productIntakeMedia     ProductIntakeMedia[]
+  productReservations    ProductReservation[]
 
   @@index([status])
   @@map("tenants")
@@ -483,28 +485,30 @@ model RecyclingType {
 }
 
 model Product {
-  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId    String           @map("tenant_id") @db.Uuid
-  categoryId  String?          @map("category_id") @db.Uuid
-  brandId     String?          @map("brand_id") @db.Uuid
-  code        String           @db.VarChar(50)
-  name        String           @db.VarChar(200)
-  description String?
-  attributes  Json             @default("{}")
-  seoSlug     String?          @map("seo_slug") @db.VarChar(200)
-  status      String           @default("draft") @db.VarChar(20)
-  sortOrder   Int              @default(0) @map("sort_order")
-  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
-  createdBy   String?          @map("created_by") @db.Uuid
-  updatedBy   String?          @map("updated_by") @db.Uuid
-  version     Int              @default(0)
-  deletedAt   DateTime?        @map("deleted_at") @db.Timestamptz(6)
-  category    Category?        @relation(fields: [categoryId], references: [id])
-  brand       Brand?           @relation(fields: [brandId], references: [id])
-  variants    ProductVariant[]
-  images      ProductImage[]
-  intake      ProductIntake?
+  id              String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId        String               @map("tenant_id") @db.Uuid
+  categoryId      String?              @map("category_id") @db.Uuid
+  brandId         String?              @map("brand_id") @db.Uuid
+  code            String               @db.VarChar(50)
+  name            String               @db.VarChar(200)
+  description     String?
+  attributes      Json                 @default("{}")
+  seoSlug         String?              @map("seo_slug") @db.VarChar(200)
+  storageLocation String?              @map("storage_location") @db.VarChar(100)
+  status          String               @default("draft") @db.VarChar(20)
+  sortOrder       Int                  @default(0) @map("sort_order")
+  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy       String?              @map("created_by") @db.Uuid
+  updatedBy       String?              @map("updated_by") @db.Uuid
+  version         Int                  @default(0)
+  deletedAt       DateTime?            @map("deleted_at") @db.Timestamptz(6)
+  category        Category?            @relation(fields: [categoryId], references: [id])
+  brand           Brand?               @relation(fields: [brandId], references: [id])
+  variants        ProductVariant[]
+  images          ProductImage[]
+  intake          ProductIntake?
+  reservations    ProductReservation[]
 
   @@unique([tenantId, code])
   @@unique([tenantId, seoSlug])
@@ -597,6 +601,7 @@ model ProductVariant {
   updatedAt             DateTime               @updatedAt @map("updated_at") @db.Timestamptz(6)
   product               Product                @relation(fields: [productId], references: [id], onDelete: Cascade)
   inventoryTransactions InventoryTransaction[]
+  reservations          ProductReservation[]
   orderItems            OrderItem[]
 
   @@unique([tenantId, sku])
@@ -871,6 +876,47 @@ model InventoryTransaction {
   @@unique([tenantId, variantId, type, referenceType, referenceId])
   @@index([tenantId, variantId, createdAt])
   @@map("inventory_transactions")
+  @@schema("commerce")
+}
+
+model ProductReservation {
+  id                    String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId              String         @map("tenant_id") @db.Uuid
+  reservationNo         String         @map("reservation_no") @db.VarChar(50)
+  idempotencyKey        String         @map("idempotency_key") @db.VarChar(100)
+  requestFingerprint    String         @map("request_fingerprint") @db.VarChar(64)
+  productId             String         @map("product_id") @db.Uuid
+  variantId             String         @map("variant_id") @db.Uuid
+  quantity              Int
+  status                String         @default("active") @db.VarChar(20)
+  lockedBy              String         @map("locked_by") @db.Uuid
+  lockedByName          String?        @map("locked_by_name") @db.VarChar(100)
+  lockedAt              DateTime       @default(now()) @map("locked_at") @db.Timestamptz(6)
+  expiresAt             DateTime?      @map("expires_at") @db.Timestamptz(6)
+  customerSnapshot      Json?          @map("customer_snapshot")
+  reason                String?        @db.VarChar(200)
+  depositDeclaredAmount Decimal?       @map("deposit_declared_amount") @db.Decimal(12, 2)
+  depositStatus         String?        @map("deposit_status") @db.VarChar(20)
+  expectedDealAt        DateTime?      @map("expected_deal_at") @db.Timestamptz(6)
+  convertedIntentId     String?        @map("converted_intent_id") @db.Uuid
+  convertedOrderId      String?        @map("converted_order_id") @db.Uuid
+  canceledAt            DateTime?      @map("canceled_at") @db.Timestamptz(6)
+  canceledBy            String?        @map("canceled_by") @db.Uuid
+  cancelReason          String?        @map("cancel_reason") @db.VarChar(200)
+  version               Int            @default(0)
+  createdAt             DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant                Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  product               Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variant               ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, reservationNo])
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, status, lockedAt])
+  @@index([tenantId, lockedBy, status])
+  @@index([tenantId, expiresAt, status])
+  @@index([tenantId, productId, status])
+  @@map("product_reservations")
   @@schema("commerce")
 }
 

@@ -125,6 +125,7 @@ exports.Prisma.TenantScalarFieldEnum = {
   id: 'id',
   name: 'name',
   subdomain: 'subdomain',
+  publicStoreCode: 'publicStoreCode',
   customDomain: 'customDomain',
   isolationLevel: 'isolationLevel',
   schemaName: 'schemaName',
@@ -423,6 +424,7 @@ exports.Prisma.ProductScalarFieldEnum = {
   description: 'description',
   attributes: 'attributes',
   seoSlug: 'seoSlug',
+  storageLocation: 'storageLocation',
   status: 'status',
   sortOrder: 'sortOrder',
   createdAt: 'createdAt',
@@ -677,6 +679,35 @@ exports.Prisma.InventoryTransactionScalarFieldEnum = {
   createdAt: 'createdAt'
 };
 
+exports.Prisma.ProductReservationScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  reservationNo: 'reservationNo',
+  idempotencyKey: 'idempotencyKey',
+  requestFingerprint: 'requestFingerprint',
+  productId: 'productId',
+  variantId: 'variantId',
+  quantity: 'quantity',
+  status: 'status',
+  lockedBy: 'lockedBy',
+  lockedByName: 'lockedByName',
+  lockedAt: 'lockedAt',
+  expiresAt: 'expiresAt',
+  customerSnapshot: 'customerSnapshot',
+  reason: 'reason',
+  depositDeclaredAmount: 'depositDeclaredAmount',
+  depositStatus: 'depositStatus',
+  expectedDealAt: 'expectedDealAt',
+  convertedIntentId: 'convertedIntentId',
+  convertedOrderId: 'convertedOrderId',
+  canceledAt: 'canceledAt',
+  canceledBy: 'canceledBy',
+  cancelReason: 'cancelReason',
+  version: 'version',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.PaymentWebhookEventScalarFieldEnum = {
   id: 'id',
   tenantId: 'tenantId',
@@ -782,6 +813,7 @@ exports.Prisma.ModelName = {
   RefundItem: 'RefundItem',
   RefundTransaction: 'RefundTransaction',
   InventoryTransaction: 'InventoryTransaction',
+  ProductReservation: 'ProductReservation',
   PaymentWebhookEvent: 'PaymentWebhookEvent',
   RefundWebhookEvent: 'RefundWebhookEvent'
 };

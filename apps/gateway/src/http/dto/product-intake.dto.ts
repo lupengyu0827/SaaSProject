@@ -92,6 +92,11 @@ export class CreateProductIntakeDto implements CreateProductIntakeRequest {
   @IsOptional()
   @IsIn(['owned', 'consigned', 'pledged', 'other'])
   ownershipType?: CreateProductIntakeRequest['ownershipType'];
+  @ApiPropertyOptional({ type: String, maxLength: 100, description: '商家内部当前库位' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  storageLocation?: string;
   @ApiProperty({ type: Number, minimum: 1 }) @IsInt() @Min(1) @Max(1000000) stockQuantity!: number;
   @ApiPropertyOptional({ type: Number, default: 90, minimum: 1 })
   @IsOptional()

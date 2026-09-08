@@ -32,6 +32,8 @@ export interface CreateProductIntakeRequest {
   officialGuidePrice?: string;
   productCode?: string;
   ownershipType?: ProductOwnershipType;
+  /** 当前商家内部库位；消费者不可见。 */
+  storageLocation?: string;
   stockQuantity: number;
   inventoryAgeWarningDays?: number;
   totalCostPrice?: string;
@@ -87,6 +89,7 @@ export interface ProductIntakeResponse {
   officialGuidePrice: string;
   productCode: string;
   ownershipType: ProductOwnershipType | null;
+  storageLocation: string | null;
   stockQuantity: number;
   inventoryAgeWarningDays: number;
   totalCostPrice: string;
@@ -159,6 +162,8 @@ export interface IntakeEmployeeResponse {
   id: string;
   displayName: string;
   email: string;
+  /** 员工编号（可选，仓库鉴定人员弹窗展示）。 */
+  employeeNo?: string | null;
 }
 export interface IntakeCategoryResponse {
   id: string;

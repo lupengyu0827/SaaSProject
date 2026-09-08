@@ -1,4 +1,4 @@
-<!-- 小程序消费者登录页：明确触发微信身份交换并建立租户隔离会话。 -->
+<!-- 小程序消费者登录页：明确触发微信身份交换并建立租户隔离会话，支持 redirect 回执参数。 -->
 <script setup lang="ts">
 import { onLoad } from '@dcloudio/uni-app';
 import { ref } from 'vue';
@@ -8,6 +8,16 @@ import { getAccessToken, getCurrentTenantId } from '../../config/runtime';
 
 const isLoggingIn = ref(false);
 const errorMessage = ref<string | null>(null);
+const redirectTarget = ref<string>('');
+
+async function navigateAfterLogin(): Promise<void> {
+  const target = redirectTarget.value;
+  if (target && target !== '/pages/auth/login' && target !== '/pages/index/index') {
+    await uni.reLaunch({ url: target });
+    return;
+  }
+  await uni.reLaunch({ url: '/pages/index/index' });
+}
 
 /** 使用微信身份进入当前租户精品店。 */
 async function handleWechatLogin(): Promise<void> {
@@ -16,7 +26,7 @@ async function handleWechatLogin(): Promise<void> {
   errorMessage.value = null;
   try {
     await ensureCustomerAccessToken();
-    await uni.reLaunch({ url: '/pages/index/index' });
+    await navigateAfterLogin();
   } catch (error: unknown) {
     errorMessage.value = error instanceof Error ? error.message : '登录失败，请稍后重试';
   } finally {
@@ -24,9 +34,16 @@ async function handleWechatLogin(): Promise<void> {
   }
 }
 
-onLoad(() => {
+function readRedirectFromQuery(query: Record<string, unknown> | undefined): string {
+  if (!query) return '';
+  const raw = query.redirect;
+  return typeof raw === 'string' ? raw : '';
+}
+
+onLoad((query) => {
+  redirectTarget.value = readRedirectFromQuery(query);
   if (getAccessToken() && getCurrentTenantId()) {
-    void uni.reLaunch({ url: '/pages/index/index' });
+    void navigateAfterLogin();
   }
 });
 </script>

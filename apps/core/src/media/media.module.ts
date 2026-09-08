@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 
 import { PrismaModule } from '../shared/infrastructure/prisma/prisma.module.js';
 import { MEDIA_STORAGE_PORT, type MediaStoragePort } from '../shared/ports/media-storage.port.js';
+import { TenantModule } from '../tenant/tenant.module.js';
 import { MediaService } from './application/media.service.js';
 import { MediaCleanupService } from './application/media-cleanup.service.js';
 import { MEDIA_CLEANUP_REPOSITORY } from './application/ports/media-cleanup.repository.port.js';
@@ -15,7 +16,7 @@ import { S3MediaStorageAdapter } from './infrastructure/s3-media-storage.adapter
 import { MediaController } from './interfaces/media.controller.js';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, TenantModule],
   controllers: [MediaController],
   providers: [
     MediaService,

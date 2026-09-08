@@ -11,6 +11,7 @@ import type {
   CreateProductRequest,
   CreateProductVariantRequest,
   ProductImageResponse,
+  ProductActivityResponse,
   ProductLifecycleCommandRequest,
   ProductLifecycleEventResponse,
   ProductDraftListQuery,
@@ -39,10 +40,16 @@ import {
   assertMoney,
   assertStatusTransition,
 } from '../domain/product.rules.js';
+import { toProductActivity, type ProductActivitySource } from './product-activity.mapper.js';
 
 type ProductRow = Prisma.ProductGetPayload<{
   include: { variants: { include: { inventoryTransactions: true } }; images: true };
-}>;
+}> & {
+  intake?: {
+    appraiserName: string;
+    recyclingEmployeeName: string | null;
+  } | null;
+};
 const MAX_IMAGES = 12;
 
 @Injectable()
@@ -100,6 +107,9 @@ export class ProductService {
           include: {
             variants: { where: { deletedAt: null }, include: { inventoryTransactions: true } },
             images: { where: { deletedAt: null }, orderBy: { sortOrder: 'asc' } },
+            intake: {
+              select: { appraiserName: true, recyclingEmployeeName: true },
+            },
           },
           orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
           skip: (page - 1) * pageSize,
@@ -483,6 +493,9 @@ export class ProductService {
           include: {
             variants: { where: { deletedAt: null }, include: { inventoryTransactions: true } },
             images: { where: { deletedAt: null }, orderBy: { sortOrder: 'asc' } },
+            intake: {
+              select: { appraiserName: true, recyclingEmployeeName: true },
+            },
           },
           orderBy,
           skip: (page - 1) * pageSize,
@@ -620,12 +633,101 @@ export class ProductService {
     });
   }
 
+  /** 聚合商品审计、锁单和库存预留记录，并由后端生成可直接展示的摘要。 */
+  listActivities(tenantId: string, id: string): Promise<ProductActivityResponse[]> {
+    return this.prisma.$transaction(async (tx) => {
+      await this.tenant(tx, tenantId);
+      const product = await tx.product.findFirst({
+        where: { id, tenantId },
+        select: { id: true, variants: { select: { id: true } } },
+      });
+      if (!product) throw new NotFoundException('商品不存在');
+
+      const reservations = await tx.productReservation.findMany({
+        where: { tenantId, productId: id },
+        select: { id: true, reservationNo: true },
+      });
+      const reservationById = new Map(reservations.map((row) => [row.id, row.reservationNo]));
+      const reservationIds = reservations.map(({ id: reservationId }) => reservationId);
+      const variantIds = product.variants.map(({ id: variantId }) => variantId);
+      const [auditRows, inventoryRows] = await Promise.all([
+        tx.auditLog.findMany({
+          where: {
+            tenantId,
+            OR: [
+              { resourceType: 'product', resourceId: id },
+              ...(reservationIds.length
+                ? [{ resourceType: 'product_reservation', resourceId: { in: reservationIds } }]
+                : []),
+            ],
+          },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        }),
+        variantIds.length
+          ? tx.inventoryTransaction.findMany({
+              where: { tenantId, variantId: { in: variantIds }, type: { in: ['lock', 'unlock'] } },
+              orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+            })
+          : Promise.resolve([]),
+      ]);
+      const actorIds = [
+        ...auditRows.flatMap(({ actorId }) => (actorId ? [actorId] : [])),
+        ...inventoryRows.flatMap(({ operatorId }) => (operatorId ? [operatorId] : [])),
+      ];
+      const actors = actorIds.length
+        ? await tx.adminUser.findMany({
+            where: { tenantId, id: { in: [...new Set(actorIds)] } },
+            select: { id: true, displayName: true },
+          })
+        : [];
+      const actorById = new Map(actors.map((actor) => [actor.id, actor.displayName]));
+      const sources: ProductActivitySource[] = [
+        ...auditRows.map((row) => ({
+          id: `audit:${row.id}`,
+          action: row.action,
+          actorId: row.actorId,
+          actorName: row.actorId ? (actorById.get(row.actorId) ?? null) : null,
+          occurredAt: row.createdAt,
+          requestId: row.requestId,
+          metadata: jsonObject(row.diff),
+          reservationNo: row.resourceId ? reservationById.get(row.resourceId) : undefined,
+        })),
+        ...inventoryRows.map((row) => ({
+          id: `inventory:${row.id}`,
+          action: `inventory.${row.type}`,
+          actorId: row.operatorId,
+          actorName: row.operatorId ? (actorById.get(row.operatorId) ?? null) : null,
+          occurredAt: row.createdAt,
+          reservationNo:
+            row.referenceType === 'product_reservation'
+              ? reservationById.get(row.referenceId)
+              : undefined,
+          quantity: Math.abs(row.qtyChange),
+          metadata: {
+            variantId: row.variantId,
+            referenceType: row.referenceType,
+            referenceId: row.referenceId,
+            reason: row.reason,
+          },
+        })),
+      ];
+      return sources
+        .sort((left, right) => right.occurredAt.getTime() - left.occurredAt.getTime())
+        .flatMap((source) => {
+          const activity = toProductActivity(source);
+          return activity ? [activity] : [];
+        });
+    });
+  }
+
   update(
     tenantId: string,
     actorId: string,
     id: string,
     input: UpdateProductRequest,
   ): Promise<ProductResponse> {
+    if (input.storageLocation !== undefined && (input.storageLocation?.trim().length ?? 0) > 100)
+      throw new ConflictException('商品库位最多 100 个字符');
     return this.prisma.$transaction(async (tx) => {
       await this.tenant(tx, tenantId);
       const current = await tx.product.findFirst({ where: { id, tenantId, deletedAt: null } });
@@ -646,6 +748,8 @@ export class ProductService {
           brandId: input.brandId,
           attributes: input.attributes as Prisma.InputJsonValue | undefined,
           seoSlug: input.seoSlug?.trim(),
+          storageLocation:
+            input.storageLocation === null ? null : input.storageLocation?.trim() || undefined,
           updatedBy: actorId,
           version: { increment: 1 },
         },
@@ -922,9 +1026,17 @@ export class ProductService {
           images: { where: { deletedAt: null }, orderBy: { sortOrder: 'asc' } },
         },
       })
-      .then((row) => {
+      .then(async (row) => {
         if (!row) throw new NotFoundException('商品不存在');
-        return toResponse(row);
+        const [detailMedia, intakeSummary] = await Promise.all([
+          this.merchantDetailMedia(tx, tenantId, id),
+          this.merchantIntakeSummary(tx, tenantId, id),
+        ]);
+        return {
+          ...toResponse(row),
+          detailMedia,
+          intakeSummary,
+        };
       });
   }
   private draftResponse(
@@ -944,10 +1056,72 @@ export class ProductService {
           images: { where: { deletedAt: null }, orderBy: { sortOrder: 'asc' } },
         },
       })
-      .then((row) => {
+      .then(async (row) => {
         if (!row) throw new NotFoundException('商品草稿不存在');
-        return toResponse(row);
+        const [detailMedia, intakeSummary] = await Promise.all([
+          this.merchantDetailMedia(tx, tenantId, id),
+          this.merchantIntakeSummary(tx, tenantId, id),
+        ]);
+        return {
+          ...toResponse(row),
+          detailMedia,
+          intakeSummary,
+        };
       });
+  }
+
+  /** 商家商品读模型返回全部入库媒体，内部留底不受消费者公开可见性限制。 */
+  private async merchantDetailMedia(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    productId: string,
+  ): Promise<NonNullable<ProductResponse['detailMedia']>> {
+    const rows = await tx.productIntakeMedia.findMany({
+      where: { tenantId, intake: { productId } },
+      include: { mediaAsset: true },
+      orderBy: [{ group: 'asc' }, { sortOrder: 'asc' }],
+    });
+    return rows.map((row) => ({
+      assetId: row.mediaAssetId,
+      type: row.group === 'detail_video' ? 'video' : 'image',
+      url:
+        row.visibility === 'public'
+          ? `/api/media/public/assets/${row.mediaAssetId}/content?tenantId=${encodeURIComponent(tenantId)}`
+          : `/api/media/assets/${row.mediaAssetId}/content`,
+      mimeType: row.mediaAsset.mimeType,
+      sortOrder: row.sortOrder,
+      durationSeconds: row.durationSeconds,
+    }));
+  }
+
+  /** 商家商品详情中的入库人员与时间快照；不存在入库档案的普通商品返回 null。 */
+  private async merchantIntakeSummary(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    productId: string,
+  ): Promise<NonNullable<ProductResponse['intakeSummary']> | null> {
+    const intake = await tx.productIntake.findFirst({
+      where: { tenantId, productId },
+      select: {
+        stockedAt: true,
+        appraiserEmployeeId: true,
+        appraiserName: true,
+        recyclingEmployeeId: true,
+        recyclingEmployeeName: true,
+      },
+    });
+    if (!intake) return null;
+    return {
+      stockedAt: intake.stockedAt.toISOString(),
+      appraiser: {
+        id: intake.appraiserEmployeeId,
+        displayName: intake.appraiserName,
+      },
+      recycler:
+        intake.recyclingEmployeeId && intake.recyclingEmployeeName
+          ? { id: intake.recyclingEmployeeId, displayName: intake.recyclingEmployeeName }
+          : null,
+    };
   }
   private async throwDraftVersionConflict(
     tx: Prisma.TransactionClient,
@@ -1106,6 +1280,9 @@ function toResponse(row: ProductRow): ProductResponse {
     version: row.version,
     variants,
     images,
+    storageLocation: row.storageLocation,
+    appraiserName: row.intake?.appraiserName ?? null,
+    recyclingEmployeeName: row.intake?.recyclingEmployeeName ?? null,
     primaryImage: images.find(({ isPrimary }) => isPrimary)?.url ?? images[0]?.url ?? null,
     stockQty: variants.reduce((sum, item) => sum + item.stockQty, 0),
     availableStockQty: variants.reduce((sum, item) => sum + item.availableStockQty, 0),
@@ -1117,7 +1294,13 @@ function toResponse(row: ProductRow): ProductResponse {
   };
 }
 function variantResponse(row: ProductRow['variants'][number]): ProductVariantResponse {
-  const stock = sumStock(row.inventoryTransactions);
+  const availableStockQty = sumStock(row.inventoryTransactions);
+  const lockedQty = Math.max(
+    0,
+    -row.inventoryTransactions
+      .filter(({ type }) => type === 'lock' || type === 'unlock')
+      .reduce((sum, { qtyChange }) => sum + qtyChange, 0),
+  );
   return {
     id: row.id,
     sku: row.sku,
@@ -1126,8 +1309,9 @@ function variantResponse(row: ProductRow['variants'][number]): ProductVariantRes
     costPrice: row.costPrice.toFixed(2),
     weightG: row.weightG?.toFixed(2) ?? null,
     version: row.version,
-    stockQty: stock,
-    availableStockQty: stock,
+    stockQty: availableStockQty + lockedQty,
+    lockedQty,
+    availableStockQty,
   };
 }
 function imageResponse(row: ProductRow['images'][number]): ProductImageResponse {
@@ -1200,6 +1384,10 @@ function toLifecycleEventResponse(row: {
     actorId: row.actorId,
     occurredAt: row.createdAt.toISOString(),
   };
+}
+
+function jsonObject(value: Prisma.JsonValue | null): Record<string, unknown> | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? value : undefined;
 }
 
 /** 将商家商品模型转换为消费者字段白名单。 */

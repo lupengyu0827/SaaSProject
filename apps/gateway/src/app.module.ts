@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 
 import { DemoController } from './demo/demo.controller.js';
@@ -21,6 +21,8 @@ import { MerchantAuthController } from './auth/merchant-auth.controller.js';
 import { MediaProxyController } from './media/media-proxy.controller.js';
 import { ApiExceptionFilter } from './http/api-exception.filter.js';
 import { ApiResponseInterceptor } from './http/api-response.interceptor.js';
+import { RequestLoggingMiddleware } from './http/request-logging.middleware.js';
+import { PublicStoreController } from './public-store/public-store.controller.js';
 
 @Module({
   controllers: [
@@ -32,6 +34,7 @@ import { ApiResponseInterceptor } from './http/api-response.interceptor.js';
     AdminAuthController,
     MerchantAuthController,
     MediaProxyController,
+    PublicStoreController,
   ],
   providers: [
     RedisService,
@@ -48,4 +51,8 @@ import { ApiResponseInterceptor } from './http/api-response.interceptor.js';
     { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(RequestLoggingMiddleware).forRoutes('*');
+  }
+}

@@ -29,9 +29,83 @@
       }
     },
     {
+      "path": "pages/warehouse/list",
+      "style": {
+        "navigationBarTitleText": "仓库",
+        "navigationBarTextStyle": "black",
+        "navigationBarBackgroundColor": "#FAF8F5",
+        "backgroundColor": "#FAF8F5",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/warehouse/public-price",
+      "style": {
+        "navigationBarTitleText": "补充公价信息",
+        "navigationBarTextStyle": "black",
+        "navigationBarBackgroundColor": "#FAF8F5",
+        "backgroundColor": "#FAF8F5"
+      }
+    },
+    {
+      "path": "pages/warehouse/operation-log",
+      "style": {
+        "navigationBarTitleText": "商品操作日志",
+        "navigationBarTextStyle": "black",
+        "navigationBarBackgroundColor": "#FAF8F5",
+        "backgroundColor": "#FAF8F5"
+      }
+    },
+    {
+      "path": "pages/lock/list",
+      "style": {
+        "navigationBarTitleText": "锁单商品",
+        "navigationBarTextStyle": "black",
+        "navigationBarBackgroundColor": "#FAF8F5",
+        "backgroundColor": "#FAF8F5",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/lock/detail",
+      "style": {
+        "navigationBarTitleText": "锁单详情",
+        "navigationBarTextStyle": "black",
+        "navigationBarBackgroundColor": "#FAF8F5",
+        "backgroundColor": "#FAF8F5"
+      }
+    },
+    {
       "path": "pages/intake/form",
       "style": {
         "navigationBarTitleText": "商品入库",
+        "navigationBarTextStyle": "black",
+        "navigationBarBackgroundColor": "#FAF8F5",
+        "backgroundColor": "#FAF8F5"
+      }
+    },
+    {
+      "path": "pages/intake/brand-directory",
+      "style": {
+        "navigationBarTitleText": "选择品牌",
+        "navigationBarTextStyle": "black",
+        "navigationBarBackgroundColor": "#FAF8F5",
+        "backgroundColor": "#FAF8F5"
+      }
+    },
+    {
+      "path": "pages/intake/brand-series",
+      "style": {
+        "navigationBarTitleText": "选择系列",
+        "navigationBarTextStyle": "black",
+        "navigationBarBackgroundColor": "#FAF8F5",
+        "backgroundColor": "#FAF8F5"
+      }
+    },
+    {
+      "path": "pages/intake/brand-models",
+      "style": {
+        "navigationBarTitleText": "选择型号",
         "navigationBarTextStyle": "black",
         "navigationBarBackgroundColor": "#FAF8F5",
         "backgroundColor": "#FAF8F5"

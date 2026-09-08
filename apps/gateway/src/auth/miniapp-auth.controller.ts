@@ -26,34 +26,33 @@ export class MiniappAuthController {
   @Public()
   @Post('login')
   async login(
+    @Req() request: SaasRequest,
     @Headers('x-tenant-id') tenantId: string | undefined,
     @Body() input: MiniappLoginDto,
   ): Promise<MiniappSessionResponse> {
-    return this.forward('/login', requireTenantId(tenantId), input);
+    return this.forward('/login', requireTenantId(tenantId), input, this.requestContext(request));
   }
 
   /** 轮换一次性消费者 Refresh Token。 */
   @Public()
   @Post('refresh')
   refresh(
+    @Req() request: SaasRequest,
     @Headers('x-tenant-id') tenantId: string | undefined,
     @Body() input: RefreshSessionDto,
-    @Headers('x-request-id') requestId?: string,
-    @Headers('user-agent') userAgent?: string,
   ): Promise<MiniappSessionResponse> {
-    return this.forward('/refresh', requireTenantId(tenantId), input, { requestId, userAgent });
+    return this.forward('/refresh', requireTenantId(tenantId), input, this.requestContext(request));
   }
 
   /** 幂等撤销消费者 Refresh Token。 */
   @Public()
   @Post('logout')
   logout(
+    @Req() request: SaasRequest,
     @Headers('x-tenant-id') tenantId: string | undefined,
     @Body() input: RefreshSessionDto,
-    @Headers('x-request-id') requestId?: string,
-    @Headers('user-agent') userAgent?: string,
   ): Promise<LogoutResponse> {
-    return this.forward('/logout', requireTenantId(tenantId), input, { requestId, userAgent });
+    return this.forward('/logout', requireTenantId(tenantId), input, this.requestContext(request));
   }
 
   /** 返回当前消费者会话；拒绝商家和管理员 Token。 */
@@ -64,9 +63,13 @@ export class MiniappAuthController {
     }
     return this.forward('/session', request.tenantId, undefined, {
       actorId: request.actor.id,
-      requestId: request.header('x-request-id'),
+      requestId: request.requestId,
       userAgent: request.header('user-agent'),
     });
+  }
+
+  private requestContext(request: SaasRequest): { requestId?: string; userAgent?: string } {
+    return { requestId: request.requestId, userAgent: request.header('user-agent') };
   }
 
   private async forward<T>(

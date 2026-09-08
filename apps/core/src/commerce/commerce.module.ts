@@ -25,9 +25,15 @@ import { PaymentBillReconciliationService } from './application/payment-bill-rec
 import { PaymentBillReconciliationScheduler } from './infrastructure/payment-bill-reconciliation.scheduler.js';
 import { WebhookOperationsService } from './application/webhook-operations.service.js';
 import { ProductIntakeService } from './application/product-intake.service.js';
+import { TenantModule } from '../tenant/tenant.module.js';
+import { PublicStoreService } from './application/public-store.service.js';
+import { PublicStoreController } from './interfaces/public-store.controller.js';
+import { ProductReservationService } from './application/product-reservation.service.js';
+import { ProductReservationExpirationScheduler } from './infrastructure/product-reservation-expiration.scheduler.js';
 
 @Module({
-  controllers: [CommerceController, PaymentCallbackController],
+  imports: [TenantModule],
+  controllers: [CommerceController, PaymentCallbackController, PublicStoreController],
   providers: [
     CatalogService,
     ProductService,
@@ -52,6 +58,9 @@ import { ProductIntakeService } from './application/product-intake.service.js';
     PaymentBillReconciliationScheduler,
     WebhookOperationsService,
     ProductIntakeService,
+    PublicStoreService,
+    ProductReservationService,
+    ProductReservationExpirationScheduler,
   ],
 })
 export class CommerceModule {}

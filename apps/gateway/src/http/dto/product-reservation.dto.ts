@@ -1,0 +1,58 @@
+import { Type } from 'class-transformer';
+import {
+  IsDateString,
+  IsIn,
+  IsInt,
+  IsNumberString,
+  IsObject,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
+import type {
+  CancelProductReservationRequest,
+  CreateProductReservationRequest,
+  ProductReservationListQuery,
+} from '@saas/contracts';
+
+export class CreateProductReservationDto implements CreateProductReservationRequest {
+  @IsString() @Length(8, 100) idempotencyKey!: string;
+  @IsUUID() productId!: string;
+  @IsUUID() variantId!: string;
+  @IsInt() @Min(1) @Max(1000000) quantity!: number;
+  @IsOptional() @IsDateString() expiresAt?: string;
+  @IsOptional() @IsObject() customerSnapshot?: CreateProductReservationRequest['customerSnapshot'];
+  @IsOptional() @IsString() @MaxLength(200) reason?: string;
+  @IsOptional() @IsNumberString() depositDeclaredAmount?: string;
+  @IsOptional()
+  @IsIn(['paid', 'unpaid'])
+  depositStatus?: CreateProductReservationRequest['depositStatus'];
+  @IsOptional() @IsDateString() expectedDealAt?: string;
+}
+export class CancelProductReservationDto implements CancelProductReservationRequest {
+  @IsInt() @Min(0) version!: number;
+  @IsString() @Length(1, 200) reason!: string;
+}
+export class ProductReservationListQueryDto implements ProductReservationListQuery {
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) pageSize?: number;
+  @IsOptional() @IsString() @MaxLength(100) keyword?: string;
+  @IsOptional() @IsUUID() categoryId?: string;
+  @IsOptional()
+  @IsIn(['all', 'active', 'converted', 'canceled', 'expired'])
+  status?: ProductReservationListQuery['status'];
+  @IsOptional() @IsString() @MaxLength(100) lockedBy?: string;
+  @IsOptional()
+  @IsIn(['paid', 'unpaid'])
+  depositStatus?: ProductReservationListQuery['depositStatus'];
+  @IsOptional() @IsDateString() lockedStartAt?: string;
+  @IsOptional() @IsDateString() lockedEndAt?: string;
+  @IsOptional()
+  @IsIn(['lockedAt', 'expectedDealAt', 'updatedAt'])
+  sortBy?: ProductReservationListQuery['sortBy'];
+  @IsOptional() @IsIn(['asc', 'desc']) sortOrder?: ProductReservationListQuery['sortOrder'];
+}

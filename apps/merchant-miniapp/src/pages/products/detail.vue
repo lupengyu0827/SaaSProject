@@ -1,7 +1,8 @@
 <!-- 商家商品详情页：展示完整商品资料、SKU 库存与经营履历，并提供编辑、锁单、解锁、下架、开单等经营操作。 -->
 <script setup lang="ts">
-import { onLoad } from '@dcloudio/uni-app';
+import { onLoad, onShow } from '@dcloudio/uni-app';
 import type {
+  IntakeEmployeeResponse,
   ProductLifecycleEventResponse,
   ProductResponse,
   ProductStatus,
@@ -15,64 +16,26 @@ import {
   relistProduct,
   unlistProduct,
 } from '../../api/modules/product.api';
-import { lockInventory, unlockInventory } from '../../api/modules/inventory.api';
+import { confirmMediaUpload, createMediaUploadSession, uploadMediaFile } from '../../api/modules/media.api';
+import { createProductReservation } from '../../api/modules/reservation.api';
+import EmployeePicker from '../../components/common/EmployeePicker.vue';
 import StatePanel from '../../components/common/StatePanel.vue';
+import {
+  ACCESSORY_TEXT,
+  AUTHENTICITY_TEXT,
+  CONDITION_GRADE_TEXT,
+  LIFECYCLE_TEXT,
+  STATUS_TEXT,
+  USAGE_CONDITION_TEXT,
+  WARRANTY_TEXT,
+} from '../../constants/product-display';
 import { useAppTheme } from '../../composables/use-app-theme';
 import { absoluteMediaUrl } from '../../utils/media-url';
 
 const { themeClass } = useAppTheme();
 
-/** 商品状态文案：与商品管理列表口径一致。 */
-const STATUS_TEXT: Record<ProductStatus, string> = {
-  draft: '草稿',
-  active: '在售',
-  archived: '下架',
-  sold: '已售',
-};
-/** 成色等级文案，与在售商品列表一致。 */
-const CONDITION_GRADE_TEXT: Record<string, string> = {
-  new: '全新',
-  excellent: '闲置未使用',
-  good: '二手',
-  fair: '明显痕迹',
-};
-/** 使用状态文案。 */
-const USAGE_CONDITION_TEXT: Record<string, string> = {
-  unused: '闲置未使用',
-  preowned: '二手',
-};
-/** 鉴定状态文案。 */
-const AUTHENTICITY_TEXT: Record<string, string> = {
-  pending: '待鉴定',
-  authenticated: '已鉴定',
-  rejected: '未通过',
-};
-/** 保卡状态文案。 */
-const WARRANTY_TEXT: Record<string, string> = {
-  present: '有',
-  absent: '无',
-};
-/** 附件文案，与入库页选项一致。 */
-const ACCESSORY_TEXT: Record<string, string> = {
-  none: '无',
-  box: '包装盒',
-  invoice: '发票',
-  receipt: '收据',
-  warranty_card: '保卡',
-  identity_card: '身份证',
-  dust_bag: '防尘袋',
-  manual: '说明书',
-  bag: '品牌包',
-};
-/** 生命周期事件文案。 */
-const LIFECYCLE_TEXT: Record<string, string> = {
-  published: '发布上架',
-  unlisted: '下架',
-  relisted: '重新上架',
-  sold: '标记为已售',
-};
-
-type InventoryOp = 'lock' | 'unlock';
+/** 凭证上传上限（与示例图 0/9 一致）。 */
+const RECEIPT_LIMIT = 9;
 
 const productId = ref('');
 const product = shallowRef<ProductResponse | null>(null);
@@ -81,16 +44,30 @@ const loading = ref(true);
 const errorMessage = ref<string | null>(null);
 const submitting = ref(false);
 
-/** 锁单/解锁弹层状态。 */
+/** 锁单弹层状态（创建 ProductReservation，展示字段按示例图：销售人员/定金/凭证/预计成交/收货地址/备注）。 */
 const invSheet = reactive<{
   show: boolean;
-  op: InventoryOp;
-  quantities: Record<string, number>;
+  /** 销售人员（商户下员工，选填）。 */
+  salesperson: IntakeEmployeeResponse | null;
+  showEmployeePicker: boolean;
+  depositAmount: string;
+  /** 凭证图片 assetId（锁定凭证，必填，最多 9 张）。 */
+  receiptMediaIds: string[];
+  uploadingReceipt: boolean;
+  expectedDealAmount: string;
+  deliveryAddress: string;
+  reason: string;
   busy: boolean;
 }>({
   show: false,
-  op: 'lock',
-  quantities: {},
+  salesperson: null,
+  showEmployeePicker: false,
+  depositAmount: '',
+  receiptMediaIds: [],
+  uploadingReceipt: false,
+  expectedDealAmount: '',
+  deliveryAddress: '',
+  reason: '',
   busy: false,
 });
 
@@ -112,6 +89,15 @@ const galleryImages = computed<string[]>(() => {
 
 /** 是否仅单张图片（决定走大图布局还是九宫格）。 */
 const hasSingleImage = computed(() => galleryImages.value.length === 1);
+
+/** 详情视频：商家端读模型返回 detailMedia（含入库上传的细节视频）。 */
+const detailVideos = computed<Array<{ assetId: string; url: string; durationSeconds: number | null }>>(() => {
+  const current = product.value;
+  if (!current?.detailMedia) return [];
+  return current.detailMedia
+    .filter((media) => media.type === 'video')
+    .map((media) => ({ assetId: media.assetId, url: absoluteMediaUrl(media.url), durationSeconds: media.durationSeconds }));
+});
 
 const statusText = computed(() => (product.value ? STATUS_TEXT[product.value.status] : ''));
 
@@ -245,22 +231,24 @@ async function loadEvents(id: string): Promise<void> {
   }
 }
 
-async function loadProduct(): Promise<void> {
+async function loadProduct(silent = false): Promise<void> {
   if (!productId.value) {
     errorMessage.value = '商品编号无效，请返回商品列表重试';
     loading.value = false;
     return;
   }
-  loading.value = true;
-  errorMessage.value = null;
+  if (!silent) {
+    loading.value = true;
+    errorMessage.value = null;
+  }
   try {
     const detail = await getProduct(productId.value);
     product.value = detail;
     await loadEvents(detail.id);
   } catch (error: unknown) {
-    errorMessage.value = error instanceof Error ? error.message : '加载商品详情失败';
+    if (!silent) errorMessage.value = error instanceof Error ? error.message : '加载商品详情失败';
   } finally {
-    loading.value = false;
+    if (!silent) loading.value = false;
   }
 }
 
@@ -340,67 +328,142 @@ function handleCreateOrder(): void {
   const current = product.value;
   if (!current) return;
   const firstVariant = current.variants[0];
-  const params = new URLSearchParams({ productId: current.id });
-  if (firstVariant) params.set('variantId', firstVariant.id);
-  void uni.navigateTo({ url: `/pages/order/index?${params.toString()}` });
+  // 微信小程序运行环境（JSCore）无 URLSearchParams，使用原生拼接。
+  const params = [`productId=${encodeURIComponent(current.id)}`];
+  if (firstVariant) params.push(`variantId=${encodeURIComponent(firstVariant.id)}`);
+  void uni.navigateTo({ url: `/pages/order/index?${params.join('&')}` });
 }
 
-/** 打开锁单/解锁弹层。 */
-function openInventorySheet(op: InventoryOp): void {
+/** 打开锁单弹层（创建 ProductReservation）。 */
+function openInventorySheet(): void {
   const current = product.value;
   if (!current || !current.variants.length) {
     void uni.showToast({ title: '该商品暂无可操作的规格', icon: 'none' });
     return;
   }
-  invSheet.op = op;
-  invSheet.quantities = Object.fromEntries(current.variants.map((variant) => [variant.id, 1]));
+  invSheet.salesperson = null;
+  invSheet.depositAmount = '';
+  invSheet.receiptMediaIds = [];
+  invSheet.expectedDealAmount = '';
+  invSheet.deliveryAddress = '';
+  invSheet.reason = '';
   invSheet.show = true;
 }
 
-/** 调整某个规格在弹层中的锁/解锁数量。 */
-function adjustQuantity(variantId: string, delta: number): void {
-  const variant = product.value?.variants.find((item) => item.id === variantId);
-  if (!variant) return;
-  const max = invSheet.op === 'lock' ? variant.availableStockQty : variant.stockQty - variant.availableStockQty;
-  const next = Math.min(max, Math.max(0, (invSheet.quantities[variantId] ?? 0) + delta));
-  invSheet.quantities[variantId] = next;
+/** 调整某个规格在弹层中的锁定数量。 */
+/** 凭证图片：逐个串行上传（微信 uploadFile 并发上限约 5），成功确认后追加 assetId。 */
+async function uploadReceiptImages(filePaths: string[]): Promise<void> {
+  if (invSheet.uploadingReceipt) return;
+  invSheet.uploadingReceipt = true;
+  try {
+    for (const filePath of filePaths) {
+      if (invSheet.receiptMediaIds.length >= RECEIPT_LIMIT) {
+        void uni.showToast({ title: `凭证最多 ${RECEIPT_LIMIT} 张`, icon: 'none' });
+        break;
+      }
+      try {
+        const info = await new Promise<{ size: number; name: string; type: string }>((resolve) => {
+          uni.getFileInfo({
+            filePath,
+            success: (res) =>
+              resolve({ size: res.size ?? 0, name: filePath.split('/').pop() ?? 'receipt.jpg', type: 'image/jpeg' }),
+            fail: () => resolve({ size: 0, name: 'receipt.jpg', type: 'image/jpeg' }),
+          });
+        });
+        const session = await createMediaUploadSession({
+          purpose: 'receipt',
+          fileName: info.name,
+          mimeType: info.type,
+          sizeBytes: info.size,
+        });
+        await uploadMediaFile(session, filePath, () => undefined).result;
+        const asset = await confirmMediaUpload(session.id);
+        invSheet.receiptMediaIds.push(asset.id);
+      } catch {
+        void uni.showToast({ title: '凭证图片上传失败', icon: 'none' });
+      }
+    }
+  } finally {
+    invSheet.uploadingReceipt = false;
+  }
 }
 
-/** 提交锁单/解锁。变体独立提交，单个失败不影响其它。 */
+function chooseReceiptImages(): void {
+  const remain = RECEIPT_LIMIT - invSheet.receiptMediaIds.length;
+  if (remain <= 0) return;
+  uni.chooseImage({
+    count: remain,
+    sizeType: ['compressed'],
+    success: (res) => void uploadReceiptImages(res.tempFilePaths),
+  });
+}
+
+function removeReceiptImage(index: number): void {
+  invSheet.receiptMediaIds.splice(index, 1);
+}
+
+function clearField(field: 'deliveryAddress' | 'reason'): void {
+  invSheet[field] = '';
+}
+
+function onEmployeeConfirm(employee: IntakeEmployeeResponse | null): void {
+  invSheet.salesperson = employee;
+}
+
+/** 提交锁单：一物一件默认数量 1，按示例图字段创建 ProductReservation。 */
 async function submitInventorySheet(): Promise<void> {
   const current = product.value;
   if (!current || invSheet.busy) return;
-  const tasks = current.variants
-    .map((variant) => ({ variant, qty: invSheet.quantities[variant.id] ?? 0 }))
-    .filter((entry) => entry.qty > 0);
-  if (!tasks.length) {
-    void uni.showToast({ title: '请填写数量', icon: 'none' });
+  const variant = current.variants[0];
+  if (!variant) {
+    void uni.showToast({ title: '商品缺少规格，无法锁单', icon: 'none' });
+    return;
+  }
+  if (invSheet.receiptMediaIds.length === 0) {
+    void uni.showToast({ title: '请上传锁定凭证', icon: 'none' });
+    return;
+  }
+  if (invSheet.uploadingReceipt) {
+    void uni.showToast({ title: '凭证上传中，请稍候', icon: 'none' });
     return;
   }
   invSheet.busy = true;
-  const results = await Promise.allSettled(
-    tasks.map(({ variant, qty }) =>
-      invSheet.op === 'lock'
-        ? lockInventory(variant.id, qty)
-        : unlockInventory(variant.id, qty),
-    ),
-  );
-  invSheet.busy = false;
-  const failed = results.filter((entry) => entry.status === 'rejected').length;
-  const succeeded = results.length - failed;
-  if (failed === 0) {
-    invSheet.show = false;
-    void uni.showToast({
-      title: invSheet.op === 'lock' ? `已锁定 ${succeeded} 个规格` : `已解锁 ${succeeded} 个规格`,
-      icon: 'success',
+  try {
+    await createProductReservation({
+      idempotencyKey: `res-${current.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      productId: current.id,
+      variantId: variant.id,
+      quantity: 1,
+      reason: invSheet.reason.trim() || undefined,
+      depositDeclaredAmount: invSheet.depositAmount.trim() || undefined,
+      salespersonId: invSheet.salesperson?.id,
+      salespersonName: invSheet.salesperson?.displayName,
+      expectedDealAmount: invSheet.expectedDealAmount.trim() || undefined,
+      deliveryAddress: invSheet.deliveryAddress.trim() || undefined,
+      receiptMediaIds: [...invSheet.receiptMediaIds],
     });
-  } else {
+    invSheet.show = false;
+    // 乐观更新：本地扣减可用库存，按钮立即切为「解锁」；
+    // 后端读模型补齐 lockedQty 后，刷新即与真实库存一致。
+    const updated = product.value;
+    if (updated) {
+      const target = updated.variants.find((item) => item.id === variant.id);
+      if (target) target.availableStockQty = Math.max(0, target.availableStockQty - 1);
+    }
+    void uni.showToast({ title: '锁单成功', icon: 'success' });
+  } catch (error: unknown) {
     void uni.showToast({
-      title: `${succeeded} 成功 / ${failed} 失败`,
+      title: error instanceof Error ? error.message : '锁单失败，请重试',
       icon: 'none',
     });
+  } finally {
+    invSheet.busy = false;
   }
-  await loadProduct();
+}
+
+/** 解锁：引导到锁单列表页操作（取消锁单由后端原子释放库存）。 */
+function goToLockList(): void {
+  void uni.navigateTo({ url: '/pages/lock/list' });
 }
 
 function handleFooterAction(action: string): void {
@@ -418,10 +481,10 @@ function handleFooterAction(action: string): void {
       handleRelist();
       return;
     case 'lock':
-      openInventorySheet('lock');
+      openInventorySheet();
       return;
     case 'unlock':
-      openInventorySheet('unlock');
+      goToLockList();
       return;
   }
 }
@@ -433,6 +496,11 @@ function handleRetry(): void {
 onLoad((query) => {
   productId.value = typeof query?.id === 'string' ? query.id : '';
   void loadProduct();
+});
+
+/** 从锁单列表取消锁单返回后，静默刷新库存状态。 */
+onShow(() => {
+  if (product.value) void loadProduct(true);
 });
 </script>
 
@@ -467,6 +535,20 @@ onLoad((query) => {
       <view v-else class="gallery gallery--empty">
         <text class="empty-monogram">L</text>
         <text class="empty-caption">商品暂无图片</text>
+      </view>
+
+      <!-- 详情视频（入库时上传的细节视频） -->
+      <view v-if="detailVideos.length" class="card detail-video-card">
+        <view class="card-head">
+          <text class="card-title">细节视频</text>
+        </view>
+        <video
+          v-for="video in detailVideos"
+          :key="video.assetId"
+          class="detail-video"
+          :src="video.url"
+          controls
+        />
       </view>
 
       <!-- 商品信息 -->
@@ -563,46 +645,147 @@ onLoad((query) => {
       <text class="footer-note-text">该商品已售出，无法进行上下架与库存操作</text>
     </view>
 
-    <!-- 锁单 / 解锁弹层 -->
+    <!-- 锁单弹层（创建 ProductReservation，字段按示例图 1） -->
     <view v-if="invSheet.show" class="sheet-mask" @click.self="invSheet.show = false">
       <view class="sheet">
         <view class="sheet-head">
-          <text class="sheet-title">{{ invSheet.op === 'lock' ? '锁单' : '解锁' }}</text>
-          <text class="sheet-done" @click="invSheet.show = false">取消</text>
+          <text class="sheet-title">确认锁单商品</text>
+          <text class="sheet-done" @click="invSheet.show = false">×</text>
         </view>
-        <view class="sheet-hint">
-          {{
-            invSheet.op === 'lock'
-              ? '把规格库存从「可用」转入「锁定」，锁定后该数量不可售出'
-              : '把规格库存从「锁定」返还「可用」'
-          }}
-        </view>
+        <view class="sheet-hint">锁单后，锁单部分库存不可被他人售卖</view>
         <view v-if="product" class="sheet-body">
-          <view v-for="variant in product.variants" :key="variant.id" class="sheet-row">
-            <view class="sheet-row-info">
-              <text class="sheet-row-spec">{{ variantSpecText(variant) }}</text>
-              <text class="sheet-row-meta">
-                可用 {{ variant.availableStockQty }} · 共 {{ variant.stockQty }}
-              </text>
+          <!-- 销售人员 -->
+          <view class="sheet-field">
+            <view class="sheet-field-head">
+              <text class="sheet-field-label">销售人员</text>
+              <text class="sheet-field-tip">(选填)</text>
             </view>
-            <view class="stepper">
-              <text class="stepper-btn" @click="adjustQuantity(variant.id, -1)">−</text>
-              <text class="stepper-value">{{ invSheet.quantities[variant.id] ?? 0 }}</text>
-              <text class="stepper-btn" @click="adjustQuantity(variant.id, 1)">＋</text>
+            <view class="select-row" @click="invSheet.showEmployeePicker = true">
+              <text :class="['select-value', { 'select-value--placeholder': !invSheet.salesperson }]">
+                {{ invSheet.salesperson?.displayName || '请选择' }}
+              </text>
+              <text class="select-arrow">›</text>
+            </view>
+          </view>
+
+          <!-- 定金 -->
+          <view class="sheet-field">
+            <view class="sheet-field-head">
+              <text class="sheet-field-label">定金</text>
+              <text class="sheet-field-tip">(选填)</text>
+            </view>
+            <u-input
+              v-model="invSheet.depositAmount"
+              type="digit"
+              placeholder="不填默认为 0"
+              :border="false"
+              placeholder-style="color:#9e9a96;"
+              :custom-style="{ height: '68rpx', background: '#faf8f5', borderRadius: '10rpx', padding: '0 20rpx' }"
+            />
+          </view>
+
+          <!-- 凭证（必填，最多 9 张） -->
+          <view class="sheet-field">
+            <view class="sheet-field-head">
+              <text class="sheet-field-label">凭证</text>
+              <text class="sheet-field-required">*</text>
+              <text class="sheet-field-tip">{{ invSheet.receiptMediaIds.length }}/{{ RECEIPT_LIMIT }}</text>
+            </view>
+            <view class="receipt-grid">
+              <view
+                v-for="(assetId, index) in invSheet.receiptMediaIds"
+                :key="assetId"
+                class="receipt-item"
+              >
+                <image class="receipt-image" :src="absoluteMediaUrl(assetId)" mode="aspectFill" />
+                <text class="receipt-remove" @click="removeReceiptImage(index)">×</text>
+              </view>
+              <view
+                v-if="invSheet.receiptMediaIds.length < RECEIPT_LIMIT"
+                class="receipt-add"
+                @click="chooseReceiptImages"
+              >
+                <text class="receipt-add-plus">＋</text>
+                <text class="receipt-add-text">{{ invSheet.uploadingReceipt ? '上传中…' : '添加' }}</text>
+              </view>
+            </view>
+          </view>
+
+          <!-- 预计成交 -->
+          <view class="sheet-field">
+            <view class="sheet-field-head">
+              <text class="sheet-field-label">预计成交</text>
+              <text class="sheet-field-tip">(选填)</text>
+            </view>
+            <u-input
+              v-model="invSheet.expectedDealAmount"
+              type="digit"
+              placeholder="不填默认为 0"
+              :border="false"
+              placeholder-style="color:#9e9a96;"
+              :custom-style="{ height: '68rpx', background: '#faf8f5', borderRadius: '10rpx', padding: '0 20rpx' }"
+            />
+          </view>
+
+          <!-- 收货地址 -->
+          <view class="sheet-field">
+            <view class="sheet-field-head">
+              <text class="sheet-field-label">收货地址</text>
+              <text class="sheet-field-tip">(选填)</text>
+            </view>
+            <view class="clear-row">
+              <u-input
+                v-model="invSheet.deliveryAddress"
+                placeholder="请输入收货地址"
+                :border="false"
+                placeholder-style="color:#9e9a96;"
+                :custom-style="{ height: '68rpx', background: '#faf8f5', borderRadius: '10rpx', padding: '0 20rpx' }"
+              />
+              <text v-if="invSheet.deliveryAddress" class="clear-btn" @click="clearField('deliveryAddress')">一键清除</text>
+            </view>
+          </view>
+
+          <!-- 锁单备注 -->
+          <view class="sheet-field">
+            <view class="sheet-field-head">
+              <text class="sheet-field-label">锁单备注</text>
+              <text class="sheet-field-tip">(选填)</text>
+            </view>
+            <view class="clear-row">
+              <u-input
+                v-model="invSheet.reason"
+                placeholder="请输入锁单备注"
+                :border="false"
+                placeholder-style="color:#9e9a96;"
+                :custom-style="{ height: '68rpx', background: '#faf8f5', borderRadius: '10rpx', padding: '0 20rpx' }"
+              />
+              <text v-if="invSheet.reason" class="clear-btn" @click="clearField('reason')">一键清除</text>
             </view>
           </view>
         </view>
-        <button
-          class="sheet-submit"
-          :class="invSheet.op === 'lock' ? 'btn--primary' : 'btn--secondary'"
-          :loading="invSheet.busy"
-          :disabled="invSheet.busy"
-          @click="submitInventorySheet"
-        >
-          {{ invSheet.op === 'lock' ? '确认锁单' : '确认解锁' }}
-        </button>
+        <view class="sheet-foot">
+          <button class="sheet-btn sheet-btn--ghost" :disabled="invSheet.busy" @click="invSheet.show = false">
+            取消
+          </button>
+          <button
+            class="sheet-btn sheet-btn--primary"
+            :loading="invSheet.busy"
+            :disabled="invSheet.busy"
+            @click="submitInventorySheet"
+          >
+            确定
+          </button>
+        </view>
       </view>
     </view>
+
+    <!-- 销售人员选择（复用员工选择弹窗） -->
+    <EmployeePicker
+      v-model="invSheet.showEmployeePicker"
+      title="销售人员"
+      :selected-id="invSheet.salesperson?.id ?? ''"
+      @confirm="onEmployeeConfirm"
+    />
   </view>
 </template>
 
@@ -655,6 +838,18 @@ onLoad((query) => {
 .gallery-image {
   width: 100%;
   height: 100%;
+}
+.detail-video-card {
+  margin-top: 16rpx;
+}
+.detail-video {
+  width: 100%;
+  height: 360rpx;
+  border-radius: 12rpx;
+  background: #000;
+}
+.detail-video + .detail-video {
+  margin-top: 16rpx;
 }
 .empty-monogram {
   color: var(--theme-accent);
@@ -715,8 +910,8 @@ onLoad((query) => {
   background: $bg-muted;
 }
 .status--sold {
-  color: $accent-primary;
-  background: $accent-champagne;
+  color: $success-text;
+  background: $success-bg;
 }
 .code {
   color: var(--theme-text-muted);
@@ -764,6 +959,7 @@ onLoad((query) => {
   font-size: 20rpx;
 }
 
+/* ===== 经营操作 ===== */
 /* ===== 属性 ===== */
 .attr-row {
   display: flex;
@@ -900,7 +1096,7 @@ onLoad((query) => {
 .btn--order {
   flex: 1.7;
   font-size: 30rpx;
-  line-height: 92rpx;
+  line-height: 80rpx;
 }
 .btn::after {
   border: 0;
@@ -928,20 +1124,36 @@ onLoad((query) => {
   z-index: 100;
   display: flex;
   align-items: flex-end;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(28, 25, 23, 0.55);
 }
 .sheet {
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  padding: 24rpx 32rpx calc(32rpx + env(safe-area-inset-bottom));
+  max-height: 78vh;
   border-top-left-radius: 24rpx;
   border-top-right-radius: 24rpx;
-  background: var(--theme-bg);
+  background: var(--theme-surface);
+  overflow: hidden;
+}
+.sheet-body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 32rpx;
+  overflow-y: auto;
+}
+.sheet-foot {
+  display: flex;
+  gap: 20rpx;
+  padding: 20rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
+  border-top: 1rpx solid var(--theme-border-soft);
+  background: var(--theme-surface);
 }
 .sheet-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-bottom: 16rpx;
+  padding: 24rpx 32rpx 12rpx;
 }
 .sheet-title {
   color: var(--theme-text);
@@ -950,74 +1162,141 @@ onLoad((query) => {
   font-weight: 700;
 }
 .sheet-done {
+  padding: 8rpx 0 8rpx 24rpx;
   color: var(--theme-text-muted);
-  font-size: 26rpx;
+  font-size: 40rpx;
+  line-height: 1;
 }
 .sheet-hint {
-  margin-bottom: 16rpx;
+  margin: 0 32rpx 8rpx;
   color: var(--theme-text-secondary);
   font-size: 24rpx;
   line-height: 1.6;
 }
-.sheet-body {
-  max-height: 60vh;
-  overflow-y: auto;
-}
-.sheet-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16rpx;
+.sheet-field {
   padding: 18rpx 0;
   border-top: 1rpx solid var(--theme-border-soft);
 }
-.sheet-row-info {
+.sheet-field-head {
   display: flex;
-  flex: 1;
-  flex-direction: column;
+  align-items: baseline;
   gap: 6rpx;
+  margin-bottom: 12rpx;
 }
-.sheet-row-spec {
+.sheet-field-label {
   color: var(--theme-text);
   font-size: 26rpx;
   font-weight: 600;
 }
-.sheet-row-meta {
+.sheet-field-tip {
   color: var(--theme-text-muted);
-  font-family: $font-mono;
   font-size: 22rpx;
 }
-.stepper {
+.sheet-field-required {
+  color: var(--theme-danger, #ea6668);
+  font-size: 26rpx;
+  font-weight: 600;
+}
+.select-row {
   display: flex;
   align-items: center;
-  border: 1rpx solid var(--theme-border);
-  border-radius: 999rpx;
-  overflow: hidden;
+  justify-content: space-between;
+  height: 68rpx;
+  padding: 0 20rpx;
+  border-radius: 10rpx;
+  background: var(--theme-bg);
 }
-.stepper-btn {
+.select-value {
+  color: var(--theme-text);
+  font-size: 26rpx;
+}
+.select-value--placeholder {
+  color: #9e9a96;
+}
+.select-arrow {
+  color: var(--theme-text-muted);
+  font-size: 32rpx;
+}
+.receipt-grid {
   display: flex;
-  width: 56rpx;
-  height: 56rpx;
+  flex-wrap: wrap;
+  gap: 16rpx;
+}
+.receipt-item {
+  position: relative;
+  width: 160rpx;
+  height: 160rpx;
+}
+.receipt-image {
+  width: 100%;
+  height: 100%;
+  border-radius: 12rpx;
+  background: var(--theme-bg);
+}
+.receipt-remove {
+  position: absolute;
+  top: -12rpx;
+  right: -12rpx;
+  display: flex;
+  width: 36rpx;
+  height: 36rpx;
   align-items: center;
   justify-content: center;
-  color: var(--theme-text);
-  font-size: 30rpx;
+  border-radius: 50%;
+  background: rgba(28, 25, 23, 0.7);
+  color: #ffffff;
+  font-size: 24rpx;
+  line-height: 1;
 }
-.stepper-value {
-  min-width: 56rpx;
-  color: var(--theme-text);
-  font-family: $font-mono;
-  font-size: 26rpx;
-  text-align: center;
+.receipt-add {
+  display: flex;
+  width: 160rpx;
+  height: 160rpx;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4rpx;
+  border: 1rpx dashed var(--theme-border);
+  border-radius: 12rpx;
+  background: var(--theme-bg);
 }
-.sheet-submit {
-  margin-top: 24rpx;
+.receipt-add-plus {
+  color: var(--theme-text-muted);
+  font-size: 40rpx;
+  line-height: 1;
+}
+.receipt-add-text {
+  color: var(--theme-text-muted);
+  font-size: 22rpx;
+}
+.clear-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+.clear-btn {
+  flex-shrink: 0;
+  color: var(--theme-accent);
+  font-size: 24rpx;
+}
+.sheet-btn {
+  flex: 1;
+  height: 88rpx;
   border-radius: 999rpx;
   font-size: 30rpx;
   font-weight: 600;
   line-height: 88rpx;
 }
-.sheet-submit::after {
+.sheet-btn::after {
   border: 0;
+}
+.sheet-btn--ghost {
+  border: 1rpx solid var(--theme-border);
+  color: var(--theme-text-secondary);
+  background: var(--theme-surface);
+}
+.sheet-btn--primary {
+  background: var(--theme-accent);
+  color: #ffffff;
 }
 </style>

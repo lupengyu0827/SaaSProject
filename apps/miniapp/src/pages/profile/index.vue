@@ -1,8 +1,10 @@
 <!-- 我的页面：按 Figma my-profile 浅色帧还原，用户/积分/订单为动态数据，未接入前用 mock 降级。 -->
 <script setup lang="ts">
+import { onLoad } from '@dcloudio/uni-app';
 import { computed, ref } from 'vue';
 
 import { useAppTheme } from '../../composables/use-app-theme';
+import { isLoggedIn, requireLogin } from '../../composables/use-auth';
 import { useSafeArea } from '../../composables/use-safe-area';
 
 const { themeClass } = useAppTheme();
@@ -26,40 +28,48 @@ const user = ref<ProfileUser>({
 const pointsText = computed(() => user.value.points.toLocaleString('en-US'));
 
 const orderSteps = [
-  { key: 'pending-pay', label: '待付款', icon: '/static/figma/profile/step-card.svg' },
-  { key: 'pending-ship', label: '待发货', icon: '/static/figma/profile/step-box.svg' },
-  { key: 'pending-receive', label: '待收货', icon: '/static/figma/profile/step-truck.svg' },
-  { key: 'after-sale', label: '退换/售后', icon: '/static/figma/profile/step-refresh.svg' },
+  { key: 'pending-pay', label: '待付款', icon: '/static/figma/profile/step-card.png' },
+  { key: 'pending-ship', label: '待发货', icon: '/static/figma/profile/step-box.png' },
+  { key: 'pending-receive', label: '待收货', icon: '/static/figma/profile/step-truck.png' },
+  { key: 'after-sale', label: '退换/售后', icon: '/static/figma/profile/step-refresh.png' },
 ];
 
 const menuItems = [
-  { key: 'favorites', title: '专属收藏夹', caption: '12件宝贝', icon: '/static/figma/profile/menu-heart.svg' },
-  { key: 'coupons', title: '尊享优惠券', caption: '2张未使用', icon: '/static/figma/profile/menu-tag.svg' },
-  { key: 'address', title: '地址管理', caption: '默认：上海国金', icon: '/static/figma/profile/menu-pin.svg' },
-  { key: 'points-mall', title: '积分兑换商城', caption: '新品好礼', icon: '/static/figma/profile/gift.svg' },
-  { key: 'advisor', title: '在线顾问服务', caption: '极速响应', icon: '/static/figma/profile/menu-chat.svg' },
-  { key: 'help', title: '帮助中心', caption: '常见问题答疑', icon: '/static/figma/profile/help.svg' },
+  { key: 'favorites', title: '专属收藏夹', caption: '12件宝贝', icon: '/static/figma/profile/menu-heart.png' },
+  { key: 'coupons', title: '尊享优惠券', caption: '2张未使用', icon: '/static/figma/profile/menu-tag.png' },
+  { key: 'address', title: '地址管理', caption: '默认：上海国金', icon: '/static/figma/profile/menu-pin.png' },
+  { key: 'points-mall', title: '积分兑换商城', caption: '新品好礼', icon: '/static/figma/profile/gift.png' },
+  { key: 'advisor', title: '在线顾问服务', caption: '极速响应', icon: '/static/figma/profile/menu-chat.png' },
+  { key: 'help', title: '帮助中心', caption: '常见问题答疑', icon: '/static/figma/profile/help.png' },
 ];
 
 function handleRedeem(): void {
-  uni.showToast({ title: '积分兑礼待接入', icon: 'none' });
+  void uni.showToast({ title: '积分兑礼待接入', icon: 'none' });
 }
 
 function handleViewAllOrders(): void {
-  uni.showToast({ title: '订单列表待接入', icon: 'none' });
+  void uni.showToast({ title: '订单列表待接入', icon: 'none' });
 }
 
 function handleOrderStep(step: (typeof orderSteps)[number]): void {
-  uni.showToast({ title: `${step.label}待接入`, icon: 'none' });
+  void uni.showToast({ title: `${step.label}待接入`, icon: 'none' });
 }
 
 function handleMenu(item: (typeof menuItems)[number]): void {
-  uni.showToast({ title: `${item.title}待接入`, icon: 'none' });
+  void uni.showToast({ title: `${item.title}待接入`, icon: 'none' });
 }
 
 function handleSettings(): void {
-  uni.showToast({ title: '设置待接入', icon: 'none' });
+  void uni.showToast({ title: '设置待接入', icon: 'none' });
 }
+
+async function bootstrapAuth(): Promise<void> {
+  if (!isLoggedIn()) await requireLogin();
+}
+
+onLoad(() => {
+  void bootstrapAuth();
+});
 </script>
 
 <template>
@@ -76,7 +86,7 @@ function handleSettings(): void {
         <view class="vip-badge">{{ user.vipLabel }}</view>
       </view>
       <view class="settings-btn" @click="handleSettings">
-        <image class="settings-icon" src="/static/figma/profile/settings.svg" mode="aspectFit" />
+        <image class="settings-icon" src="/static/figma/profile/settings.png" mode="aspectFit" />
       </view>
     </view>
 

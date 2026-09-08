@@ -6,19 +6,12 @@ import { computed, ref } from 'vue';
 
 import { listCategories, listProducts, unlistProduct } from '../../api/modules/product.api';
 import StatePanel from '../../components/common/StatePanel.vue';
+import { CONDITION_GRADE_TEXT } from '../../constants/product-display';
 import { useAppTheme } from '../../composables/use-app-theme';
 import { absoluteMediaUrl } from '../../utils/media-url';
 
 const { themeClass } = useAppTheme();
 const PAGE_SIZE = 20;
-
-/** 成色展示映射（竞品口径）。 */
-const CONDITION_TEXT: Record<string, string> = {
-  new: '全新',
-  excellent: '闲置未使用',
-  good: '二手',
-  fair: '明显痕迹',
-};
 
 interface SortOption {
   label: string;
@@ -107,7 +100,7 @@ function primaryImage(product: ProductResponse): string {
 }
 
 function conditionText(product: ProductResponse): string {
-  return CONDITION_TEXT[product.attributes.conditionGrade ?? ''] ?? '';
+  return CONDITION_GRADE_TEXT[product.attributes.conditionGrade ?? ''] ?? '';
 }
 
 function handleOpen(product: ProductResponse): void {
@@ -138,9 +131,9 @@ async function handleUnlist(product: ProductResponse): Promise<void> {
   }
 }
 
-onLoad(async () => {
-  await loadCategories();
-  await loadProducts(true);
+onLoad(() => {
+  void loadCategories();
+  void loadProducts(true);
 });
 onShow(() => {
   if (products.value.length) void loadProducts(true);

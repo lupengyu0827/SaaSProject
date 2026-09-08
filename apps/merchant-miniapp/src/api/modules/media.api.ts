@@ -6,19 +6,24 @@ import type {
   MediaUploadSessionResponse,
 } from '@saas/contracts';
 
-import {
-  getMerchantAccessToken,
-  getMerchantTenantId,
-} from '../../config/runtime';
 import { absoluteMediaUrl } from '../../utils/media-url';
+import { buildAuthHeaders, request } from '../client';
 import { unwrapApiData } from '../envelope';
 import { MerchantApiError } from '../errors';
+
+const MEDIA_SOURCE = 'merchant-media';
 
 /** 创建短时上传会话。 */
 export function createMediaUploadSession(
   input: CreateMediaUploadSessionRequest,
 ): Promise<MediaUploadSessionResponse> {
-  return requestJson('/media/upload-sessions', 'POST', input);
+  return request<MediaUploadSessionResponse>({
+    path: '/media/upload-sessions',
+    method: 'POST',
+    data: input,
+    source: MEDIA_SOURCE,
+    fallbackMessage: '图片上传失败，请稍后重试',
+  });
 }
 
 /** 将手机本地文件上传到已创建的会话。 */
@@ -33,7 +38,8 @@ export function uploadMediaFile(
       url: absoluteMediaUrl(session.uploadUrl),
       filePath,
       name: 'file',
-      header: authHeaders(),
+      timeout: 60_000,
+      header: buildAuthHeaders(MEDIA_SOURCE),
       success: (response) => parseUploadResponse(response, resolve, reject),
       fail: (failure) => reject(new MerchantApiError(failure.errMsg || '图片上传失败')),
     });
@@ -47,36 +53,13 @@ export function confirmMediaUpload(
   sessionId: string,
   input: ConfirmMediaUploadRequest = {},
 ): Promise<MediaAssetResponse> {
-  return requestJson(`/media/upload-sessions/${sessionId}/confirm`, 'POST', input);
-}
-
-function requestJson<T>(path: string, method: 'GET' | 'POST', data?: unknown): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    void uni.request({
-      url: absoluteMediaUrl(path),
-      method,
-      header: { ...authHeaders(), 'content-type': 'application/json' },
-      data: data as UniApp.RequestOptions['data'],
-      timeout: 15_000,
-      success: (response) => {
-        if (response.statusCode >= 200 && response.statusCode < 300) {
-          resolve(unwrapApiData(response.data) as T);
-        } else reject(new MerchantApiError(errorMessage(response.data), response.statusCode));
-      },
-      fail: (failure) => reject(new MerchantApiError(failure.errMsg || '网络连接失败')),
-    });
+  return request<MediaAssetResponse>({
+    path: `/media/upload-sessions/${sessionId}/confirm`,
+    method: 'POST',
+    data: input,
+    source: MEDIA_SOURCE,
+    fallbackMessage: '图片上传失败，请稍后重试',
   });
-}
-
-function authHeaders(): Record<string, string> {
-  const accessToken = getMerchantAccessToken();
-  const tenantId = getMerchantTenantId();
-  if (!accessToken || !tenantId) throw new MerchantApiError('请先登录店铺');
-  return {
-    Authorization: `Bearer ${accessToken}`,
-    'X-Tenant-Id': tenantId,
-    'X-Request-Id': `merchant-media-${Date.now()}-${Math.random().toString(16).slice(2)}`,
-  };
 }
 
 function parseUploadResponse<T>(
@@ -85,8 +68,15 @@ function parseUploadResponse<T>(
   reject: (error: MerchantApiError) => void,
 ): void {
   const payload = parseJson(response.data);
-  if (response.statusCode >= 200 && response.statusCode < 300) resolve(unwrapApiData(payload) as T);
-  else reject(new MerchantApiError(errorMessage(payload), response.statusCode));
+  if (response.statusCode >= 200 && response.statusCode < 300) {
+    resolve(unwrapApiData(payload) as T);
+  } else {
+    const message =
+      typeof payload === 'object' && payload !== null && 'message' in payload
+        ? (payload as { message?: unknown }).message
+        : undefined;
+    reject(new MerchantApiError(typeof message === 'string' ? message : '图片上传失败', response.statusCode));
+  }
 }
 
 function parseJson(value: string): unknown {
@@ -95,12 +85,4 @@ function parseJson(value: string): unknown {
   } catch {
     return { message: value || '服务返回内容无法解析' };
   }
-}
-
-function errorMessage(value: unknown): string {
-  if (typeof value === 'object' && value !== null && 'message' in value) {
-    const message = (value as { message?: unknown }).message;
-    if (typeof message === 'string') return message;
-  }
-  return '图片上传失败，请稍后重试';
 }

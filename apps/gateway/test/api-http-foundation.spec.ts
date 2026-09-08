@@ -9,7 +9,7 @@ import { ProductDraftErrorCode, type ApiErrorResponse } from '@saas/contracts';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { firstValueFrom, of } from 'rxjs';
-import { describe, expect, it, type Mock, vi } from 'vitest';
+import { afterEach, describe, expect, it, type Mock, vi } from 'vitest';
 
 import { AdminLoginDto } from '../src/http/dto/auth.dto.js';
 import {
@@ -25,8 +25,19 @@ import {
   BrandModelListQueryDto,
   CreateProductIntakeDto,
 } from '../src/http/dto/product-intake.dto.js';
+import { PublicStoreProductListQueryDto } from '../src/http/dto/public-store.dto.js';
+import { merchantProductResponseOptions } from '../src/http/dto/product-response.dto.js';
+import {
+  productReservationConflictOptions,
+  productReservationListResponseOptions,
+  productReservationResponseOptions,
+} from '../src/http/dto/product-reservation-response.dto.js';
+import { CoreProxyService } from '../src/infrastructure/core-proxy.service.js';
+import { ApiProductActivities } from '../src/http/swagger/product-activity.swagger.js';
 
 describe('Gateway API HTTP foundation', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it('wraps JSON success responses and echoes a valid request ID', async () => {
     const response = createResponse();
     const context = createContext({ 'x-request-id': 'client-request-01' }, response);
@@ -58,6 +69,62 @@ describe('Gateway API HTTP foundation', () => {
       data: { errors: ['email must be an email'] },
     });
     expect(payload?.traceId).toEqual(expect.any(String));
+  });
+
+  it('documents merchant detailMedia in the product detail response', () => {
+    const properties = merchantProductResponseOptions.schema.properties.data.properties;
+    expect(properties.detailMedia).toMatchObject({
+      type: 'array',
+      items: {
+        required: ['assetId', 'type', 'url', 'mimeType', 'sortOrder', 'durationSeconds'],
+      },
+    });
+    expect(properties.storageLocation).toMatchObject({ type: 'string', nullable: true });
+    expect(properties.intakeSummary).toMatchObject({ type: 'object', nullable: true });
+    expect(properties.appraiserName).toMatchObject({ type: 'string', nullable: true });
+    expect(properties.recyclingEmployeeName).toMatchObject({ type: 'string', nullable: true });
+    expect(properties.variants.items.properties).toMatchObject({
+      stockQty: { type: 'integer' },
+      lockedQty: { type: 'integer' },
+      availableStockQty: { type: 'integer' },
+    });
+  });
+
+  it('documents reservation detail, summary, money and business conflicts', () => {
+    const detailSchema = JSON.stringify(productReservationResponseOptions.schema);
+    expect(detailSchema).toContain(
+      '"status":{"type":"string","enum":["active","converted","canceled","expired"]}',
+    );
+    expect(detailSchema).toContain('"depositDeclaredAmount":{"type":"string","nullable":true');
+
+    const listSchema = JSON.stringify(productReservationListResponseOptions.schema);
+    expect(listSchema).toContain('"required":["list","total","summary"]');
+    expect(listSchema).toContain(
+      '"required":["activeCount","myActiveCount","depositPendingCount","expiringSoonCount"]',
+    );
+    expect(productReservationConflictOptions.description).toContain('40915 幂等键冲突');
+  });
+
+  it('provides extracted OpenAPI metadata for product activities', () => {
+    expect(ApiProductActivities()).toBeTypeOf('function');
+  });
+
+  it('forwards the same request ID from Gateway to Core', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(JSON.stringify({ id: 'product-1' }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await new CoreProxyService().request('/products/product-1', {
+      tenantId: 'tenant-1',
+      actorId: 'actor-1',
+      requestId: 'merchant-product-01',
+    });
+
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBeTypeOf('string');
+    expect(url).toContain('/api/internal/commerce/products/product-1');
+    expect(new Headers(init?.headers).get('x-request-id')).toBe('merchant-product-01');
   });
 
   it('preserves the stable product draft version conflict code and data', () => {
@@ -139,6 +206,7 @@ describe('Gateway API HTTP foundation', () => {
       categoryId: '11111111-1111-4111-8111-111111111111',
       brandId: '22222222-2222-4222-8222-222222222222',
       stockQuantity: 1,
+      storageLocation: 'A-01-03',
       appraiserEmployeeId: '33333333-3333-4333-8333-333333333333',
       recycledAt: '2026-09-04T00:00:00.000Z',
       warrantyCard: 'present',
@@ -147,6 +215,14 @@ describe('Gateway API HTTP foundation', () => {
       accessories: ['box', 'receipt'],
     });
     expect(await validate(valid)).toHaveLength(0);
+    expect(
+      await validate(
+        plainToInstance(CreateProductIntakeDto, {
+          ...valid,
+          storageLocation: 'A'.repeat(101),
+        }),
+      ),
+    ).toHaveLength(1);
   });
 
   it('validates brand keyword, category and series filters', async () => {
@@ -160,6 +236,20 @@ describe('Gateway API HTTP foundation', () => {
     ).toHaveLength(1);
     expect(
       await validate(plainToInstance(BrandModelListQueryDto, { seriesId: 'bad' })),
+    ).toHaveLength(1);
+  });
+
+  it('validates and transforms public store product filters', async () => {
+    const valid = plainToInstance(PublicStoreProductListQueryDto, {
+      page: '2',
+      pageSize: '20',
+      sortBy: 'createdAt',
+      sortOrder: 'desc',
+    });
+    expect(await validate(valid)).toHaveLength(0);
+    expect(valid).toMatchObject({ page: 2, pageSize: 20 });
+    expect(
+      await validate(plainToInstance(PublicStoreProductListQueryDto, { pageSize: '101' })),
     ).toHaveLength(1);
   });
 });

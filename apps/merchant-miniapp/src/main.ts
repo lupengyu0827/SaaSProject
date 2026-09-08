@@ -1,5 +1,6 @@
 import { createPinia } from 'pinia';
 import { createSSRApp } from 'vue';
+import type { Plugin } from 'vue';
 import uviewPlus from 'uview-plus';
 
 import App from './App.vue';
@@ -8,6 +9,6 @@ import App from './App.vue';
 export function createApp(): { app: ReturnType<typeof createSSRApp> } {
   const app = createSSRApp(App);
   app.use(createPinia());
-  app.use(uviewPlus);
+  app.use(uviewPlus as unknown as Plugin);
   return { app };
 }

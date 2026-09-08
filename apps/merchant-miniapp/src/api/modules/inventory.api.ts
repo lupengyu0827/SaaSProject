@@ -6,17 +6,17 @@ import type {
   InventoryTransactionResponse,
 } from '@saas/contracts';
 
-import {
-  getMerchantAccessToken,
-  getMerchantApiBaseUrl,
-  getMerchantTenantId,
-} from '../../config/runtime';
-import { unwrapApiData } from '../envelope';
-import { MerchantApiError } from '../errors';
+import { request } from '../client';
+
+const INVENTORY_SOURCE = 'merchant-inventory';
 
 /** 查询变体的库存余额（在手 / 锁定 / 可用）。 */
 export function getInventoryBalance(variantId: string): Promise<InventoryBalanceResponse> {
-  return requestInventory<InventoryBalanceResponse>('GET', `/commerce/inventory/${variantId}`);
+  return request<InventoryBalanceResponse>({
+    path: `/commerce/inventory/${variantId}`,
+    source: INVENTORY_SOURCE,
+    fallbackMessage: '库存操作失败',
+  });
 }
 
 /**
@@ -27,11 +27,13 @@ export function executeInventoryCommand(
   operation: InventoryOperation,
   input: InventoryCommandRequest,
 ): Promise<InventoryTransactionResponse> {
-  return requestInventory<InventoryTransactionResponse>(
-    'POST',
-    `/commerce/inventory/${operation}`,
-    input,
-  );
+  return request<InventoryTransactionResponse>({
+    path: `/commerce/inventory/${operation}`,
+    method: 'POST',
+    data: input,
+    source: INVENTORY_SOURCE,
+    fallbackMessage: '库存操作失败',
+  });
 }
 
 /** 锁单：quantity 件商品从可用库存转入锁定库存。 */
@@ -61,39 +63,5 @@ export function unlockInventory(
     referenceType: options.referenceType ?? 'manual_unlock',
     referenceId: options.referenceId ?? variantId,
     reason: options.reason ?? '商家端手动解锁',
-  });
-}
-
-function requestInventory<T>(
-  method: 'GET' | 'POST',
-  path: string,
-  body?: unknown,
-): Promise<T> {
-  const accessToken = getMerchantAccessToken();
-  const tenantId = getMerchantTenantId();
-  if (!accessToken || !tenantId) throw new MerchantApiError('请先登录店铺');
-  return new Promise<T>((resolve, reject) => {
-    void uni.request({
-      url: `${getMerchantApiBaseUrl()}${path}`,
-      method,
-      header: {
-        Authorization: `Bearer ${accessToken}`,
-        'X-Tenant-Id': tenantId,
-        'content-type': 'application/json',
-      },
-      data: body as UniApp.RequestOptions['data'],
-      timeout: 15_000,
-      success: (response) => {
-        if (response.statusCode >= 200 && response.statusCode < 300) {
-          resolve(unwrapApiData(response.data) as T);
-          return;
-        }
-        const payload = response.data as { message?: unknown } | null;
-        const message =
-          payload && typeof payload.message === 'string' ? payload.message : '库存操作失败';
-        reject(new MerchantApiError(message, response.statusCode));
-      },
-      fail: (failure) => reject(new MerchantApiError(failure.errMsg ?? '网络连接失败')),
-    });
   });
 }

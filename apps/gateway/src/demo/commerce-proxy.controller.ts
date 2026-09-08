@@ -12,7 +12,9 @@ import {
 } from '@nestjs/common';
 import {
   ApiBody,
+  ApiConflictResponse,
   ApiCreatedResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiParam,
   ApiQuery,
@@ -70,6 +72,9 @@ import type {
   PublicProductListQuery,
   PublicProductPageResponse,
   PublicProductResponse,
+  ProductReservationListResponse,
+  ProductReservationResponse,
+  ProductActivityResponse,
   ProductPublishValidationResponse,
   PublishProductDraftResponse,
   DeleteProductDraftResponse,
@@ -84,6 +89,18 @@ import type {
 } from '@saas/contracts';
 
 import { CoreProxyService } from '../infrastructure/core-proxy.service.js';
+import { merchantProductResponseOptions } from '../http/dto/product-response.dto.js';
+import {
+  productReservationConflictOptions,
+  productReservationListResponseOptions,
+  productReservationResponseOptions,
+} from '../http/dto/product-reservation-response.dto.js';
+import {
+  CancelProductReservationDto,
+  CreateProductReservationDto,
+  ProductReservationListQueryDto,
+} from '../http/dto/product-reservation.dto.js';
+import { ApiProductActivities } from '../http/swagger/product-activity.swagger.js';
 import {
   EnforceQuota,
   MeterUsage,
@@ -315,6 +332,7 @@ export class CommerceProxyController {
             'categoryId',
             'brandId',
             'productCode',
+            'storageLocation',
             'stockQuantity',
             'inventoryAgeWarningDays',
             'totalCostPrice',
@@ -350,6 +368,7 @@ export class CommerceProxyController {
               enum: ['owned', 'consigned', 'pledged', 'other'],
               nullable: true,
             },
+            storageLocation: { type: 'string', nullable: true, example: 'A-01-03' },
             stockQuantity: { type: 'integer' },
             inventoryAgeWarningDays: { type: 'integer', example: 90 },
             totalCostPrice: { type: 'string' },
@@ -533,6 +552,7 @@ export class CommerceProxyController {
 
   @Get('product-drafts/:id')
   @RequirePermission('products.read')
+  @ApiOkResponse(merchantProductResponseOptions)
   getProductDraft(@Req() req: SaasRequest, @Param('id') id: string): Promise<ProductResponse> {
     return this.core.request(`/product-drafts/${id}`, this.context(req));
   }
@@ -650,8 +670,130 @@ export class CommerceProxyController {
   }
 
   @Get('products/:id')
+  @ApiOkResponse(merchantProductResponseOptions)
   get(@Req() req: SaasRequest, @Param('id') id: string): Promise<ProductResponse> {
     return this.core.request(`/products/${id}`, this.context(req));
+  }
+
+  @Post('product-reservations')
+  @RequirePermission('inventory.write')
+  @ApiCreatedResponse(productReservationResponseOptions)
+  @ApiNotFoundResponse({ description: '40410 商品不存在；40411 商品规格不存在' })
+  @ApiConflictResponse(productReservationConflictOptions)
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['idempotencyKey', 'productId', 'variantId', 'quantity'],
+      properties: {
+        idempotencyKey: { type: 'string', minLength: 8, maxLength: 100 },
+        productId: { type: 'string', format: 'uuid' },
+        variantId: { type: 'string', format: 'uuid' },
+        quantity: { type: 'integer', minimum: 1 },
+        expiresAt: { type: 'string', format: 'date-time' },
+        customerSnapshot: { type: 'object' },
+        reason: { type: 'string', maxLength: 200 },
+        depositDeclaredAmount: {
+          type: 'string',
+          example: '500.00',
+          description: '商家登记金额，不代表平台实收',
+        },
+        depositStatus: { type: 'string', enum: ['paid', 'unpaid'] },
+        expectedDealAt: { type: 'string', format: 'date-time' },
+      },
+    },
+  })
+  createProductReservation(
+    @Req() req: SaasRequest,
+    @Body() input: CreateProductReservationDto,
+  ): Promise<ProductReservationResponse> {
+    return this.core.request('/product-reservations', this.context(req), {
+      method: 'POST',
+      body: input,
+    });
+  }
+
+  @Get('product-reservations')
+  @RequirePermission('inventory.read')
+  @ApiQuery({ name: 'page', required: false, type: Number, minimum: 1, example: 1 })
+  @ApiQuery({
+    name: 'pageSize',
+    required: false,
+    type: Number,
+    minimum: 1,
+    maximum: 100,
+    example: 20,
+  })
+  @ApiQuery({
+    name: 'keyword',
+    required: false,
+    type: String,
+    description: '商品名称、编码或锁单号关键词',
+  })
+  @ApiQuery({ name: 'categoryId', required: false, type: String, format: 'uuid' })
+  @ApiQuery({
+    name: 'status',
+    required: false,
+    enum: ['all', 'active', 'converted', 'canceled', 'expired'],
+  })
+  @ApiQuery({
+    name: 'lockedBy',
+    required: false,
+    type: String,
+    description: '锁单人员 ID 或姓名关键词',
+  })
+  @ApiQuery({ name: 'depositStatus', required: false, enum: ['paid', 'unpaid'] })
+  @ApiQuery({ name: 'lockedStartAt', required: false, type: String, format: 'date-time' })
+  @ApiQuery({ name: 'lockedEndAt', required: false, type: String, format: 'date-time' })
+  @ApiQuery({ name: 'sortBy', required: false, enum: ['lockedAt', 'expectedDealAt', 'updatedAt'] })
+  @ApiQuery({ name: 'sortOrder', required: false, enum: ['asc', 'desc'] })
+  @ApiOkResponse(productReservationListResponseOptions)
+  listProductReservations(
+    @Req() req: SaasRequest,
+    @Query() query: ProductReservationListQueryDto,
+  ): Promise<ProductReservationListResponse> {
+    const search = new URLSearchParams();
+    for (const [key, value] of Object.entries(query))
+      if (value !== undefined) search.set(key, String(value));
+    return this.core.request(`/product-reservations?${search.toString()}`, this.context(req));
+  }
+
+  @Get('product-reservations/:id')
+  @RequirePermission('inventory.read')
+  @ApiParam({ name: 'id', type: String, format: 'uuid', description: '锁单记录 ID' })
+  @ApiOkResponse(productReservationResponseOptions)
+  @ApiNotFoundResponse({ description: '40420 锁单记录不存在或不属于当前租户' })
+  getProductReservation(
+    @Req() req: SaasRequest,
+    @Param('id') id: string,
+  ): Promise<ProductReservationResponse> {
+    return this.core.request(`/product-reservations/${id}`, this.context(req));
+  }
+
+  @Post('product-reservations/:id/cancel')
+  @RequirePermission('inventory.write')
+  @ApiParam({ name: 'id', type: String, format: 'uuid', description: '锁单记录 ID' })
+  @ApiOkResponse(productReservationResponseOptions)
+  @ApiNotFoundResponse({ description: '40420 锁单记录不存在' })
+  @ApiConflictResponse(productReservationConflictOptions)
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['version', 'reason'],
+      properties: {
+        version: { type: 'integer', minimum: 0 },
+        reason: { type: 'string', minLength: 1, maxLength: 200 },
+      },
+    },
+  })
+  cancelProductReservation(
+    @Req() req: SaasRequest,
+    @Param('id') id: string,
+    @Body() input: CancelProductReservationDto,
+  ): Promise<ProductReservationResponse> {
+    return this.core.request(`/product-reservations/${id}/cancel`, this.context(req), {
+      method: 'POST',
+      body: input,
+    });
   }
 
   @Post('products/:id/unlist')
@@ -689,8 +831,34 @@ export class CommerceProxyController {
     return this.core.request(`/products/${id}/lifecycle-events`, this.context(req));
   }
 
+  @Get('products/:id/activities')
+  @RequirePermission('products.read')
+  @ApiProductActivities()
+  listProductActivities(
+    @Req() req: SaasRequest,
+    @Param('id') id: string,
+  ): Promise<ProductActivityResponse[]> {
+    return this.core.request(`/products/${id}/activities`, this.context(req));
+  }
+
   @Patch('products/:id')
   @RequirePermission('products.write')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['version'],
+      properties: {
+        version: { type: 'integer', minimum: 0 },
+        storageLocation: {
+          type: 'string',
+          maxLength: 100,
+          nullable: true,
+          description: '商家内部当前库位；null 表示清空',
+          example: 'A-01-03',
+        },
+      },
+    },
+  })
   update(
     @Req() req: SaasRequest,
     @Param('id') id: string,
@@ -974,9 +1142,11 @@ export class CommerceProxyController {
     });
   }
 
-  private context(req: SaasRequest): { tenantId: string; actorId: string } {
+  private context(req: SaasRequest): { tenantId: string; actorId: string; requestId: string } {
     if (!req.tenantId || !req.actor) throw new Error('Gateway request context is missing');
-    return { tenantId: req.tenantId, actorId: req.actor.id };
+    const requestId = req.requestId ?? req.header('x-request-id') ?? crypto.randomUUID();
+    req.requestId = requestId;
+    return { tenantId: req.tenantId, actorId: req.actor.id, requestId };
   }
 }
 

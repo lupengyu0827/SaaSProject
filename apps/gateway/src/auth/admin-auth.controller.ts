@@ -63,7 +63,7 @@ export class AdminAuthController {
         method: body === undefined ? 'GET' : 'POST',
         headers: {
           'content-type': 'application/json',
-          'x-request-id': request.header('x-request-id') ?? '',
+          'x-request-id': request.requestId ?? '',
           'user-agent': request.header('user-agent') ?? '',
           ...extraHeaders,
         },

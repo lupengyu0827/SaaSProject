@@ -219,6 +219,11 @@ export type RefundTransaction = $Result.DefaultSelection<Prisma.$RefundTransacti
  */
 export type InventoryTransaction = $Result.DefaultSelection<Prisma.$InventoryTransactionPayload>
 /**
+ * Model ProductReservation
+ * 
+ */
+export type ProductReservation = $Result.DefaultSelection<Prisma.$ProductReservationPayload>
+/**
  * Model PaymentWebhookEvent
  * 
  */
@@ -758,6 +763,16 @@ export class PrismaClient<
   get inventoryTransaction(): Prisma.InventoryTransactionDelegate<ExtArgs, ClientOptions>;
 
   /**
+   * `prisma.productReservation`: Exposes CRUD operations for the **ProductReservation** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more ProductReservations
+    * const productReservations = await prisma.productReservation.findMany()
+    * ```
+    */
+  get productReservation(): Prisma.ProductReservationDelegate<ExtArgs, ClientOptions>;
+
+  /**
    * `prisma.paymentWebhookEvent`: Exposes CRUD operations for the **PaymentWebhookEvent** model.
     * Example usage:
     * ```ts
@@ -1258,6 +1273,7 @@ export namespace Prisma {
     RefundItem: 'RefundItem',
     RefundTransaction: 'RefundTransaction',
     InventoryTransaction: 'InventoryTransaction',
+    ProductReservation: 'ProductReservation',
     PaymentWebhookEvent: 'PaymentWebhookEvent',
     RefundWebhookEvent: 'RefundWebhookEvent'
   };
@@ -1278,7 +1294,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "tenant" | "providerCallbackRoute" | "customer" | "customerRefreshSession" | "adminUser" | "refreshSession" | "role" | "permission" | "rolePermission" | "userRole" | "plan" | "subscription" | "usageMetric" | "invoice" | "auditLog" | "domainEventOutbox" | "mediaUploadSession" | "mediaAsset" | "tenantProbe" | "category" | "brand" | "brandCategory" | "brandSeries" | "brandModel" | "recyclingType" | "product" | "productIntake" | "productIntakeMedia" | "productVariant" | "productImage" | "order" | "payment" | "paymentReconciliationRun" | "paymentReconciliationDiscrepancy" | "orderItem" | "shipment" | "shipmentItem" | "refund" | "refundItem" | "refundTransaction" | "inventoryTransaction" | "paymentWebhookEvent" | "refundWebhookEvent"
+      modelProps: "tenant" | "providerCallbackRoute" | "customer" | "customerRefreshSession" | "adminUser" | "refreshSession" | "role" | "permission" | "rolePermission" | "userRole" | "plan" | "subscription" | "usageMetric" | "invoice" | "auditLog" | "domainEventOutbox" | "mediaUploadSession" | "mediaAsset" | "tenantProbe" | "category" | "brand" | "brandCategory" | "brandSeries" | "brandModel" | "recyclingType" | "product" | "productIntake" | "productIntakeMedia" | "productVariant" | "productImage" | "order" | "payment" | "paymentReconciliationRun" | "paymentReconciliationDiscrepancy" | "orderItem" | "shipment" | "shipmentItem" | "refund" | "refundItem" | "refundTransaction" | "inventoryTransaction" | "productReservation" | "paymentWebhookEvent" | "refundWebhookEvent"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -4316,6 +4332,80 @@ export namespace Prisma {
           }
         }
       }
+      ProductReservation: {
+        payload: Prisma.$ProductReservationPayload<ExtArgs>
+        fields: Prisma.ProductReservationFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.ProductReservationFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductReservationPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.ProductReservationFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductReservationPayload>
+          }
+          findFirst: {
+            args: Prisma.ProductReservationFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductReservationPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.ProductReservationFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductReservationPayload>
+          }
+          findMany: {
+            args: Prisma.ProductReservationFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductReservationPayload>[]
+          }
+          create: {
+            args: Prisma.ProductReservationCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductReservationPayload>
+          }
+          createMany: {
+            args: Prisma.ProductReservationCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.ProductReservationCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductReservationPayload>[]
+          }
+          delete: {
+            args: Prisma.ProductReservationDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductReservationPayload>
+          }
+          update: {
+            args: Prisma.ProductReservationUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductReservationPayload>
+          }
+          deleteMany: {
+            args: Prisma.ProductReservationDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.ProductReservationUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.ProductReservationUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductReservationPayload>[]
+          }
+          upsert: {
+            args: Prisma.ProductReservationUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ProductReservationPayload>
+          }
+          aggregate: {
+            args: Prisma.ProductReservationAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateProductReservation>
+          }
+          groupBy: {
+            args: Prisma.ProductReservationGroupByArgs<ExtArgs>
+            result: $Utils.Optional<ProductReservationGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.ProductReservationCountArgs<ExtArgs>
+            result: $Utils.Optional<ProductReservationCountAggregateOutputType> | number
+          }
+        }
+      }
       PaymentWebhookEvent: {
         payload: Prisma.$PaymentWebhookEventPayload<ExtArgs>
         fields: Prisma.PaymentWebhookEventFieldRefs
@@ -4601,6 +4691,7 @@ export namespace Prisma {
     refundItem?: RefundItemOmit
     refundTransaction?: RefundTransactionOmit
     inventoryTransaction?: InventoryTransactionOmit
+    productReservation?: ProductReservationOmit
     paymentWebhookEvent?: PaymentWebhookEventOmit
     refundWebhookEvent?: RefundWebhookEventOmit
   }
@@ -4698,6 +4789,7 @@ export namespace Prisma {
     recyclingTypes: number
     productIntakes: number
     productIntakeMedia: number
+    productReservations: number
   }
 
   export type TenantCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -4716,6 +4808,7 @@ export namespace Prisma {
     recyclingTypes?: boolean | TenantCountOutputTypeCountRecyclingTypesArgs
     productIntakes?: boolean | TenantCountOutputTypeCountProductIntakesArgs
     productIntakeMedia?: boolean | TenantCountOutputTypeCountProductIntakeMediaArgs
+    productReservations?: boolean | TenantCountOutputTypeCountProductReservationsArgs
   }
 
   // Custom InputTypes
@@ -4832,6 +4925,13 @@ export namespace Prisma {
    */
   export type TenantCountOutputTypeCountProductIntakeMediaArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: ProductIntakeMediaWhereInput
+  }
+
+  /**
+   * TenantCountOutputType without action
+   */
+  export type TenantCountOutputTypeCountProductReservationsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ProductReservationWhereInput
   }
 
 
@@ -5291,11 +5391,13 @@ export namespace Prisma {
   export type ProductCountOutputType = {
     variants: number
     images: number
+    reservations: number
   }
 
   export type ProductCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     variants?: boolean | ProductCountOutputTypeCountVariantsArgs
     images?: boolean | ProductCountOutputTypeCountImagesArgs
+    reservations?: boolean | ProductCountOutputTypeCountReservationsArgs
   }
 
   // Custom InputTypes
@@ -5321,6 +5423,13 @@ export namespace Prisma {
    */
   export type ProductCountOutputTypeCountImagesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: ProductImageWhereInput
+  }
+
+  /**
+   * ProductCountOutputType without action
+   */
+  export type ProductCountOutputTypeCountReservationsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ProductReservationWhereInput
   }
 
 
@@ -5361,11 +5470,13 @@ export namespace Prisma {
 
   export type ProductVariantCountOutputType = {
     inventoryTransactions: number
+    reservations: number
     orderItems: number
   }
 
   export type ProductVariantCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     inventoryTransactions?: boolean | ProductVariantCountOutputTypeCountInventoryTransactionsArgs
+    reservations?: boolean | ProductVariantCountOutputTypeCountReservationsArgs
     orderItems?: boolean | ProductVariantCountOutputTypeCountOrderItemsArgs
   }
 
@@ -5385,6 +5496,13 @@ export namespace Prisma {
    */
   export type ProductVariantCountOutputTypeCountInventoryTransactionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: InventoryTransactionWhereInput
+  }
+
+  /**
+   * ProductVariantCountOutputType without action
+   */
+  export type ProductVariantCountOutputTypeCountReservationsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ProductReservationWhereInput
   }
 
   /**
@@ -5613,6 +5731,7 @@ export namespace Prisma {
     id: string | null
     name: string | null
     subdomain: string | null
+    publicStoreCode: string | null
     customDomain: string | null
     isolationLevel: string | null
     schemaName: string | null
@@ -5629,6 +5748,7 @@ export namespace Prisma {
     id: string | null
     name: string | null
     subdomain: string | null
+    publicStoreCode: string | null
     customDomain: string | null
     isolationLevel: string | null
     schemaName: string | null
@@ -5645,6 +5765,7 @@ export namespace Prisma {
     id: number
     name: number
     subdomain: number
+    publicStoreCode: number
     customDomain: number
     isolationLevel: number
     schemaName: number
@@ -5664,6 +5785,7 @@ export namespace Prisma {
     id?: true
     name?: true
     subdomain?: true
+    publicStoreCode?: true
     customDomain?: true
     isolationLevel?: true
     schemaName?: true
@@ -5680,6 +5802,7 @@ export namespace Prisma {
     id?: true
     name?: true
     subdomain?: true
+    publicStoreCode?: true
     customDomain?: true
     isolationLevel?: true
     schemaName?: true
@@ -5696,6 +5819,7 @@ export namespace Prisma {
     id?: true
     name?: true
     subdomain?: true
+    publicStoreCode?: true
     customDomain?: true
     isolationLevel?: true
     schemaName?: true
@@ -5786,6 +5910,7 @@ export namespace Prisma {
     id: string
     name: string
     subdomain: string
+    publicStoreCode: string
     customDomain: string | null
     isolationLevel: string
     schemaName: string | null
@@ -5820,6 +5945,7 @@ export namespace Prisma {
     id?: boolean
     name?: boolean
     subdomain?: boolean
+    publicStoreCode?: boolean
     customDomain?: boolean
     isolationLevel?: boolean
     schemaName?: boolean
@@ -5848,6 +5974,7 @@ export namespace Prisma {
     recyclingTypes?: boolean | Tenant$recyclingTypesArgs<ExtArgs>
     productIntakes?: boolean | Tenant$productIntakesArgs<ExtArgs>
     productIntakeMedia?: boolean | Tenant$productIntakeMediaArgs<ExtArgs>
+    productReservations?: boolean | Tenant$productReservationsArgs<ExtArgs>
     _count?: boolean | TenantCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["tenant"]>
 
@@ -5855,6 +5982,7 @@ export namespace Prisma {
     id?: boolean
     name?: boolean
     subdomain?: boolean
+    publicStoreCode?: boolean
     customDomain?: boolean
     isolationLevel?: boolean
     schemaName?: boolean
@@ -5874,6 +6002,7 @@ export namespace Prisma {
     id?: boolean
     name?: boolean
     subdomain?: boolean
+    publicStoreCode?: boolean
     customDomain?: boolean
     isolationLevel?: boolean
     schemaName?: boolean
@@ -5893,6 +6022,7 @@ export namespace Prisma {
     id?: boolean
     name?: boolean
     subdomain?: boolean
+    publicStoreCode?: boolean
     customDomain?: boolean
     isolationLevel?: boolean
     schemaName?: boolean
@@ -5906,7 +6036,7 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type TenantOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "subdomain" | "customDomain" | "isolationLevel" | "schemaName" | "dbConnectionEnc" | "status" | "planId" | "subscriptionId" | "expiredAt" | "settings" | "createdAt" | "updatedAt", ExtArgs["result"]["tenant"]>
+  export type TenantOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "subdomain" | "publicStoreCode" | "customDomain" | "isolationLevel" | "schemaName" | "dbConnectionEnc" | "status" | "planId" | "subscriptionId" | "expiredAt" | "settings" | "createdAt" | "updatedAt", ExtArgs["result"]["tenant"]>
   export type TenantInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     plan?: boolean | Tenant$planArgs<ExtArgs>
     currentSubscription?: boolean | Tenant$currentSubscriptionArgs<ExtArgs>
@@ -5925,6 +6055,7 @@ export namespace Prisma {
     recyclingTypes?: boolean | Tenant$recyclingTypesArgs<ExtArgs>
     productIntakes?: boolean | Tenant$productIntakesArgs<ExtArgs>
     productIntakeMedia?: boolean | Tenant$productIntakeMediaArgs<ExtArgs>
+    productReservations?: boolean | Tenant$productReservationsArgs<ExtArgs>
     _count?: boolean | TenantCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type TenantIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -5956,11 +6087,13 @@ export namespace Prisma {
       recyclingTypes: Prisma.$RecyclingTypePayload<ExtArgs>[]
       productIntakes: Prisma.$ProductIntakePayload<ExtArgs>[]
       productIntakeMedia: Prisma.$ProductIntakeMediaPayload<ExtArgs>[]
+      productReservations: Prisma.$ProductReservationPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
       name: string
       subdomain: string
+      publicStoreCode: string
       customDomain: string | null
       isolationLevel: string
       schemaName: string | null
@@ -6383,6 +6516,7 @@ export namespace Prisma {
     recyclingTypes<T extends Tenant$recyclingTypesArgs<ExtArgs> = {}>(args?: Subset<T, Tenant$recyclingTypesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$RecyclingTypePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     productIntakes<T extends Tenant$productIntakesArgs<ExtArgs> = {}>(args?: Subset<T, Tenant$productIntakesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProductIntakePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     productIntakeMedia<T extends Tenant$productIntakeMediaArgs<ExtArgs> = {}>(args?: Subset<T, Tenant$productIntakeMediaArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProductIntakeMediaPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    productReservations<T extends Tenant$productReservationsArgs<ExtArgs> = {}>(args?: Subset<T, Tenant$productReservationsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProductReservationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -6415,6 +6549,7 @@ export namespace Prisma {
     readonly id: FieldRef<"Tenant", 'String'>
     readonly name: FieldRef<"Tenant", 'String'>
     readonly subdomain: FieldRef<"Tenant", 'String'>
+    readonly publicStoreCode: FieldRef<"Tenant", 'String'>
     readonly customDomain: FieldRef<"Tenant", 'String'>
     readonly isolationLevel: FieldRef<"Tenant", 'String'>
     readonly schemaName: FieldRef<"Tenant", 'String'>
@@ -7217,6 +7352,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: ProductIntakeMediaScalarFieldEnum | ProductIntakeMediaScalarFieldEnum[]
+  }
+
+  /**
+   * Tenant.productReservations
+   */
+  export type Tenant$productReservationsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductReservation
+     */
+    select?: ProductReservationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductReservation
+     */
+    omit?: ProductReservationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductReservationInclude<ExtArgs> | null
+    where?: ProductReservationWhereInput
+    orderBy?: ProductReservationOrderByWithRelationInput | ProductReservationOrderByWithRelationInput[]
+    cursor?: ProductReservationWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ProductReservationScalarFieldEnum | ProductReservationScalarFieldEnum[]
   }
 
   /**
@@ -34805,6 +34964,7 @@ export namespace Prisma {
     name: string | null
     description: string | null
     seoSlug: string | null
+    storageLocation: string | null
     status: string | null
     sortOrder: number | null
     createdAt: Date | null
@@ -34824,6 +34984,7 @@ export namespace Prisma {
     name: string | null
     description: string | null
     seoSlug: string | null
+    storageLocation: string | null
     status: string | null
     sortOrder: number | null
     createdAt: Date | null
@@ -34844,6 +35005,7 @@ export namespace Prisma {
     description: number
     attributes: number
     seoSlug: number
+    storageLocation: number
     status: number
     sortOrder: number
     createdAt: number
@@ -34875,6 +35037,7 @@ export namespace Prisma {
     name?: true
     description?: true
     seoSlug?: true
+    storageLocation?: true
     status?: true
     sortOrder?: true
     createdAt?: true
@@ -34894,6 +35057,7 @@ export namespace Prisma {
     name?: true
     description?: true
     seoSlug?: true
+    storageLocation?: true
     status?: true
     sortOrder?: true
     createdAt?: true
@@ -34914,6 +35078,7 @@ export namespace Prisma {
     description?: true
     attributes?: true
     seoSlug?: true
+    storageLocation?: true
     status?: true
     sortOrder?: true
     createdAt?: true
@@ -35021,6 +35186,7 @@ export namespace Prisma {
     description: string | null
     attributes: JsonValue
     seoSlug: string | null
+    storageLocation: string | null
     status: string
     sortOrder: number
     createdAt: Date
@@ -35060,6 +35226,7 @@ export namespace Prisma {
     description?: boolean
     attributes?: boolean
     seoSlug?: boolean
+    storageLocation?: boolean
     status?: boolean
     sortOrder?: boolean
     createdAt?: boolean
@@ -35073,6 +35240,7 @@ export namespace Prisma {
     variants?: boolean | Product$variantsArgs<ExtArgs>
     images?: boolean | Product$imagesArgs<ExtArgs>
     intake?: boolean | Product$intakeArgs<ExtArgs>
+    reservations?: boolean | Product$reservationsArgs<ExtArgs>
     _count?: boolean | ProductCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["product"]>
 
@@ -35086,6 +35254,7 @@ export namespace Prisma {
     description?: boolean
     attributes?: boolean
     seoSlug?: boolean
+    storageLocation?: boolean
     status?: boolean
     sortOrder?: boolean
     createdAt?: boolean
@@ -35108,6 +35277,7 @@ export namespace Prisma {
     description?: boolean
     attributes?: boolean
     seoSlug?: boolean
+    storageLocation?: boolean
     status?: boolean
     sortOrder?: boolean
     createdAt?: boolean
@@ -35130,6 +35300,7 @@ export namespace Prisma {
     description?: boolean
     attributes?: boolean
     seoSlug?: boolean
+    storageLocation?: boolean
     status?: boolean
     sortOrder?: boolean
     createdAt?: boolean
@@ -35140,13 +35311,14 @@ export namespace Prisma {
     deletedAt?: boolean
   }
 
-  export type ProductOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "tenantId" | "categoryId" | "brandId" | "code" | "name" | "description" | "attributes" | "seoSlug" | "status" | "sortOrder" | "createdAt" | "updatedAt" | "createdBy" | "updatedBy" | "version" | "deletedAt", ExtArgs["result"]["product"]>
+  export type ProductOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "tenantId" | "categoryId" | "brandId" | "code" | "name" | "description" | "attributes" | "seoSlug" | "storageLocation" | "status" | "sortOrder" | "createdAt" | "updatedAt" | "createdBy" | "updatedBy" | "version" | "deletedAt", ExtArgs["result"]["product"]>
   export type ProductInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     category?: boolean | Product$categoryArgs<ExtArgs>
     brand?: boolean | Product$brandArgs<ExtArgs>
     variants?: boolean | Product$variantsArgs<ExtArgs>
     images?: boolean | Product$imagesArgs<ExtArgs>
     intake?: boolean | Product$intakeArgs<ExtArgs>
+    reservations?: boolean | Product$reservationsArgs<ExtArgs>
     _count?: boolean | ProductCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type ProductIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -35166,6 +35338,7 @@ export namespace Prisma {
       variants: Prisma.$ProductVariantPayload<ExtArgs>[]
       images: Prisma.$ProductImagePayload<ExtArgs>[]
       intake: Prisma.$ProductIntakePayload<ExtArgs> | null
+      reservations: Prisma.$ProductReservationPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -35177,6 +35350,7 @@ export namespace Prisma {
       description: string | null
       attributes: Prisma.JsonValue
       seoSlug: string | null
+      storageLocation: string | null
       status: string
       sortOrder: number
       createdAt: Date
@@ -35584,6 +35758,7 @@ export namespace Prisma {
     variants<T extends Product$variantsArgs<ExtArgs> = {}>(args?: Subset<T, Product$variantsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProductVariantPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     images<T extends Product$imagesArgs<ExtArgs> = {}>(args?: Subset<T, Product$imagesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProductImagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     intake<T extends Product$intakeArgs<ExtArgs> = {}>(args?: Subset<T, Product$intakeArgs<ExtArgs>>): Prisma__ProductIntakeClient<$Result.GetResult<Prisma.$ProductIntakePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    reservations<T extends Product$reservationsArgs<ExtArgs> = {}>(args?: Subset<T, Product$reservationsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProductReservationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -35622,6 +35797,7 @@ export namespace Prisma {
     readonly description: FieldRef<"Product", 'String'>
     readonly attributes: FieldRef<"Product", 'Json'>
     readonly seoSlug: FieldRef<"Product", 'String'>
+    readonly storageLocation: FieldRef<"Product", 'String'>
     readonly status: FieldRef<"Product", 'String'>
     readonly sortOrder: FieldRef<"Product", 'Int'>
     readonly createdAt: FieldRef<"Product", 'DateTime'>
@@ -36128,6 +36304,30 @@ export namespace Prisma {
      */
     include?: ProductIntakeInclude<ExtArgs> | null
     where?: ProductIntakeWhereInput
+  }
+
+  /**
+   * Product.reservations
+   */
+  export type Product$reservationsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductReservation
+     */
+    select?: ProductReservationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductReservation
+     */
+    omit?: ProductReservationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductReservationInclude<ExtArgs> | null
+    where?: ProductReservationWhereInput
+    orderBy?: ProductReservationOrderByWithRelationInput | ProductReservationOrderByWithRelationInput[]
+    cursor?: ProductReservationWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ProductReservationScalarFieldEnum | ProductReservationScalarFieldEnum[]
   }
 
   /**
@@ -39216,6 +39416,7 @@ export namespace Prisma {
     updatedAt?: boolean
     product?: boolean | ProductDefaultArgs<ExtArgs>
     inventoryTransactions?: boolean | ProductVariant$inventoryTransactionsArgs<ExtArgs>
+    reservations?: boolean | ProductVariant$reservationsArgs<ExtArgs>
     orderItems?: boolean | ProductVariant$orderItemsArgs<ExtArgs>
     _count?: boolean | ProductVariantCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["productVariant"]>
@@ -39271,6 +39472,7 @@ export namespace Prisma {
   export type ProductVariantInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     product?: boolean | ProductDefaultArgs<ExtArgs>
     inventoryTransactions?: boolean | ProductVariant$inventoryTransactionsArgs<ExtArgs>
+    reservations?: boolean | ProductVariant$reservationsArgs<ExtArgs>
     orderItems?: boolean | ProductVariant$orderItemsArgs<ExtArgs>
     _count?: boolean | ProductVariantCountOutputTypeDefaultArgs<ExtArgs>
   }
@@ -39286,6 +39488,7 @@ export namespace Prisma {
     objects: {
       product: Prisma.$ProductPayload<ExtArgs>
       inventoryTransactions: Prisma.$InventoryTransactionPayload<ExtArgs>[]
+      reservations: Prisma.$ProductReservationPayload<ExtArgs>[]
       orderItems: Prisma.$OrderItemPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
@@ -39697,6 +39900,7 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     product<T extends ProductDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ProductDefaultArgs<ExtArgs>>): Prisma__ProductClient<$Result.GetResult<Prisma.$ProductPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     inventoryTransactions<T extends ProductVariant$inventoryTransactionsArgs<ExtArgs> = {}>(args?: Subset<T, ProductVariant$inventoryTransactionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$InventoryTransactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    reservations<T extends ProductVariant$reservationsArgs<ExtArgs> = {}>(args?: Subset<T, ProductVariant$reservationsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProductReservationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     orderItems<T extends ProductVariant$orderItemsArgs<ExtArgs> = {}>(args?: Subset<T, ProductVariant$orderItemsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$OrderItemPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -40156,6 +40360,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: InventoryTransactionScalarFieldEnum | InventoryTransactionScalarFieldEnum[]
+  }
+
+  /**
+   * ProductVariant.reservations
+   */
+  export type ProductVariant$reservationsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductReservation
+     */
+    select?: ProductReservationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductReservation
+     */
+    omit?: ProductReservationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductReservationInclude<ExtArgs> | null
+    where?: ProductReservationWhereInput
+    orderBy?: ProductReservationOrderByWithRelationInput | ProductReservationOrderByWithRelationInput[]
+    cursor?: ProductReservationWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ProductReservationScalarFieldEnum | ProductReservationScalarFieldEnum[]
   }
 
   /**
@@ -54743,6 +54971,1391 @@ export namespace Prisma {
 
 
   /**
+   * Model ProductReservation
+   */
+
+  export type AggregateProductReservation = {
+    _count: ProductReservationCountAggregateOutputType | null
+    _avg: ProductReservationAvgAggregateOutputType | null
+    _sum: ProductReservationSumAggregateOutputType | null
+    _min: ProductReservationMinAggregateOutputType | null
+    _max: ProductReservationMaxAggregateOutputType | null
+  }
+
+  export type ProductReservationAvgAggregateOutputType = {
+    quantity: number | null
+    depositDeclaredAmount: Decimal | null
+    version: number | null
+  }
+
+  export type ProductReservationSumAggregateOutputType = {
+    quantity: number | null
+    depositDeclaredAmount: Decimal | null
+    version: number | null
+  }
+
+  export type ProductReservationMinAggregateOutputType = {
+    id: string | null
+    tenantId: string | null
+    reservationNo: string | null
+    idempotencyKey: string | null
+    requestFingerprint: string | null
+    productId: string | null
+    variantId: string | null
+    quantity: number | null
+    status: string | null
+    lockedBy: string | null
+    lockedByName: string | null
+    lockedAt: Date | null
+    expiresAt: Date | null
+    reason: string | null
+    depositDeclaredAmount: Decimal | null
+    depositStatus: string | null
+    expectedDealAt: Date | null
+    convertedIntentId: string | null
+    convertedOrderId: string | null
+    canceledAt: Date | null
+    canceledBy: string | null
+    cancelReason: string | null
+    version: number | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type ProductReservationMaxAggregateOutputType = {
+    id: string | null
+    tenantId: string | null
+    reservationNo: string | null
+    idempotencyKey: string | null
+    requestFingerprint: string | null
+    productId: string | null
+    variantId: string | null
+    quantity: number | null
+    status: string | null
+    lockedBy: string | null
+    lockedByName: string | null
+    lockedAt: Date | null
+    expiresAt: Date | null
+    reason: string | null
+    depositDeclaredAmount: Decimal | null
+    depositStatus: string | null
+    expectedDealAt: Date | null
+    convertedIntentId: string | null
+    convertedOrderId: string | null
+    canceledAt: Date | null
+    canceledBy: string | null
+    cancelReason: string | null
+    version: number | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type ProductReservationCountAggregateOutputType = {
+    id: number
+    tenantId: number
+    reservationNo: number
+    idempotencyKey: number
+    requestFingerprint: number
+    productId: number
+    variantId: number
+    quantity: number
+    status: number
+    lockedBy: number
+    lockedByName: number
+    lockedAt: number
+    expiresAt: number
+    customerSnapshot: number
+    reason: number
+    depositDeclaredAmount: number
+    depositStatus: number
+    expectedDealAt: number
+    convertedIntentId: number
+    convertedOrderId: number
+    canceledAt: number
+    canceledBy: number
+    cancelReason: number
+    version: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type ProductReservationAvgAggregateInputType = {
+    quantity?: true
+    depositDeclaredAmount?: true
+    version?: true
+  }
+
+  export type ProductReservationSumAggregateInputType = {
+    quantity?: true
+    depositDeclaredAmount?: true
+    version?: true
+  }
+
+  export type ProductReservationMinAggregateInputType = {
+    id?: true
+    tenantId?: true
+    reservationNo?: true
+    idempotencyKey?: true
+    requestFingerprint?: true
+    productId?: true
+    variantId?: true
+    quantity?: true
+    status?: true
+    lockedBy?: true
+    lockedByName?: true
+    lockedAt?: true
+    expiresAt?: true
+    reason?: true
+    depositDeclaredAmount?: true
+    depositStatus?: true
+    expectedDealAt?: true
+    convertedIntentId?: true
+    convertedOrderId?: true
+    canceledAt?: true
+    canceledBy?: true
+    cancelReason?: true
+    version?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type ProductReservationMaxAggregateInputType = {
+    id?: true
+    tenantId?: true
+    reservationNo?: true
+    idempotencyKey?: true
+    requestFingerprint?: true
+    productId?: true
+    variantId?: true
+    quantity?: true
+    status?: true
+    lockedBy?: true
+    lockedByName?: true
+    lockedAt?: true
+    expiresAt?: true
+    reason?: true
+    depositDeclaredAmount?: true
+    depositStatus?: true
+    expectedDealAt?: true
+    convertedIntentId?: true
+    convertedOrderId?: true
+    canceledAt?: true
+    canceledBy?: true
+    cancelReason?: true
+    version?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type ProductReservationCountAggregateInputType = {
+    id?: true
+    tenantId?: true
+    reservationNo?: true
+    idempotencyKey?: true
+    requestFingerprint?: true
+    productId?: true
+    variantId?: true
+    quantity?: true
+    status?: true
+    lockedBy?: true
+    lockedByName?: true
+    lockedAt?: true
+    expiresAt?: true
+    customerSnapshot?: true
+    reason?: true
+    depositDeclaredAmount?: true
+    depositStatus?: true
+    expectedDealAt?: true
+    convertedIntentId?: true
+    convertedOrderId?: true
+    canceledAt?: true
+    canceledBy?: true
+    cancelReason?: true
+    version?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type ProductReservationAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ProductReservation to aggregate.
+     */
+    where?: ProductReservationWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ProductReservations to fetch.
+     */
+    orderBy?: ProductReservationOrderByWithRelationInput | ProductReservationOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: ProductReservationWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ProductReservations from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ProductReservations.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned ProductReservations
+    **/
+    _count?: true | ProductReservationCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: ProductReservationAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: ProductReservationSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: ProductReservationMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: ProductReservationMaxAggregateInputType
+  }
+
+  export type GetProductReservationAggregateType<T extends ProductReservationAggregateArgs> = {
+        [P in keyof T & keyof AggregateProductReservation]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateProductReservation[P]>
+      : GetScalarType<T[P], AggregateProductReservation[P]>
+  }
+
+
+
+
+  export type ProductReservationGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ProductReservationWhereInput
+    orderBy?: ProductReservationOrderByWithAggregationInput | ProductReservationOrderByWithAggregationInput[]
+    by: ProductReservationScalarFieldEnum[] | ProductReservationScalarFieldEnum
+    having?: ProductReservationScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: ProductReservationCountAggregateInputType | true
+    _avg?: ProductReservationAvgAggregateInputType
+    _sum?: ProductReservationSumAggregateInputType
+    _min?: ProductReservationMinAggregateInputType
+    _max?: ProductReservationMaxAggregateInputType
+  }
+
+  export type ProductReservationGroupByOutputType = {
+    id: string
+    tenantId: string
+    reservationNo: string
+    idempotencyKey: string
+    requestFingerprint: string
+    productId: string
+    variantId: string
+    quantity: number
+    status: string
+    lockedBy: string
+    lockedByName: string | null
+    lockedAt: Date
+    expiresAt: Date | null
+    customerSnapshot: JsonValue | null
+    reason: string | null
+    depositDeclaredAmount: Decimal | null
+    depositStatus: string | null
+    expectedDealAt: Date | null
+    convertedIntentId: string | null
+    convertedOrderId: string | null
+    canceledAt: Date | null
+    canceledBy: string | null
+    cancelReason: string | null
+    version: number
+    createdAt: Date
+    updatedAt: Date
+    _count: ProductReservationCountAggregateOutputType | null
+    _avg: ProductReservationAvgAggregateOutputType | null
+    _sum: ProductReservationSumAggregateOutputType | null
+    _min: ProductReservationMinAggregateOutputType | null
+    _max: ProductReservationMaxAggregateOutputType | null
+  }
+
+  type GetProductReservationGroupByPayload<T extends ProductReservationGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<ProductReservationGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof ProductReservationGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], ProductReservationGroupByOutputType[P]>
+            : GetScalarType<T[P], ProductReservationGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type ProductReservationSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    tenantId?: boolean
+    reservationNo?: boolean
+    idempotencyKey?: boolean
+    requestFingerprint?: boolean
+    productId?: boolean
+    variantId?: boolean
+    quantity?: boolean
+    status?: boolean
+    lockedBy?: boolean
+    lockedByName?: boolean
+    lockedAt?: boolean
+    expiresAt?: boolean
+    customerSnapshot?: boolean
+    reason?: boolean
+    depositDeclaredAmount?: boolean
+    depositStatus?: boolean
+    expectedDealAt?: boolean
+    convertedIntentId?: boolean
+    convertedOrderId?: boolean
+    canceledAt?: boolean
+    canceledBy?: boolean
+    cancelReason?: boolean
+    version?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    tenant?: boolean | TenantDefaultArgs<ExtArgs>
+    product?: boolean | ProductDefaultArgs<ExtArgs>
+    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["productReservation"]>
+
+  export type ProductReservationSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    tenantId?: boolean
+    reservationNo?: boolean
+    idempotencyKey?: boolean
+    requestFingerprint?: boolean
+    productId?: boolean
+    variantId?: boolean
+    quantity?: boolean
+    status?: boolean
+    lockedBy?: boolean
+    lockedByName?: boolean
+    lockedAt?: boolean
+    expiresAt?: boolean
+    customerSnapshot?: boolean
+    reason?: boolean
+    depositDeclaredAmount?: boolean
+    depositStatus?: boolean
+    expectedDealAt?: boolean
+    convertedIntentId?: boolean
+    convertedOrderId?: boolean
+    canceledAt?: boolean
+    canceledBy?: boolean
+    cancelReason?: boolean
+    version?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    tenant?: boolean | TenantDefaultArgs<ExtArgs>
+    product?: boolean | ProductDefaultArgs<ExtArgs>
+    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["productReservation"]>
+
+  export type ProductReservationSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    tenantId?: boolean
+    reservationNo?: boolean
+    idempotencyKey?: boolean
+    requestFingerprint?: boolean
+    productId?: boolean
+    variantId?: boolean
+    quantity?: boolean
+    status?: boolean
+    lockedBy?: boolean
+    lockedByName?: boolean
+    lockedAt?: boolean
+    expiresAt?: boolean
+    customerSnapshot?: boolean
+    reason?: boolean
+    depositDeclaredAmount?: boolean
+    depositStatus?: boolean
+    expectedDealAt?: boolean
+    convertedIntentId?: boolean
+    convertedOrderId?: boolean
+    canceledAt?: boolean
+    canceledBy?: boolean
+    cancelReason?: boolean
+    version?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    tenant?: boolean | TenantDefaultArgs<ExtArgs>
+    product?: boolean | ProductDefaultArgs<ExtArgs>
+    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["productReservation"]>
+
+  export type ProductReservationSelectScalar = {
+    id?: boolean
+    tenantId?: boolean
+    reservationNo?: boolean
+    idempotencyKey?: boolean
+    requestFingerprint?: boolean
+    productId?: boolean
+    variantId?: boolean
+    quantity?: boolean
+    status?: boolean
+    lockedBy?: boolean
+    lockedByName?: boolean
+    lockedAt?: boolean
+    expiresAt?: boolean
+    customerSnapshot?: boolean
+    reason?: boolean
+    depositDeclaredAmount?: boolean
+    depositStatus?: boolean
+    expectedDealAt?: boolean
+    convertedIntentId?: boolean
+    convertedOrderId?: boolean
+    canceledAt?: boolean
+    canceledBy?: boolean
+    cancelReason?: boolean
+    version?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+  export type ProductReservationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "tenantId" | "reservationNo" | "idempotencyKey" | "requestFingerprint" | "productId" | "variantId" | "quantity" | "status" | "lockedBy" | "lockedByName" | "lockedAt" | "expiresAt" | "customerSnapshot" | "reason" | "depositDeclaredAmount" | "depositStatus" | "expectedDealAt" | "convertedIntentId" | "convertedOrderId" | "canceledAt" | "canceledBy" | "cancelReason" | "version" | "createdAt" | "updatedAt", ExtArgs["result"]["productReservation"]>
+  export type ProductReservationInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    tenant?: boolean | TenantDefaultArgs<ExtArgs>
+    product?: boolean | ProductDefaultArgs<ExtArgs>
+    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+  }
+  export type ProductReservationIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    tenant?: boolean | TenantDefaultArgs<ExtArgs>
+    product?: boolean | ProductDefaultArgs<ExtArgs>
+    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+  }
+  export type ProductReservationIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    tenant?: boolean | TenantDefaultArgs<ExtArgs>
+    product?: boolean | ProductDefaultArgs<ExtArgs>
+    variant?: boolean | ProductVariantDefaultArgs<ExtArgs>
+  }
+
+  export type $ProductReservationPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "ProductReservation"
+    objects: {
+      tenant: Prisma.$TenantPayload<ExtArgs>
+      product: Prisma.$ProductPayload<ExtArgs>
+      variant: Prisma.$ProductVariantPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      tenantId: string
+      reservationNo: string
+      idempotencyKey: string
+      requestFingerprint: string
+      productId: string
+      variantId: string
+      quantity: number
+      status: string
+      lockedBy: string
+      lockedByName: string | null
+      lockedAt: Date
+      expiresAt: Date | null
+      customerSnapshot: Prisma.JsonValue | null
+      reason: string | null
+      depositDeclaredAmount: Prisma.Decimal | null
+      depositStatus: string | null
+      expectedDealAt: Date | null
+      convertedIntentId: string | null
+      convertedOrderId: string | null
+      canceledAt: Date | null
+      canceledBy: string | null
+      cancelReason: string | null
+      version: number
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["productReservation"]>
+    composites: {}
+  }
+
+  type ProductReservationGetPayload<S extends boolean | null | undefined | ProductReservationDefaultArgs> = $Result.GetResult<Prisma.$ProductReservationPayload, S>
+
+  type ProductReservationCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<ProductReservationFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: ProductReservationCountAggregateInputType | true
+    }
+
+  export interface ProductReservationDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['ProductReservation'], meta: { name: 'ProductReservation' } }
+    /**
+     * Find zero or one ProductReservation that matches the filter.
+     * @param {ProductReservationFindUniqueArgs} args - Arguments to find a ProductReservation
+     * @example
+     * // Get one ProductReservation
+     * const productReservation = await prisma.productReservation.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends ProductReservationFindUniqueArgs>(args: SelectSubset<T, ProductReservationFindUniqueArgs<ExtArgs>>): Prisma__ProductReservationClient<$Result.GetResult<Prisma.$ProductReservationPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one ProductReservation that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {ProductReservationFindUniqueOrThrowArgs} args - Arguments to find a ProductReservation
+     * @example
+     * // Get one ProductReservation
+     * const productReservation = await prisma.productReservation.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends ProductReservationFindUniqueOrThrowArgs>(args: SelectSubset<T, ProductReservationFindUniqueOrThrowArgs<ExtArgs>>): Prisma__ProductReservationClient<$Result.GetResult<Prisma.$ProductReservationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ProductReservation that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProductReservationFindFirstArgs} args - Arguments to find a ProductReservation
+     * @example
+     * // Get one ProductReservation
+     * const productReservation = await prisma.productReservation.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends ProductReservationFindFirstArgs>(args?: SelectSubset<T, ProductReservationFindFirstArgs<ExtArgs>>): Prisma__ProductReservationClient<$Result.GetResult<Prisma.$ProductReservationPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first ProductReservation that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProductReservationFindFirstOrThrowArgs} args - Arguments to find a ProductReservation
+     * @example
+     * // Get one ProductReservation
+     * const productReservation = await prisma.productReservation.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends ProductReservationFindFirstOrThrowArgs>(args?: SelectSubset<T, ProductReservationFindFirstOrThrowArgs<ExtArgs>>): Prisma__ProductReservationClient<$Result.GetResult<Prisma.$ProductReservationPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more ProductReservations that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProductReservationFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all ProductReservations
+     * const productReservations = await prisma.productReservation.findMany()
+     * 
+     * // Get first 10 ProductReservations
+     * const productReservations = await prisma.productReservation.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const productReservationWithIdOnly = await prisma.productReservation.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends ProductReservationFindManyArgs>(args?: SelectSubset<T, ProductReservationFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProductReservationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a ProductReservation.
+     * @param {ProductReservationCreateArgs} args - Arguments to create a ProductReservation.
+     * @example
+     * // Create one ProductReservation
+     * const ProductReservation = await prisma.productReservation.create({
+     *   data: {
+     *     // ... data to create a ProductReservation
+     *   }
+     * })
+     * 
+     */
+    create<T extends ProductReservationCreateArgs>(args: SelectSubset<T, ProductReservationCreateArgs<ExtArgs>>): Prisma__ProductReservationClient<$Result.GetResult<Prisma.$ProductReservationPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many ProductReservations.
+     * @param {ProductReservationCreateManyArgs} args - Arguments to create many ProductReservations.
+     * @example
+     * // Create many ProductReservations
+     * const productReservation = await prisma.productReservation.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends ProductReservationCreateManyArgs>(args?: SelectSubset<T, ProductReservationCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many ProductReservations and returns the data saved in the database.
+     * @param {ProductReservationCreateManyAndReturnArgs} args - Arguments to create many ProductReservations.
+     * @example
+     * // Create many ProductReservations
+     * const productReservation = await prisma.productReservation.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many ProductReservations and only return the `id`
+     * const productReservationWithIdOnly = await prisma.productReservation.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends ProductReservationCreateManyAndReturnArgs>(args?: SelectSubset<T, ProductReservationCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProductReservationPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a ProductReservation.
+     * @param {ProductReservationDeleteArgs} args - Arguments to delete one ProductReservation.
+     * @example
+     * // Delete one ProductReservation
+     * const ProductReservation = await prisma.productReservation.delete({
+     *   where: {
+     *     // ... filter to delete one ProductReservation
+     *   }
+     * })
+     * 
+     */
+    delete<T extends ProductReservationDeleteArgs>(args: SelectSubset<T, ProductReservationDeleteArgs<ExtArgs>>): Prisma__ProductReservationClient<$Result.GetResult<Prisma.$ProductReservationPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one ProductReservation.
+     * @param {ProductReservationUpdateArgs} args - Arguments to update one ProductReservation.
+     * @example
+     * // Update one ProductReservation
+     * const productReservation = await prisma.productReservation.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends ProductReservationUpdateArgs>(args: SelectSubset<T, ProductReservationUpdateArgs<ExtArgs>>): Prisma__ProductReservationClient<$Result.GetResult<Prisma.$ProductReservationPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more ProductReservations.
+     * @param {ProductReservationDeleteManyArgs} args - Arguments to filter ProductReservations to delete.
+     * @example
+     * // Delete a few ProductReservations
+     * const { count } = await prisma.productReservation.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends ProductReservationDeleteManyArgs>(args?: SelectSubset<T, ProductReservationDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ProductReservations.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProductReservationUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many ProductReservations
+     * const productReservation = await prisma.productReservation.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends ProductReservationUpdateManyArgs>(args: SelectSubset<T, ProductReservationUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ProductReservations and returns the data updated in the database.
+     * @param {ProductReservationUpdateManyAndReturnArgs} args - Arguments to update many ProductReservations.
+     * @example
+     * // Update many ProductReservations
+     * const productReservation = await prisma.productReservation.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more ProductReservations and only return the `id`
+     * const productReservationWithIdOnly = await prisma.productReservation.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends ProductReservationUpdateManyAndReturnArgs>(args: SelectSubset<T, ProductReservationUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ProductReservationPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one ProductReservation.
+     * @param {ProductReservationUpsertArgs} args - Arguments to update or create a ProductReservation.
+     * @example
+     * // Update or create a ProductReservation
+     * const productReservation = await prisma.productReservation.upsert({
+     *   create: {
+     *     // ... data to create a ProductReservation
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the ProductReservation we want to update
+     *   }
+     * })
+     */
+    upsert<T extends ProductReservationUpsertArgs>(args: SelectSubset<T, ProductReservationUpsertArgs<ExtArgs>>): Prisma__ProductReservationClient<$Result.GetResult<Prisma.$ProductReservationPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of ProductReservations.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProductReservationCountArgs} args - Arguments to filter ProductReservations to count.
+     * @example
+     * // Count the number of ProductReservations
+     * const count = await prisma.productReservation.count({
+     *   where: {
+     *     // ... the filter for the ProductReservations we want to count
+     *   }
+     * })
+    **/
+    count<T extends ProductReservationCountArgs>(
+      args?: Subset<T, ProductReservationCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], ProductReservationCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a ProductReservation.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProductReservationAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends ProductReservationAggregateArgs>(args: Subset<T, ProductReservationAggregateArgs>): Prisma.PrismaPromise<GetProductReservationAggregateType<T>>
+
+    /**
+     * Group by ProductReservation.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ProductReservationGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends ProductReservationGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: ProductReservationGroupByArgs['orderBy'] }
+        : { orderBy?: ProductReservationGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, ProductReservationGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetProductReservationGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the ProductReservation model
+   */
+  readonly fields: ProductReservationFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for ProductReservation.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__ProductReservationClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    tenant<T extends TenantDefaultArgs<ExtArgs> = {}>(args?: Subset<T, TenantDefaultArgs<ExtArgs>>): Prisma__TenantClient<$Result.GetResult<Prisma.$TenantPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    product<T extends ProductDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ProductDefaultArgs<ExtArgs>>): Prisma__ProductClient<$Result.GetResult<Prisma.$ProductPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    variant<T extends ProductVariantDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ProductVariantDefaultArgs<ExtArgs>>): Prisma__ProductVariantClient<$Result.GetResult<Prisma.$ProductVariantPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the ProductReservation model
+   */
+  interface ProductReservationFieldRefs {
+    readonly id: FieldRef<"ProductReservation", 'String'>
+    readonly tenantId: FieldRef<"ProductReservation", 'String'>
+    readonly reservationNo: FieldRef<"ProductReservation", 'String'>
+    readonly idempotencyKey: FieldRef<"ProductReservation", 'String'>
+    readonly requestFingerprint: FieldRef<"ProductReservation", 'String'>
+    readonly productId: FieldRef<"ProductReservation", 'String'>
+    readonly variantId: FieldRef<"ProductReservation", 'String'>
+    readonly quantity: FieldRef<"ProductReservation", 'Int'>
+    readonly status: FieldRef<"ProductReservation", 'String'>
+    readonly lockedBy: FieldRef<"ProductReservation", 'String'>
+    readonly lockedByName: FieldRef<"ProductReservation", 'String'>
+    readonly lockedAt: FieldRef<"ProductReservation", 'DateTime'>
+    readonly expiresAt: FieldRef<"ProductReservation", 'DateTime'>
+    readonly customerSnapshot: FieldRef<"ProductReservation", 'Json'>
+    readonly reason: FieldRef<"ProductReservation", 'String'>
+    readonly depositDeclaredAmount: FieldRef<"ProductReservation", 'Decimal'>
+    readonly depositStatus: FieldRef<"ProductReservation", 'String'>
+    readonly expectedDealAt: FieldRef<"ProductReservation", 'DateTime'>
+    readonly convertedIntentId: FieldRef<"ProductReservation", 'String'>
+    readonly convertedOrderId: FieldRef<"ProductReservation", 'String'>
+    readonly canceledAt: FieldRef<"ProductReservation", 'DateTime'>
+    readonly canceledBy: FieldRef<"ProductReservation", 'String'>
+    readonly cancelReason: FieldRef<"ProductReservation", 'String'>
+    readonly version: FieldRef<"ProductReservation", 'Int'>
+    readonly createdAt: FieldRef<"ProductReservation", 'DateTime'>
+    readonly updatedAt: FieldRef<"ProductReservation", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * ProductReservation findUnique
+   */
+  export type ProductReservationFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductReservation
+     */
+    select?: ProductReservationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductReservation
+     */
+    omit?: ProductReservationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductReservationInclude<ExtArgs> | null
+    /**
+     * Filter, which ProductReservation to fetch.
+     */
+    where: ProductReservationWhereUniqueInput
+  }
+
+  /**
+   * ProductReservation findUniqueOrThrow
+   */
+  export type ProductReservationFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductReservation
+     */
+    select?: ProductReservationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductReservation
+     */
+    omit?: ProductReservationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductReservationInclude<ExtArgs> | null
+    /**
+     * Filter, which ProductReservation to fetch.
+     */
+    where: ProductReservationWhereUniqueInput
+  }
+
+  /**
+   * ProductReservation findFirst
+   */
+  export type ProductReservationFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductReservation
+     */
+    select?: ProductReservationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductReservation
+     */
+    omit?: ProductReservationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductReservationInclude<ExtArgs> | null
+    /**
+     * Filter, which ProductReservation to fetch.
+     */
+    where?: ProductReservationWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ProductReservations to fetch.
+     */
+    orderBy?: ProductReservationOrderByWithRelationInput | ProductReservationOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ProductReservations.
+     */
+    cursor?: ProductReservationWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ProductReservations from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ProductReservations.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ProductReservations.
+     */
+    distinct?: ProductReservationScalarFieldEnum | ProductReservationScalarFieldEnum[]
+  }
+
+  /**
+   * ProductReservation findFirstOrThrow
+   */
+  export type ProductReservationFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductReservation
+     */
+    select?: ProductReservationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductReservation
+     */
+    omit?: ProductReservationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductReservationInclude<ExtArgs> | null
+    /**
+     * Filter, which ProductReservation to fetch.
+     */
+    where?: ProductReservationWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ProductReservations to fetch.
+     */
+    orderBy?: ProductReservationOrderByWithRelationInput | ProductReservationOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ProductReservations.
+     */
+    cursor?: ProductReservationWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ProductReservations from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ProductReservations.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ProductReservations.
+     */
+    distinct?: ProductReservationScalarFieldEnum | ProductReservationScalarFieldEnum[]
+  }
+
+  /**
+   * ProductReservation findMany
+   */
+  export type ProductReservationFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductReservation
+     */
+    select?: ProductReservationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductReservation
+     */
+    omit?: ProductReservationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductReservationInclude<ExtArgs> | null
+    /**
+     * Filter, which ProductReservations to fetch.
+     */
+    where?: ProductReservationWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ProductReservations to fetch.
+     */
+    orderBy?: ProductReservationOrderByWithRelationInput | ProductReservationOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing ProductReservations.
+     */
+    cursor?: ProductReservationWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ProductReservations from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ProductReservations.
+     */
+    skip?: number
+    distinct?: ProductReservationScalarFieldEnum | ProductReservationScalarFieldEnum[]
+  }
+
+  /**
+   * ProductReservation create
+   */
+  export type ProductReservationCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductReservation
+     */
+    select?: ProductReservationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductReservation
+     */
+    omit?: ProductReservationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductReservationInclude<ExtArgs> | null
+    /**
+     * The data needed to create a ProductReservation.
+     */
+    data: XOR<ProductReservationCreateInput, ProductReservationUncheckedCreateInput>
+  }
+
+  /**
+   * ProductReservation createMany
+   */
+  export type ProductReservationCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many ProductReservations.
+     */
+    data: ProductReservationCreateManyInput | ProductReservationCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * ProductReservation createManyAndReturn
+   */
+  export type ProductReservationCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductReservation
+     */
+    select?: ProductReservationSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductReservation
+     */
+    omit?: ProductReservationOmit<ExtArgs> | null
+    /**
+     * The data used to create many ProductReservations.
+     */
+    data: ProductReservationCreateManyInput | ProductReservationCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductReservationIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ProductReservation update
+   */
+  export type ProductReservationUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductReservation
+     */
+    select?: ProductReservationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductReservation
+     */
+    omit?: ProductReservationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductReservationInclude<ExtArgs> | null
+    /**
+     * The data needed to update a ProductReservation.
+     */
+    data: XOR<ProductReservationUpdateInput, ProductReservationUncheckedUpdateInput>
+    /**
+     * Choose, which ProductReservation to update.
+     */
+    where: ProductReservationWhereUniqueInput
+  }
+
+  /**
+   * ProductReservation updateMany
+   */
+  export type ProductReservationUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update ProductReservations.
+     */
+    data: XOR<ProductReservationUpdateManyMutationInput, ProductReservationUncheckedUpdateManyInput>
+    /**
+     * Filter which ProductReservations to update
+     */
+    where?: ProductReservationWhereInput
+    /**
+     * Limit how many ProductReservations to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * ProductReservation updateManyAndReturn
+   */
+  export type ProductReservationUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductReservation
+     */
+    select?: ProductReservationSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductReservation
+     */
+    omit?: ProductReservationOmit<ExtArgs> | null
+    /**
+     * The data used to update ProductReservations.
+     */
+    data: XOR<ProductReservationUpdateManyMutationInput, ProductReservationUncheckedUpdateManyInput>
+    /**
+     * Filter which ProductReservations to update
+     */
+    where?: ProductReservationWhereInput
+    /**
+     * Limit how many ProductReservations to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductReservationIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ProductReservation upsert
+   */
+  export type ProductReservationUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductReservation
+     */
+    select?: ProductReservationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductReservation
+     */
+    omit?: ProductReservationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductReservationInclude<ExtArgs> | null
+    /**
+     * The filter to search for the ProductReservation to update in case it exists.
+     */
+    where: ProductReservationWhereUniqueInput
+    /**
+     * In case the ProductReservation found by the `where` argument doesn't exist, create a new ProductReservation with this data.
+     */
+    create: XOR<ProductReservationCreateInput, ProductReservationUncheckedCreateInput>
+    /**
+     * In case the ProductReservation was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<ProductReservationUpdateInput, ProductReservationUncheckedUpdateInput>
+  }
+
+  /**
+   * ProductReservation delete
+   */
+  export type ProductReservationDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductReservation
+     */
+    select?: ProductReservationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductReservation
+     */
+    omit?: ProductReservationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductReservationInclude<ExtArgs> | null
+    /**
+     * Filter which ProductReservation to delete.
+     */
+    where: ProductReservationWhereUniqueInput
+  }
+
+  /**
+   * ProductReservation deleteMany
+   */
+  export type ProductReservationDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ProductReservations to delete
+     */
+    where?: ProductReservationWhereInput
+    /**
+     * Limit how many ProductReservations to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * ProductReservation without action
+   */
+  export type ProductReservationDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ProductReservation
+     */
+    select?: ProductReservationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the ProductReservation
+     */
+    omit?: ProductReservationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ProductReservationInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Model PaymentWebhookEvent
    */
 
@@ -57026,6 +58639,7 @@ export namespace Prisma {
     id: 'id',
     name: 'name',
     subdomain: 'subdomain',
+    publicStoreCode: 'publicStoreCode',
     customDomain: 'customDomain',
     isolationLevel: 'isolationLevel',
     schemaName: 'schemaName',
@@ -57399,6 +59013,7 @@ export namespace Prisma {
     description: 'description',
     attributes: 'attributes',
     seoSlug: 'seoSlug',
+    storageLocation: 'storageLocation',
     status: 'status',
     sortOrder: 'sortOrder',
     createdAt: 'createdAt',
@@ -57701,6 +59316,38 @@ export namespace Prisma {
   export type InventoryTransactionScalarFieldEnum = (typeof InventoryTransactionScalarFieldEnum)[keyof typeof InventoryTransactionScalarFieldEnum]
 
 
+  export const ProductReservationScalarFieldEnum: {
+    id: 'id',
+    tenantId: 'tenantId',
+    reservationNo: 'reservationNo',
+    idempotencyKey: 'idempotencyKey',
+    requestFingerprint: 'requestFingerprint',
+    productId: 'productId',
+    variantId: 'variantId',
+    quantity: 'quantity',
+    status: 'status',
+    lockedBy: 'lockedBy',
+    lockedByName: 'lockedByName',
+    lockedAt: 'lockedAt',
+    expiresAt: 'expiresAt',
+    customerSnapshot: 'customerSnapshot',
+    reason: 'reason',
+    depositDeclaredAmount: 'depositDeclaredAmount',
+    depositStatus: 'depositStatus',
+    expectedDealAt: 'expectedDealAt',
+    convertedIntentId: 'convertedIntentId',
+    convertedOrderId: 'convertedOrderId',
+    canceledAt: 'canceledAt',
+    canceledBy: 'canceledBy',
+    cancelReason: 'cancelReason',
+    version: 'version',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type ProductReservationScalarFieldEnum = (typeof ProductReservationScalarFieldEnum)[keyof typeof ProductReservationScalarFieldEnum]
+
+
   export const PaymentWebhookEventScalarFieldEnum: {
     id: 'id',
     tenantId: 'tenantId',
@@ -57907,6 +59554,7 @@ export namespace Prisma {
     id?: UuidFilter<"Tenant"> | string
     name?: StringFilter<"Tenant"> | string
     subdomain?: StringFilter<"Tenant"> | string
+    publicStoreCode?: StringFilter<"Tenant"> | string
     customDomain?: StringNullableFilter<"Tenant"> | string | null
     isolationLevel?: StringFilter<"Tenant"> | string
     schemaName?: StringNullableFilter<"Tenant"> | string | null
@@ -57935,12 +59583,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeListRelationFilter
     productIntakes?: ProductIntakeListRelationFilter
     productIntakeMedia?: ProductIntakeMediaListRelationFilter
+    productReservations?: ProductReservationListRelationFilter
   }
 
   export type TenantOrderByWithRelationInput = {
     id?: SortOrder
     name?: SortOrder
     subdomain?: SortOrder
+    publicStoreCode?: SortOrder
     customDomain?: SortOrderInput | SortOrder
     isolationLevel?: SortOrder
     schemaName?: SortOrderInput | SortOrder
@@ -57969,11 +59619,13 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeOrderByRelationAggregateInput
     productIntakes?: ProductIntakeOrderByRelationAggregateInput
     productIntakeMedia?: ProductIntakeMediaOrderByRelationAggregateInput
+    productReservations?: ProductReservationOrderByRelationAggregateInput
   }
 
   export type TenantWhereUniqueInput = Prisma.AtLeast<{
     id?: string
     subdomain?: string
+    publicStoreCode?: string
     customDomain?: string
     schemaName?: string
     subscriptionId?: string
@@ -58006,12 +59658,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeListRelationFilter
     productIntakes?: ProductIntakeListRelationFilter
     productIntakeMedia?: ProductIntakeMediaListRelationFilter
-  }, "id" | "subdomain" | "customDomain" | "schemaName" | "subscriptionId">
+    productReservations?: ProductReservationListRelationFilter
+  }, "id" | "subdomain" | "publicStoreCode" | "customDomain" | "schemaName" | "subscriptionId">
 
   export type TenantOrderByWithAggregationInput = {
     id?: SortOrder
     name?: SortOrder
     subdomain?: SortOrder
+    publicStoreCode?: SortOrder
     customDomain?: SortOrderInput | SortOrder
     isolationLevel?: SortOrder
     schemaName?: SortOrderInput | SortOrder
@@ -58035,6 +59689,7 @@ export namespace Prisma {
     id?: UuidWithAggregatesFilter<"Tenant"> | string
     name?: StringWithAggregatesFilter<"Tenant"> | string
     subdomain?: StringWithAggregatesFilter<"Tenant"> | string
+    publicStoreCode?: StringWithAggregatesFilter<"Tenant"> | string
     customDomain?: StringNullableWithAggregatesFilter<"Tenant"> | string | null
     isolationLevel?: StringWithAggregatesFilter<"Tenant"> | string
     schemaName?: StringNullableWithAggregatesFilter<"Tenant"> | string | null
@@ -59927,6 +61582,7 @@ export namespace Prisma {
     description?: StringNullableFilter<"Product"> | string | null
     attributes?: JsonFilter<"Product">
     seoSlug?: StringNullableFilter<"Product"> | string | null
+    storageLocation?: StringNullableFilter<"Product"> | string | null
     status?: StringFilter<"Product"> | string
     sortOrder?: IntFilter<"Product"> | number
     createdAt?: DateTimeFilter<"Product"> | Date | string
@@ -59940,6 +61596,7 @@ export namespace Prisma {
     variants?: ProductVariantListRelationFilter
     images?: ProductImageListRelationFilter
     intake?: XOR<ProductIntakeNullableScalarRelationFilter, ProductIntakeWhereInput> | null
+    reservations?: ProductReservationListRelationFilter
   }
 
   export type ProductOrderByWithRelationInput = {
@@ -59952,6 +61609,7 @@ export namespace Prisma {
     description?: SortOrderInput | SortOrder
     attributes?: SortOrder
     seoSlug?: SortOrderInput | SortOrder
+    storageLocation?: SortOrderInput | SortOrder
     status?: SortOrder
     sortOrder?: SortOrder
     createdAt?: SortOrder
@@ -59965,6 +61623,7 @@ export namespace Prisma {
     variants?: ProductVariantOrderByRelationAggregateInput
     images?: ProductImageOrderByRelationAggregateInput
     intake?: ProductIntakeOrderByWithRelationInput
+    reservations?: ProductReservationOrderByRelationAggregateInput
   }
 
   export type ProductWhereUniqueInput = Prisma.AtLeast<{
@@ -59982,6 +61641,7 @@ export namespace Prisma {
     description?: StringNullableFilter<"Product"> | string | null
     attributes?: JsonFilter<"Product">
     seoSlug?: StringNullableFilter<"Product"> | string | null
+    storageLocation?: StringNullableFilter<"Product"> | string | null
     status?: StringFilter<"Product"> | string
     sortOrder?: IntFilter<"Product"> | number
     createdAt?: DateTimeFilter<"Product"> | Date | string
@@ -59995,6 +61655,7 @@ export namespace Prisma {
     variants?: ProductVariantListRelationFilter
     images?: ProductImageListRelationFilter
     intake?: XOR<ProductIntakeNullableScalarRelationFilter, ProductIntakeWhereInput> | null
+    reservations?: ProductReservationListRelationFilter
   }, "id" | "tenantId_code" | "tenantId_seoSlug">
 
   export type ProductOrderByWithAggregationInput = {
@@ -60007,6 +61668,7 @@ export namespace Prisma {
     description?: SortOrderInput | SortOrder
     attributes?: SortOrder
     seoSlug?: SortOrderInput | SortOrder
+    storageLocation?: SortOrderInput | SortOrder
     status?: SortOrder
     sortOrder?: SortOrder
     createdAt?: SortOrder
@@ -60035,6 +61697,7 @@ export namespace Prisma {
     description?: StringNullableWithAggregatesFilter<"Product"> | string | null
     attributes?: JsonWithAggregatesFilter<"Product">
     seoSlug?: StringNullableWithAggregatesFilter<"Product"> | string | null
+    storageLocation?: StringNullableWithAggregatesFilter<"Product"> | string | null
     status?: StringWithAggregatesFilter<"Product"> | string
     sortOrder?: IntWithAggregatesFilter<"Product"> | number
     createdAt?: DateTimeWithAggregatesFilter<"Product"> | Date | string
@@ -60370,6 +62033,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"ProductVariant"> | Date | string
     product?: XOR<ProductScalarRelationFilter, ProductWhereInput>
     inventoryTransactions?: InventoryTransactionListRelationFilter
+    reservations?: ProductReservationListRelationFilter
     orderItems?: OrderItemListRelationFilter
   }
 
@@ -60388,6 +62052,7 @@ export namespace Prisma {
     updatedAt?: SortOrder
     product?: ProductOrderByWithRelationInput
     inventoryTransactions?: InventoryTransactionOrderByRelationAggregateInput
+    reservations?: ProductReservationOrderByRelationAggregateInput
     orderItems?: OrderItemOrderByRelationAggregateInput
   }
 
@@ -60410,6 +62075,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"ProductVariant"> | Date | string
     product?: XOR<ProductScalarRelationFilter, ProductWhereInput>
     inventoryTransactions?: InventoryTransactionListRelationFilter
+    reservations?: ProductReservationListRelationFilter
     orderItems?: OrderItemListRelationFilter
   }, "id" | "tenantId_sku">
 
@@ -61607,6 +63273,176 @@ export namespace Prisma {
     createdAt?: DateTimeWithAggregatesFilter<"InventoryTransaction"> | Date | string
   }
 
+  export type ProductReservationWhereInput = {
+    AND?: ProductReservationWhereInput | ProductReservationWhereInput[]
+    OR?: ProductReservationWhereInput[]
+    NOT?: ProductReservationWhereInput | ProductReservationWhereInput[]
+    id?: UuidFilter<"ProductReservation"> | string
+    tenantId?: UuidFilter<"ProductReservation"> | string
+    reservationNo?: StringFilter<"ProductReservation"> | string
+    idempotencyKey?: StringFilter<"ProductReservation"> | string
+    requestFingerprint?: StringFilter<"ProductReservation"> | string
+    productId?: UuidFilter<"ProductReservation"> | string
+    variantId?: UuidFilter<"ProductReservation"> | string
+    quantity?: IntFilter<"ProductReservation"> | number
+    status?: StringFilter<"ProductReservation"> | string
+    lockedBy?: UuidFilter<"ProductReservation"> | string
+    lockedByName?: StringNullableFilter<"ProductReservation"> | string | null
+    lockedAt?: DateTimeFilter<"ProductReservation"> | Date | string
+    expiresAt?: DateTimeNullableFilter<"ProductReservation"> | Date | string | null
+    customerSnapshot?: JsonNullableFilter<"ProductReservation">
+    reason?: StringNullableFilter<"ProductReservation"> | string | null
+    depositDeclaredAmount?: DecimalNullableFilter<"ProductReservation"> | Decimal | DecimalJsLike | number | string | null
+    depositStatus?: StringNullableFilter<"ProductReservation"> | string | null
+    expectedDealAt?: DateTimeNullableFilter<"ProductReservation"> | Date | string | null
+    convertedIntentId?: UuidNullableFilter<"ProductReservation"> | string | null
+    convertedOrderId?: UuidNullableFilter<"ProductReservation"> | string | null
+    canceledAt?: DateTimeNullableFilter<"ProductReservation"> | Date | string | null
+    canceledBy?: UuidNullableFilter<"ProductReservation"> | string | null
+    cancelReason?: StringNullableFilter<"ProductReservation"> | string | null
+    version?: IntFilter<"ProductReservation"> | number
+    createdAt?: DateTimeFilter<"ProductReservation"> | Date | string
+    updatedAt?: DateTimeFilter<"ProductReservation"> | Date | string
+    tenant?: XOR<TenantScalarRelationFilter, TenantWhereInput>
+    product?: XOR<ProductScalarRelationFilter, ProductWhereInput>
+    variant?: XOR<ProductVariantScalarRelationFilter, ProductVariantWhereInput>
+  }
+
+  export type ProductReservationOrderByWithRelationInput = {
+    id?: SortOrder
+    tenantId?: SortOrder
+    reservationNo?: SortOrder
+    idempotencyKey?: SortOrder
+    requestFingerprint?: SortOrder
+    productId?: SortOrder
+    variantId?: SortOrder
+    quantity?: SortOrder
+    status?: SortOrder
+    lockedBy?: SortOrder
+    lockedByName?: SortOrderInput | SortOrder
+    lockedAt?: SortOrder
+    expiresAt?: SortOrderInput | SortOrder
+    customerSnapshot?: SortOrderInput | SortOrder
+    reason?: SortOrderInput | SortOrder
+    depositDeclaredAmount?: SortOrderInput | SortOrder
+    depositStatus?: SortOrderInput | SortOrder
+    expectedDealAt?: SortOrderInput | SortOrder
+    convertedIntentId?: SortOrderInput | SortOrder
+    convertedOrderId?: SortOrderInput | SortOrder
+    canceledAt?: SortOrderInput | SortOrder
+    canceledBy?: SortOrderInput | SortOrder
+    cancelReason?: SortOrderInput | SortOrder
+    version?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    tenant?: TenantOrderByWithRelationInput
+    product?: ProductOrderByWithRelationInput
+    variant?: ProductVariantOrderByWithRelationInput
+  }
+
+  export type ProductReservationWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    tenantId_reservationNo?: ProductReservationTenantIdReservationNoCompoundUniqueInput
+    tenantId_idempotencyKey?: ProductReservationTenantIdIdempotencyKeyCompoundUniqueInput
+    AND?: ProductReservationWhereInput | ProductReservationWhereInput[]
+    OR?: ProductReservationWhereInput[]
+    NOT?: ProductReservationWhereInput | ProductReservationWhereInput[]
+    tenantId?: UuidFilter<"ProductReservation"> | string
+    reservationNo?: StringFilter<"ProductReservation"> | string
+    idempotencyKey?: StringFilter<"ProductReservation"> | string
+    requestFingerprint?: StringFilter<"ProductReservation"> | string
+    productId?: UuidFilter<"ProductReservation"> | string
+    variantId?: UuidFilter<"ProductReservation"> | string
+    quantity?: IntFilter<"ProductReservation"> | number
+    status?: StringFilter<"ProductReservation"> | string
+    lockedBy?: UuidFilter<"ProductReservation"> | string
+    lockedByName?: StringNullableFilter<"ProductReservation"> | string | null
+    lockedAt?: DateTimeFilter<"ProductReservation"> | Date | string
+    expiresAt?: DateTimeNullableFilter<"ProductReservation"> | Date | string | null
+    customerSnapshot?: JsonNullableFilter<"ProductReservation">
+    reason?: StringNullableFilter<"ProductReservation"> | string | null
+    depositDeclaredAmount?: DecimalNullableFilter<"ProductReservation"> | Decimal | DecimalJsLike | number | string | null
+    depositStatus?: StringNullableFilter<"ProductReservation"> | string | null
+    expectedDealAt?: DateTimeNullableFilter<"ProductReservation"> | Date | string | null
+    convertedIntentId?: UuidNullableFilter<"ProductReservation"> | string | null
+    convertedOrderId?: UuidNullableFilter<"ProductReservation"> | string | null
+    canceledAt?: DateTimeNullableFilter<"ProductReservation"> | Date | string | null
+    canceledBy?: UuidNullableFilter<"ProductReservation"> | string | null
+    cancelReason?: StringNullableFilter<"ProductReservation"> | string | null
+    version?: IntFilter<"ProductReservation"> | number
+    createdAt?: DateTimeFilter<"ProductReservation"> | Date | string
+    updatedAt?: DateTimeFilter<"ProductReservation"> | Date | string
+    tenant?: XOR<TenantScalarRelationFilter, TenantWhereInput>
+    product?: XOR<ProductScalarRelationFilter, ProductWhereInput>
+    variant?: XOR<ProductVariantScalarRelationFilter, ProductVariantWhereInput>
+  }, "id" | "tenantId_reservationNo" | "tenantId_idempotencyKey">
+
+  export type ProductReservationOrderByWithAggregationInput = {
+    id?: SortOrder
+    tenantId?: SortOrder
+    reservationNo?: SortOrder
+    idempotencyKey?: SortOrder
+    requestFingerprint?: SortOrder
+    productId?: SortOrder
+    variantId?: SortOrder
+    quantity?: SortOrder
+    status?: SortOrder
+    lockedBy?: SortOrder
+    lockedByName?: SortOrderInput | SortOrder
+    lockedAt?: SortOrder
+    expiresAt?: SortOrderInput | SortOrder
+    customerSnapshot?: SortOrderInput | SortOrder
+    reason?: SortOrderInput | SortOrder
+    depositDeclaredAmount?: SortOrderInput | SortOrder
+    depositStatus?: SortOrderInput | SortOrder
+    expectedDealAt?: SortOrderInput | SortOrder
+    convertedIntentId?: SortOrderInput | SortOrder
+    convertedOrderId?: SortOrderInput | SortOrder
+    canceledAt?: SortOrderInput | SortOrder
+    canceledBy?: SortOrderInput | SortOrder
+    cancelReason?: SortOrderInput | SortOrder
+    version?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: ProductReservationCountOrderByAggregateInput
+    _avg?: ProductReservationAvgOrderByAggregateInput
+    _max?: ProductReservationMaxOrderByAggregateInput
+    _min?: ProductReservationMinOrderByAggregateInput
+    _sum?: ProductReservationSumOrderByAggregateInput
+  }
+
+  export type ProductReservationScalarWhereWithAggregatesInput = {
+    AND?: ProductReservationScalarWhereWithAggregatesInput | ProductReservationScalarWhereWithAggregatesInput[]
+    OR?: ProductReservationScalarWhereWithAggregatesInput[]
+    NOT?: ProductReservationScalarWhereWithAggregatesInput | ProductReservationScalarWhereWithAggregatesInput[]
+    id?: UuidWithAggregatesFilter<"ProductReservation"> | string
+    tenantId?: UuidWithAggregatesFilter<"ProductReservation"> | string
+    reservationNo?: StringWithAggregatesFilter<"ProductReservation"> | string
+    idempotencyKey?: StringWithAggregatesFilter<"ProductReservation"> | string
+    requestFingerprint?: StringWithAggregatesFilter<"ProductReservation"> | string
+    productId?: UuidWithAggregatesFilter<"ProductReservation"> | string
+    variantId?: UuidWithAggregatesFilter<"ProductReservation"> | string
+    quantity?: IntWithAggregatesFilter<"ProductReservation"> | number
+    status?: StringWithAggregatesFilter<"ProductReservation"> | string
+    lockedBy?: UuidWithAggregatesFilter<"ProductReservation"> | string
+    lockedByName?: StringNullableWithAggregatesFilter<"ProductReservation"> | string | null
+    lockedAt?: DateTimeWithAggregatesFilter<"ProductReservation"> | Date | string
+    expiresAt?: DateTimeNullableWithAggregatesFilter<"ProductReservation"> | Date | string | null
+    customerSnapshot?: JsonNullableWithAggregatesFilter<"ProductReservation">
+    reason?: StringNullableWithAggregatesFilter<"ProductReservation"> | string | null
+    depositDeclaredAmount?: DecimalNullableWithAggregatesFilter<"ProductReservation"> | Decimal | DecimalJsLike | number | string | null
+    depositStatus?: StringNullableWithAggregatesFilter<"ProductReservation"> | string | null
+    expectedDealAt?: DateTimeNullableWithAggregatesFilter<"ProductReservation"> | Date | string | null
+    convertedIntentId?: UuidNullableWithAggregatesFilter<"ProductReservation"> | string | null
+    convertedOrderId?: UuidNullableWithAggregatesFilter<"ProductReservation"> | string | null
+    canceledAt?: DateTimeNullableWithAggregatesFilter<"ProductReservation"> | Date | string | null
+    canceledBy?: UuidNullableWithAggregatesFilter<"ProductReservation"> | string | null
+    cancelReason?: StringNullableWithAggregatesFilter<"ProductReservation"> | string | null
+    version?: IntWithAggregatesFilter<"ProductReservation"> | number
+    createdAt?: DateTimeWithAggregatesFilter<"ProductReservation"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"ProductReservation"> | Date | string
+  }
+
   export type PaymentWebhookEventWhereInput = {
     AND?: PaymentWebhookEventWhereInput | PaymentWebhookEventWhereInput[]
     OR?: PaymentWebhookEventWhereInput[]
@@ -61801,6 +63637,7 @@ export namespace Prisma {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -61827,12 +63664,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationCreateNestedManyWithoutTenantInput
   }
 
   export type TenantUncheckedCreateInput = {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -61859,12 +63698,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeUncheckedCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaUncheckedCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationUncheckedCreateNestedManyWithoutTenantInput
   }
 
   export type TenantUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -61891,12 +63732,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUpdateManyWithoutTenantNestedInput
   }
 
   export type TenantUncheckedUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -61923,12 +63766,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUncheckedUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUncheckedUpdateManyWithoutTenantNestedInput
   }
 
   export type TenantCreateManyInput = {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -61946,6 +63791,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -61961,6 +63807,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -63988,6 +65835,7 @@ export namespace Prisma {
     description?: string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: string | null
+    storageLocation?: string | null
     status?: string
     sortOrder?: number
     createdAt?: Date | string
@@ -64001,6 +65849,7 @@ export namespace Prisma {
     variants?: ProductVariantCreateNestedManyWithoutProductInput
     images?: ProductImageCreateNestedManyWithoutProductInput
     intake?: ProductIntakeCreateNestedOneWithoutProductInput
+    reservations?: ProductReservationCreateNestedManyWithoutProductInput
   }
 
   export type ProductUncheckedCreateInput = {
@@ -64013,6 +65862,7 @@ export namespace Prisma {
     description?: string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: string | null
+    storageLocation?: string | null
     status?: string
     sortOrder?: number
     createdAt?: Date | string
@@ -64024,6 +65874,7 @@ export namespace Prisma {
     variants?: ProductVariantUncheckedCreateNestedManyWithoutProductInput
     images?: ProductImageUncheckedCreateNestedManyWithoutProductInput
     intake?: ProductIntakeUncheckedCreateNestedOneWithoutProductInput
+    reservations?: ProductReservationUncheckedCreateNestedManyWithoutProductInput
   }
 
   export type ProductUpdateInput = {
@@ -64034,6 +65885,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: NullableStringFieldUpdateOperationsInput | string | null
+    storageLocation?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     sortOrder?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -64047,6 +65899,7 @@ export namespace Prisma {
     variants?: ProductVariantUpdateManyWithoutProductNestedInput
     images?: ProductImageUpdateManyWithoutProductNestedInput
     intake?: ProductIntakeUpdateOneWithoutProductNestedInput
+    reservations?: ProductReservationUpdateManyWithoutProductNestedInput
   }
 
   export type ProductUncheckedUpdateInput = {
@@ -64059,6 +65912,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: NullableStringFieldUpdateOperationsInput | string | null
+    storageLocation?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     sortOrder?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -64070,6 +65924,7 @@ export namespace Prisma {
     variants?: ProductVariantUncheckedUpdateManyWithoutProductNestedInput
     images?: ProductImageUncheckedUpdateManyWithoutProductNestedInput
     intake?: ProductIntakeUncheckedUpdateOneWithoutProductNestedInput
+    reservations?: ProductReservationUncheckedUpdateManyWithoutProductNestedInput
   }
 
   export type ProductCreateManyInput = {
@@ -64082,6 +65937,7 @@ export namespace Prisma {
     description?: string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: string | null
+    storageLocation?: string | null
     status?: string
     sortOrder?: number
     createdAt?: Date | string
@@ -64100,6 +65956,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: NullableStringFieldUpdateOperationsInput | string | null
+    storageLocation?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     sortOrder?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -64120,6 +65977,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: NullableStringFieldUpdateOperationsInput | string | null
+    storageLocation?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     sortOrder?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -64481,6 +66339,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     product: ProductCreateNestedOneWithoutVariantsInput
     inventoryTransactions?: InventoryTransactionCreateNestedManyWithoutVariantInput
+    reservations?: ProductReservationCreateNestedManyWithoutVariantInput
     orderItems?: OrderItemCreateNestedManyWithoutVariantInput
   }
 
@@ -64498,6 +66357,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     inventoryTransactions?: InventoryTransactionUncheckedCreateNestedManyWithoutVariantInput
+    reservations?: ProductReservationUncheckedCreateNestedManyWithoutVariantInput
     orderItems?: OrderItemUncheckedCreateNestedManyWithoutVariantInput
   }
 
@@ -64515,6 +66375,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     product?: ProductUpdateOneRequiredWithoutVariantsNestedInput
     inventoryTransactions?: InventoryTransactionUpdateManyWithoutVariantNestedInput
+    reservations?: ProductReservationUpdateManyWithoutVariantNestedInput
     orderItems?: OrderItemUpdateManyWithoutVariantNestedInput
   }
 
@@ -64532,6 +66393,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     inventoryTransactions?: InventoryTransactionUncheckedUpdateManyWithoutVariantNestedInput
+    reservations?: ProductReservationUncheckedUpdateManyWithoutVariantNestedInput
     orderItems?: OrderItemUncheckedUpdateManyWithoutVariantNestedInput
   }
 
@@ -65865,6 +67727,206 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type ProductReservationCreateInput = {
+    id?: string
+    reservationNo: string
+    idempotencyKey: string
+    requestFingerprint: string
+    quantity: number
+    status?: string
+    lockedBy: string
+    lockedByName?: string | null
+    lockedAt?: Date | string
+    expiresAt?: Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: string | null
+    depositDeclaredAmount?: Decimal | DecimalJsLike | number | string | null
+    depositStatus?: string | null
+    expectedDealAt?: Date | string | null
+    convertedIntentId?: string | null
+    convertedOrderId?: string | null
+    canceledAt?: Date | string | null
+    canceledBy?: string | null
+    cancelReason?: string | null
+    version?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    tenant: TenantCreateNestedOneWithoutProductReservationsInput
+    product: ProductCreateNestedOneWithoutReservationsInput
+    variant: ProductVariantCreateNestedOneWithoutReservationsInput
+  }
+
+  export type ProductReservationUncheckedCreateInput = {
+    id?: string
+    tenantId: string
+    reservationNo: string
+    idempotencyKey: string
+    requestFingerprint: string
+    productId: string
+    variantId: string
+    quantity: number
+    status?: string
+    lockedBy: string
+    lockedByName?: string | null
+    lockedAt?: Date | string
+    expiresAt?: Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: string | null
+    depositDeclaredAmount?: Decimal | DecimalJsLike | number | string | null
+    depositStatus?: string | null
+    expectedDealAt?: Date | string | null
+    convertedIntentId?: string | null
+    convertedOrderId?: string | null
+    canceledAt?: Date | string | null
+    canceledBy?: string | null
+    cancelReason?: string | null
+    version?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ProductReservationUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    reservationNo?: StringFieldUpdateOperationsInput | string
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    requestFingerprint?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    status?: StringFieldUpdateOperationsInput | string
+    lockedBy?: StringFieldUpdateOperationsInput | string
+    lockedByName?: NullableStringFieldUpdateOperationsInput | string | null
+    lockedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: NullableStringFieldUpdateOperationsInput | string | null
+    depositDeclaredAmount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    depositStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    expectedDealAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    convertedIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    convertedOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    canceledBy?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelReason?: NullableStringFieldUpdateOperationsInput | string | null
+    version?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    tenant?: TenantUpdateOneRequiredWithoutProductReservationsNestedInput
+    product?: ProductUpdateOneRequiredWithoutReservationsNestedInput
+    variant?: ProductVariantUpdateOneRequiredWithoutReservationsNestedInput
+  }
+
+  export type ProductReservationUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tenantId?: StringFieldUpdateOperationsInput | string
+    reservationNo?: StringFieldUpdateOperationsInput | string
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    requestFingerprint?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    variantId?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    status?: StringFieldUpdateOperationsInput | string
+    lockedBy?: StringFieldUpdateOperationsInput | string
+    lockedByName?: NullableStringFieldUpdateOperationsInput | string | null
+    lockedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: NullableStringFieldUpdateOperationsInput | string | null
+    depositDeclaredAmount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    depositStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    expectedDealAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    convertedIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    convertedOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    canceledBy?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelReason?: NullableStringFieldUpdateOperationsInput | string | null
+    version?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ProductReservationCreateManyInput = {
+    id?: string
+    tenantId: string
+    reservationNo: string
+    idempotencyKey: string
+    requestFingerprint: string
+    productId: string
+    variantId: string
+    quantity: number
+    status?: string
+    lockedBy: string
+    lockedByName?: string | null
+    lockedAt?: Date | string
+    expiresAt?: Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: string | null
+    depositDeclaredAmount?: Decimal | DecimalJsLike | number | string | null
+    depositStatus?: string | null
+    expectedDealAt?: Date | string | null
+    convertedIntentId?: string | null
+    convertedOrderId?: string | null
+    canceledAt?: Date | string | null
+    canceledBy?: string | null
+    cancelReason?: string | null
+    version?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ProductReservationUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    reservationNo?: StringFieldUpdateOperationsInput | string
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    requestFingerprint?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    status?: StringFieldUpdateOperationsInput | string
+    lockedBy?: StringFieldUpdateOperationsInput | string
+    lockedByName?: NullableStringFieldUpdateOperationsInput | string | null
+    lockedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: NullableStringFieldUpdateOperationsInput | string | null
+    depositDeclaredAmount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    depositStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    expectedDealAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    convertedIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    convertedOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    canceledBy?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelReason?: NullableStringFieldUpdateOperationsInput | string | null
+    version?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ProductReservationUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tenantId?: StringFieldUpdateOperationsInput | string
+    reservationNo?: StringFieldUpdateOperationsInput | string
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    requestFingerprint?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    variantId?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    status?: StringFieldUpdateOperationsInput | string
+    lockedBy?: StringFieldUpdateOperationsInput | string
+    lockedByName?: NullableStringFieldUpdateOperationsInput | string | null
+    lockedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: NullableStringFieldUpdateOperationsInput | string | null
+    depositDeclaredAmount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    depositStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    expectedDealAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    convertedIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    convertedOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    canceledBy?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelReason?: NullableStringFieldUpdateOperationsInput | string | null
+    version?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type PaymentWebhookEventCreateInput = {
     id?: bigint | number
     tenantId: string
@@ -66288,6 +68350,12 @@ export namespace Prisma {
     none?: ProductIntakeMediaWhereInput
   }
 
+  export type ProductReservationListRelationFilter = {
+    every?: ProductReservationWhereInput
+    some?: ProductReservationWhereInput
+    none?: ProductReservationWhereInput
+  }
+
   export type SortOrderInput = {
     sort: SortOrder
     nulls?: NullsOrder
@@ -66353,10 +68421,15 @@ export namespace Prisma {
     _count?: SortOrder
   }
 
+  export type ProductReservationOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
   export type TenantCountOrderByAggregateInput = {
     id?: SortOrder
     name?: SortOrder
     subdomain?: SortOrder
+    publicStoreCode?: SortOrder
     customDomain?: SortOrder
     isolationLevel?: SortOrder
     schemaName?: SortOrder
@@ -66374,6 +68447,7 @@ export namespace Prisma {
     id?: SortOrder
     name?: SortOrder
     subdomain?: SortOrder
+    publicStoreCode?: SortOrder
     customDomain?: SortOrder
     isolationLevel?: SortOrder
     schemaName?: SortOrder
@@ -66390,6 +68464,7 @@ export namespace Prisma {
     id?: SortOrder
     name?: SortOrder
     subdomain?: SortOrder
+    publicStoreCode?: SortOrder
     customDomain?: SortOrder
     isolationLevel?: SortOrder
     schemaName?: SortOrder
@@ -67877,6 +69952,7 @@ export namespace Prisma {
     description?: SortOrder
     attributes?: SortOrder
     seoSlug?: SortOrder
+    storageLocation?: SortOrder
     status?: SortOrder
     sortOrder?: SortOrder
     createdAt?: SortOrder
@@ -67901,6 +69977,7 @@ export namespace Prisma {
     name?: SortOrder
     description?: SortOrder
     seoSlug?: SortOrder
+    storageLocation?: SortOrder
     status?: SortOrder
     sortOrder?: SortOrder
     createdAt?: SortOrder
@@ -67920,6 +69997,7 @@ export namespace Prisma {
     name?: SortOrder
     description?: SortOrder
     seoSlug?: SortOrder
+    storageLocation?: SortOrder
     status?: SortOrder
     sortOrder?: SortOrder
     createdAt?: SortOrder
@@ -69099,6 +71177,113 @@ export namespace Prisma {
     qtyChange?: SortOrder
   }
 
+  export type ProductReservationTenantIdReservationNoCompoundUniqueInput = {
+    tenantId: string
+    reservationNo: string
+  }
+
+  export type ProductReservationTenantIdIdempotencyKeyCompoundUniqueInput = {
+    tenantId: string
+    idempotencyKey: string
+  }
+
+  export type ProductReservationCountOrderByAggregateInput = {
+    id?: SortOrder
+    tenantId?: SortOrder
+    reservationNo?: SortOrder
+    idempotencyKey?: SortOrder
+    requestFingerprint?: SortOrder
+    productId?: SortOrder
+    variantId?: SortOrder
+    quantity?: SortOrder
+    status?: SortOrder
+    lockedBy?: SortOrder
+    lockedByName?: SortOrder
+    lockedAt?: SortOrder
+    expiresAt?: SortOrder
+    customerSnapshot?: SortOrder
+    reason?: SortOrder
+    depositDeclaredAmount?: SortOrder
+    depositStatus?: SortOrder
+    expectedDealAt?: SortOrder
+    convertedIntentId?: SortOrder
+    convertedOrderId?: SortOrder
+    canceledAt?: SortOrder
+    canceledBy?: SortOrder
+    cancelReason?: SortOrder
+    version?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ProductReservationAvgOrderByAggregateInput = {
+    quantity?: SortOrder
+    depositDeclaredAmount?: SortOrder
+    version?: SortOrder
+  }
+
+  export type ProductReservationMaxOrderByAggregateInput = {
+    id?: SortOrder
+    tenantId?: SortOrder
+    reservationNo?: SortOrder
+    idempotencyKey?: SortOrder
+    requestFingerprint?: SortOrder
+    productId?: SortOrder
+    variantId?: SortOrder
+    quantity?: SortOrder
+    status?: SortOrder
+    lockedBy?: SortOrder
+    lockedByName?: SortOrder
+    lockedAt?: SortOrder
+    expiresAt?: SortOrder
+    reason?: SortOrder
+    depositDeclaredAmount?: SortOrder
+    depositStatus?: SortOrder
+    expectedDealAt?: SortOrder
+    convertedIntentId?: SortOrder
+    convertedOrderId?: SortOrder
+    canceledAt?: SortOrder
+    canceledBy?: SortOrder
+    cancelReason?: SortOrder
+    version?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ProductReservationMinOrderByAggregateInput = {
+    id?: SortOrder
+    tenantId?: SortOrder
+    reservationNo?: SortOrder
+    idempotencyKey?: SortOrder
+    requestFingerprint?: SortOrder
+    productId?: SortOrder
+    variantId?: SortOrder
+    quantity?: SortOrder
+    status?: SortOrder
+    lockedBy?: SortOrder
+    lockedByName?: SortOrder
+    lockedAt?: SortOrder
+    expiresAt?: SortOrder
+    reason?: SortOrder
+    depositDeclaredAmount?: SortOrder
+    depositStatus?: SortOrder
+    expectedDealAt?: SortOrder
+    convertedIntentId?: SortOrder
+    convertedOrderId?: SortOrder
+    canceledAt?: SortOrder
+    canceledBy?: SortOrder
+    cancelReason?: SortOrder
+    version?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type ProductReservationSumOrderByAggregateInput = {
+    quantity?: SortOrder
+    depositDeclaredAmount?: SortOrder
+    version?: SortOrder
+  }
+
   export type PaymentWebhookEventTenantIdChannelEventIdCompoundUniqueInput = {
     tenantId: string
     channel: string
@@ -69340,6 +71525,13 @@ export namespace Prisma {
     connect?: ProductIntakeMediaWhereUniqueInput | ProductIntakeMediaWhereUniqueInput[]
   }
 
+  export type ProductReservationCreateNestedManyWithoutTenantInput = {
+    create?: XOR<ProductReservationCreateWithoutTenantInput, ProductReservationUncheckedCreateWithoutTenantInput> | ProductReservationCreateWithoutTenantInput[] | ProductReservationUncheckedCreateWithoutTenantInput[]
+    connectOrCreate?: ProductReservationCreateOrConnectWithoutTenantInput | ProductReservationCreateOrConnectWithoutTenantInput[]
+    createMany?: ProductReservationCreateManyTenantInputEnvelope
+    connect?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+  }
+
   export type SubscriptionUncheckedCreateNestedManyWithoutTenantInput = {
     create?: XOR<SubscriptionCreateWithoutTenantInput, SubscriptionUncheckedCreateWithoutTenantInput> | SubscriptionCreateWithoutTenantInput[] | SubscriptionUncheckedCreateWithoutTenantInput[]
     connectOrCreate?: SubscriptionCreateOrConnectWithoutTenantInput | SubscriptionCreateOrConnectWithoutTenantInput[]
@@ -69443,6 +71635,13 @@ export namespace Prisma {
     connectOrCreate?: ProductIntakeMediaCreateOrConnectWithoutTenantInput | ProductIntakeMediaCreateOrConnectWithoutTenantInput[]
     createMany?: ProductIntakeMediaCreateManyTenantInputEnvelope
     connect?: ProductIntakeMediaWhereUniqueInput | ProductIntakeMediaWhereUniqueInput[]
+  }
+
+  export type ProductReservationUncheckedCreateNestedManyWithoutTenantInput = {
+    create?: XOR<ProductReservationCreateWithoutTenantInput, ProductReservationUncheckedCreateWithoutTenantInput> | ProductReservationCreateWithoutTenantInput[] | ProductReservationUncheckedCreateWithoutTenantInput[]
+    connectOrCreate?: ProductReservationCreateOrConnectWithoutTenantInput | ProductReservationCreateOrConnectWithoutTenantInput[]
+    createMany?: ProductReservationCreateManyTenantInputEnvelope
+    connect?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
   }
 
   export type StringFieldUpdateOperationsInput = {
@@ -69691,6 +71890,20 @@ export namespace Prisma {
     deleteMany?: ProductIntakeMediaScalarWhereInput | ProductIntakeMediaScalarWhereInput[]
   }
 
+  export type ProductReservationUpdateManyWithoutTenantNestedInput = {
+    create?: XOR<ProductReservationCreateWithoutTenantInput, ProductReservationUncheckedCreateWithoutTenantInput> | ProductReservationCreateWithoutTenantInput[] | ProductReservationUncheckedCreateWithoutTenantInput[]
+    connectOrCreate?: ProductReservationCreateOrConnectWithoutTenantInput | ProductReservationCreateOrConnectWithoutTenantInput[]
+    upsert?: ProductReservationUpsertWithWhereUniqueWithoutTenantInput | ProductReservationUpsertWithWhereUniqueWithoutTenantInput[]
+    createMany?: ProductReservationCreateManyTenantInputEnvelope
+    set?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+    disconnect?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+    delete?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+    connect?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+    update?: ProductReservationUpdateWithWhereUniqueWithoutTenantInput | ProductReservationUpdateWithWhereUniqueWithoutTenantInput[]
+    updateMany?: ProductReservationUpdateManyWithWhereWithoutTenantInput | ProductReservationUpdateManyWithWhereWithoutTenantInput[]
+    deleteMany?: ProductReservationScalarWhereInput | ProductReservationScalarWhereInput[]
+  }
+
   export type SubscriptionUncheckedUpdateManyWithoutTenantNestedInput = {
     create?: XOR<SubscriptionCreateWithoutTenantInput, SubscriptionUncheckedCreateWithoutTenantInput> | SubscriptionCreateWithoutTenantInput[] | SubscriptionUncheckedCreateWithoutTenantInput[]
     connectOrCreate?: SubscriptionCreateOrConnectWithoutTenantInput | SubscriptionCreateOrConnectWithoutTenantInput[]
@@ -69899,6 +72112,20 @@ export namespace Prisma {
     update?: ProductIntakeMediaUpdateWithWhereUniqueWithoutTenantInput | ProductIntakeMediaUpdateWithWhereUniqueWithoutTenantInput[]
     updateMany?: ProductIntakeMediaUpdateManyWithWhereWithoutTenantInput | ProductIntakeMediaUpdateManyWithWhereWithoutTenantInput[]
     deleteMany?: ProductIntakeMediaScalarWhereInput | ProductIntakeMediaScalarWhereInput[]
+  }
+
+  export type ProductReservationUncheckedUpdateManyWithoutTenantNestedInput = {
+    create?: XOR<ProductReservationCreateWithoutTenantInput, ProductReservationUncheckedCreateWithoutTenantInput> | ProductReservationCreateWithoutTenantInput[] | ProductReservationUncheckedCreateWithoutTenantInput[]
+    connectOrCreate?: ProductReservationCreateOrConnectWithoutTenantInput | ProductReservationCreateOrConnectWithoutTenantInput[]
+    upsert?: ProductReservationUpsertWithWhereUniqueWithoutTenantInput | ProductReservationUpsertWithWhereUniqueWithoutTenantInput[]
+    createMany?: ProductReservationCreateManyTenantInputEnvelope
+    set?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+    disconnect?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+    delete?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+    connect?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+    update?: ProductReservationUpdateWithWhereUniqueWithoutTenantInput | ProductReservationUpdateWithWhereUniqueWithoutTenantInput[]
+    updateMany?: ProductReservationUpdateManyWithWhereWithoutTenantInput | ProductReservationUpdateManyWithWhereWithoutTenantInput[]
+    deleteMany?: ProductReservationScalarWhereInput | ProductReservationScalarWhereInput[]
   }
 
   export type TenantCreateNestedOneWithoutProviderCallbackRoutesInput = {
@@ -71477,6 +73704,13 @@ export namespace Prisma {
     connect?: ProductIntakeWhereUniqueInput
   }
 
+  export type ProductReservationCreateNestedManyWithoutProductInput = {
+    create?: XOR<ProductReservationCreateWithoutProductInput, ProductReservationUncheckedCreateWithoutProductInput> | ProductReservationCreateWithoutProductInput[] | ProductReservationUncheckedCreateWithoutProductInput[]
+    connectOrCreate?: ProductReservationCreateOrConnectWithoutProductInput | ProductReservationCreateOrConnectWithoutProductInput[]
+    createMany?: ProductReservationCreateManyProductInputEnvelope
+    connect?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+  }
+
   export type ProductVariantUncheckedCreateNestedManyWithoutProductInput = {
     create?: XOR<ProductVariantCreateWithoutProductInput, ProductVariantUncheckedCreateWithoutProductInput> | ProductVariantCreateWithoutProductInput[] | ProductVariantUncheckedCreateWithoutProductInput[]
     connectOrCreate?: ProductVariantCreateOrConnectWithoutProductInput | ProductVariantCreateOrConnectWithoutProductInput[]
@@ -71495,6 +73729,13 @@ export namespace Prisma {
     create?: XOR<ProductIntakeCreateWithoutProductInput, ProductIntakeUncheckedCreateWithoutProductInput>
     connectOrCreate?: ProductIntakeCreateOrConnectWithoutProductInput
     connect?: ProductIntakeWhereUniqueInput
+  }
+
+  export type ProductReservationUncheckedCreateNestedManyWithoutProductInput = {
+    create?: XOR<ProductReservationCreateWithoutProductInput, ProductReservationUncheckedCreateWithoutProductInput> | ProductReservationCreateWithoutProductInput[] | ProductReservationUncheckedCreateWithoutProductInput[]
+    connectOrCreate?: ProductReservationCreateOrConnectWithoutProductInput | ProductReservationCreateOrConnectWithoutProductInput[]
+    createMany?: ProductReservationCreateManyProductInputEnvelope
+    connect?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
   }
 
   export type CategoryUpdateOneWithoutProductsNestedInput = {
@@ -71555,6 +73796,20 @@ export namespace Prisma {
     update?: XOR<XOR<ProductIntakeUpdateToOneWithWhereWithoutProductInput, ProductIntakeUpdateWithoutProductInput>, ProductIntakeUncheckedUpdateWithoutProductInput>
   }
 
+  export type ProductReservationUpdateManyWithoutProductNestedInput = {
+    create?: XOR<ProductReservationCreateWithoutProductInput, ProductReservationUncheckedCreateWithoutProductInput> | ProductReservationCreateWithoutProductInput[] | ProductReservationUncheckedCreateWithoutProductInput[]
+    connectOrCreate?: ProductReservationCreateOrConnectWithoutProductInput | ProductReservationCreateOrConnectWithoutProductInput[]
+    upsert?: ProductReservationUpsertWithWhereUniqueWithoutProductInput | ProductReservationUpsertWithWhereUniqueWithoutProductInput[]
+    createMany?: ProductReservationCreateManyProductInputEnvelope
+    set?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+    disconnect?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+    delete?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+    connect?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+    update?: ProductReservationUpdateWithWhereUniqueWithoutProductInput | ProductReservationUpdateWithWhereUniqueWithoutProductInput[]
+    updateMany?: ProductReservationUpdateManyWithWhereWithoutProductInput | ProductReservationUpdateManyWithWhereWithoutProductInput[]
+    deleteMany?: ProductReservationScalarWhereInput | ProductReservationScalarWhereInput[]
+  }
+
   export type ProductVariantUncheckedUpdateManyWithoutProductNestedInput = {
     create?: XOR<ProductVariantCreateWithoutProductInput, ProductVariantUncheckedCreateWithoutProductInput> | ProductVariantCreateWithoutProductInput[] | ProductVariantUncheckedCreateWithoutProductInput[]
     connectOrCreate?: ProductVariantCreateOrConnectWithoutProductInput | ProductVariantCreateOrConnectWithoutProductInput[]
@@ -71591,6 +73846,20 @@ export namespace Prisma {
     delete?: ProductIntakeWhereInput | boolean
     connect?: ProductIntakeWhereUniqueInput
     update?: XOR<XOR<ProductIntakeUpdateToOneWithWhereWithoutProductInput, ProductIntakeUpdateWithoutProductInput>, ProductIntakeUncheckedUpdateWithoutProductInput>
+  }
+
+  export type ProductReservationUncheckedUpdateManyWithoutProductNestedInput = {
+    create?: XOR<ProductReservationCreateWithoutProductInput, ProductReservationUncheckedCreateWithoutProductInput> | ProductReservationCreateWithoutProductInput[] | ProductReservationUncheckedCreateWithoutProductInput[]
+    connectOrCreate?: ProductReservationCreateOrConnectWithoutProductInput | ProductReservationCreateOrConnectWithoutProductInput[]
+    upsert?: ProductReservationUpsertWithWhereUniqueWithoutProductInput | ProductReservationUpsertWithWhereUniqueWithoutProductInput[]
+    createMany?: ProductReservationCreateManyProductInputEnvelope
+    set?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+    disconnect?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+    delete?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+    connect?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+    update?: ProductReservationUpdateWithWhereUniqueWithoutProductInput | ProductReservationUpdateWithWhereUniqueWithoutProductInput[]
+    updateMany?: ProductReservationUpdateManyWithWhereWithoutProductInput | ProductReservationUpdateManyWithWhereWithoutProductInput[]
+    deleteMany?: ProductReservationScalarWhereInput | ProductReservationScalarWhereInput[]
   }
 
   export type TenantCreateNestedOneWithoutProductIntakesInput = {
@@ -71804,6 +74073,13 @@ export namespace Prisma {
     connect?: InventoryTransactionWhereUniqueInput | InventoryTransactionWhereUniqueInput[]
   }
 
+  export type ProductReservationCreateNestedManyWithoutVariantInput = {
+    create?: XOR<ProductReservationCreateWithoutVariantInput, ProductReservationUncheckedCreateWithoutVariantInput> | ProductReservationCreateWithoutVariantInput[] | ProductReservationUncheckedCreateWithoutVariantInput[]
+    connectOrCreate?: ProductReservationCreateOrConnectWithoutVariantInput | ProductReservationCreateOrConnectWithoutVariantInput[]
+    createMany?: ProductReservationCreateManyVariantInputEnvelope
+    connect?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+  }
+
   export type OrderItemCreateNestedManyWithoutVariantInput = {
     create?: XOR<OrderItemCreateWithoutVariantInput, OrderItemUncheckedCreateWithoutVariantInput> | OrderItemCreateWithoutVariantInput[] | OrderItemUncheckedCreateWithoutVariantInput[]
     connectOrCreate?: OrderItemCreateOrConnectWithoutVariantInput | OrderItemCreateOrConnectWithoutVariantInput[]
@@ -71816,6 +74092,13 @@ export namespace Prisma {
     connectOrCreate?: InventoryTransactionCreateOrConnectWithoutVariantInput | InventoryTransactionCreateOrConnectWithoutVariantInput[]
     createMany?: InventoryTransactionCreateManyVariantInputEnvelope
     connect?: InventoryTransactionWhereUniqueInput | InventoryTransactionWhereUniqueInput[]
+  }
+
+  export type ProductReservationUncheckedCreateNestedManyWithoutVariantInput = {
+    create?: XOR<ProductReservationCreateWithoutVariantInput, ProductReservationUncheckedCreateWithoutVariantInput> | ProductReservationCreateWithoutVariantInput[] | ProductReservationUncheckedCreateWithoutVariantInput[]
+    connectOrCreate?: ProductReservationCreateOrConnectWithoutVariantInput | ProductReservationCreateOrConnectWithoutVariantInput[]
+    createMany?: ProductReservationCreateManyVariantInputEnvelope
+    connect?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
   }
 
   export type OrderItemUncheckedCreateNestedManyWithoutVariantInput = {
@@ -71847,6 +74130,20 @@ export namespace Prisma {
     deleteMany?: InventoryTransactionScalarWhereInput | InventoryTransactionScalarWhereInput[]
   }
 
+  export type ProductReservationUpdateManyWithoutVariantNestedInput = {
+    create?: XOR<ProductReservationCreateWithoutVariantInput, ProductReservationUncheckedCreateWithoutVariantInput> | ProductReservationCreateWithoutVariantInput[] | ProductReservationUncheckedCreateWithoutVariantInput[]
+    connectOrCreate?: ProductReservationCreateOrConnectWithoutVariantInput | ProductReservationCreateOrConnectWithoutVariantInput[]
+    upsert?: ProductReservationUpsertWithWhereUniqueWithoutVariantInput | ProductReservationUpsertWithWhereUniqueWithoutVariantInput[]
+    createMany?: ProductReservationCreateManyVariantInputEnvelope
+    set?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+    disconnect?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+    delete?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+    connect?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+    update?: ProductReservationUpdateWithWhereUniqueWithoutVariantInput | ProductReservationUpdateWithWhereUniqueWithoutVariantInput[]
+    updateMany?: ProductReservationUpdateManyWithWhereWithoutVariantInput | ProductReservationUpdateManyWithWhereWithoutVariantInput[]
+    deleteMany?: ProductReservationScalarWhereInput | ProductReservationScalarWhereInput[]
+  }
+
   export type OrderItemUpdateManyWithoutVariantNestedInput = {
     create?: XOR<OrderItemCreateWithoutVariantInput, OrderItemUncheckedCreateWithoutVariantInput> | OrderItemCreateWithoutVariantInput[] | OrderItemUncheckedCreateWithoutVariantInput[]
     connectOrCreate?: OrderItemCreateOrConnectWithoutVariantInput | OrderItemCreateOrConnectWithoutVariantInput[]
@@ -71873,6 +74170,20 @@ export namespace Prisma {
     update?: InventoryTransactionUpdateWithWhereUniqueWithoutVariantInput | InventoryTransactionUpdateWithWhereUniqueWithoutVariantInput[]
     updateMany?: InventoryTransactionUpdateManyWithWhereWithoutVariantInput | InventoryTransactionUpdateManyWithWhereWithoutVariantInput[]
     deleteMany?: InventoryTransactionScalarWhereInput | InventoryTransactionScalarWhereInput[]
+  }
+
+  export type ProductReservationUncheckedUpdateManyWithoutVariantNestedInput = {
+    create?: XOR<ProductReservationCreateWithoutVariantInput, ProductReservationUncheckedCreateWithoutVariantInput> | ProductReservationCreateWithoutVariantInput[] | ProductReservationUncheckedCreateWithoutVariantInput[]
+    connectOrCreate?: ProductReservationCreateOrConnectWithoutVariantInput | ProductReservationCreateOrConnectWithoutVariantInput[]
+    upsert?: ProductReservationUpsertWithWhereUniqueWithoutVariantInput | ProductReservationUpsertWithWhereUniqueWithoutVariantInput[]
+    createMany?: ProductReservationCreateManyVariantInputEnvelope
+    set?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+    disconnect?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+    delete?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+    connect?: ProductReservationWhereUniqueInput | ProductReservationWhereUniqueInput[]
+    update?: ProductReservationUpdateWithWhereUniqueWithoutVariantInput | ProductReservationUpdateWithWhereUniqueWithoutVariantInput[]
+    updateMany?: ProductReservationUpdateManyWithWhereWithoutVariantInput | ProductReservationUpdateManyWithWhereWithoutVariantInput[]
+    deleteMany?: ProductReservationScalarWhereInput | ProductReservationScalarWhereInput[]
   }
 
   export type OrderItemUncheckedUpdateManyWithoutVariantNestedInput = {
@@ -72505,6 +74816,48 @@ export namespace Prisma {
     upsert?: ProductVariantUpsertWithoutInventoryTransactionsInput
     connect?: ProductVariantWhereUniqueInput
     update?: XOR<XOR<ProductVariantUpdateToOneWithWhereWithoutInventoryTransactionsInput, ProductVariantUpdateWithoutInventoryTransactionsInput>, ProductVariantUncheckedUpdateWithoutInventoryTransactionsInput>
+  }
+
+  export type TenantCreateNestedOneWithoutProductReservationsInput = {
+    create?: XOR<TenantCreateWithoutProductReservationsInput, TenantUncheckedCreateWithoutProductReservationsInput>
+    connectOrCreate?: TenantCreateOrConnectWithoutProductReservationsInput
+    connect?: TenantWhereUniqueInput
+  }
+
+  export type ProductCreateNestedOneWithoutReservationsInput = {
+    create?: XOR<ProductCreateWithoutReservationsInput, ProductUncheckedCreateWithoutReservationsInput>
+    connectOrCreate?: ProductCreateOrConnectWithoutReservationsInput
+    connect?: ProductWhereUniqueInput
+  }
+
+  export type ProductVariantCreateNestedOneWithoutReservationsInput = {
+    create?: XOR<ProductVariantCreateWithoutReservationsInput, ProductVariantUncheckedCreateWithoutReservationsInput>
+    connectOrCreate?: ProductVariantCreateOrConnectWithoutReservationsInput
+    connect?: ProductVariantWhereUniqueInput
+  }
+
+  export type TenantUpdateOneRequiredWithoutProductReservationsNestedInput = {
+    create?: XOR<TenantCreateWithoutProductReservationsInput, TenantUncheckedCreateWithoutProductReservationsInput>
+    connectOrCreate?: TenantCreateOrConnectWithoutProductReservationsInput
+    upsert?: TenantUpsertWithoutProductReservationsInput
+    connect?: TenantWhereUniqueInput
+    update?: XOR<XOR<TenantUpdateToOneWithWhereWithoutProductReservationsInput, TenantUpdateWithoutProductReservationsInput>, TenantUncheckedUpdateWithoutProductReservationsInput>
+  }
+
+  export type ProductUpdateOneRequiredWithoutReservationsNestedInput = {
+    create?: XOR<ProductCreateWithoutReservationsInput, ProductUncheckedCreateWithoutReservationsInput>
+    connectOrCreate?: ProductCreateOrConnectWithoutReservationsInput
+    upsert?: ProductUpsertWithoutReservationsInput
+    connect?: ProductWhereUniqueInput
+    update?: XOR<XOR<ProductUpdateToOneWithWhereWithoutReservationsInput, ProductUpdateWithoutReservationsInput>, ProductUncheckedUpdateWithoutReservationsInput>
+  }
+
+  export type ProductVariantUpdateOneRequiredWithoutReservationsNestedInput = {
+    create?: XOR<ProductVariantCreateWithoutReservationsInput, ProductVariantUncheckedCreateWithoutReservationsInput>
+    connectOrCreate?: ProductVariantCreateOrConnectWithoutReservationsInput
+    upsert?: ProductVariantUpsertWithoutReservationsInput
+    connect?: ProductVariantWhereUniqueInput
+    update?: XOR<XOR<ProductVariantUpdateToOneWithWhereWithoutReservationsInput, ProductVariantUpdateWithoutReservationsInput>, ProductVariantUncheckedUpdateWithoutReservationsInput>
   }
 
   export type NestedUuidFilter<$PrismaModel = never> = {
@@ -73541,6 +75894,72 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type ProductReservationCreateWithoutTenantInput = {
+    id?: string
+    reservationNo: string
+    idempotencyKey: string
+    requestFingerprint: string
+    quantity: number
+    status?: string
+    lockedBy: string
+    lockedByName?: string | null
+    lockedAt?: Date | string
+    expiresAt?: Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: string | null
+    depositDeclaredAmount?: Decimal | DecimalJsLike | number | string | null
+    depositStatus?: string | null
+    expectedDealAt?: Date | string | null
+    convertedIntentId?: string | null
+    convertedOrderId?: string | null
+    canceledAt?: Date | string | null
+    canceledBy?: string | null
+    cancelReason?: string | null
+    version?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    product: ProductCreateNestedOneWithoutReservationsInput
+    variant: ProductVariantCreateNestedOneWithoutReservationsInput
+  }
+
+  export type ProductReservationUncheckedCreateWithoutTenantInput = {
+    id?: string
+    reservationNo: string
+    idempotencyKey: string
+    requestFingerprint: string
+    productId: string
+    variantId: string
+    quantity: number
+    status?: string
+    lockedBy: string
+    lockedByName?: string | null
+    lockedAt?: Date | string
+    expiresAt?: Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: string | null
+    depositDeclaredAmount?: Decimal | DecimalJsLike | number | string | null
+    depositStatus?: string | null
+    expectedDealAt?: Date | string | null
+    convertedIntentId?: string | null
+    convertedOrderId?: string | null
+    canceledAt?: Date | string | null
+    canceledBy?: string | null
+    cancelReason?: string | null
+    version?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ProductReservationCreateOrConnectWithoutTenantInput = {
+    where: ProductReservationWhereUniqueInput
+    create: XOR<ProductReservationCreateWithoutTenantInput, ProductReservationUncheckedCreateWithoutTenantInput>
+  }
+
+  export type ProductReservationCreateManyTenantInputEnvelope = {
+    data: ProductReservationCreateManyTenantInput | ProductReservationCreateManyTenantInput[]
+    skipDuplicates?: boolean
+  }
+
   export type PlanUpsertWithoutTenantsInput = {
     update: XOR<PlanUpdateWithoutTenantsInput, PlanUncheckedUpdateWithoutTenantsInput>
     create: XOR<PlanCreateWithoutTenantsInput, PlanUncheckedCreateWithoutTenantsInput>
@@ -74128,10 +76547,59 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"ProductIntakeMedia"> | Date | string
   }
 
+  export type ProductReservationUpsertWithWhereUniqueWithoutTenantInput = {
+    where: ProductReservationWhereUniqueInput
+    update: XOR<ProductReservationUpdateWithoutTenantInput, ProductReservationUncheckedUpdateWithoutTenantInput>
+    create: XOR<ProductReservationCreateWithoutTenantInput, ProductReservationUncheckedCreateWithoutTenantInput>
+  }
+
+  export type ProductReservationUpdateWithWhereUniqueWithoutTenantInput = {
+    where: ProductReservationWhereUniqueInput
+    data: XOR<ProductReservationUpdateWithoutTenantInput, ProductReservationUncheckedUpdateWithoutTenantInput>
+  }
+
+  export type ProductReservationUpdateManyWithWhereWithoutTenantInput = {
+    where: ProductReservationScalarWhereInput
+    data: XOR<ProductReservationUpdateManyMutationInput, ProductReservationUncheckedUpdateManyWithoutTenantInput>
+  }
+
+  export type ProductReservationScalarWhereInput = {
+    AND?: ProductReservationScalarWhereInput | ProductReservationScalarWhereInput[]
+    OR?: ProductReservationScalarWhereInput[]
+    NOT?: ProductReservationScalarWhereInput | ProductReservationScalarWhereInput[]
+    id?: UuidFilter<"ProductReservation"> | string
+    tenantId?: UuidFilter<"ProductReservation"> | string
+    reservationNo?: StringFilter<"ProductReservation"> | string
+    idempotencyKey?: StringFilter<"ProductReservation"> | string
+    requestFingerprint?: StringFilter<"ProductReservation"> | string
+    productId?: UuidFilter<"ProductReservation"> | string
+    variantId?: UuidFilter<"ProductReservation"> | string
+    quantity?: IntFilter<"ProductReservation"> | number
+    status?: StringFilter<"ProductReservation"> | string
+    lockedBy?: UuidFilter<"ProductReservation"> | string
+    lockedByName?: StringNullableFilter<"ProductReservation"> | string | null
+    lockedAt?: DateTimeFilter<"ProductReservation"> | Date | string
+    expiresAt?: DateTimeNullableFilter<"ProductReservation"> | Date | string | null
+    customerSnapshot?: JsonNullableFilter<"ProductReservation">
+    reason?: StringNullableFilter<"ProductReservation"> | string | null
+    depositDeclaredAmount?: DecimalNullableFilter<"ProductReservation"> | Decimal | DecimalJsLike | number | string | null
+    depositStatus?: StringNullableFilter<"ProductReservation"> | string | null
+    expectedDealAt?: DateTimeNullableFilter<"ProductReservation"> | Date | string | null
+    convertedIntentId?: UuidNullableFilter<"ProductReservation"> | string | null
+    convertedOrderId?: UuidNullableFilter<"ProductReservation"> | string | null
+    canceledAt?: DateTimeNullableFilter<"ProductReservation"> | Date | string | null
+    canceledBy?: UuidNullableFilter<"ProductReservation"> | string | null
+    cancelReason?: StringNullableFilter<"ProductReservation"> | string | null
+    version?: IntFilter<"ProductReservation"> | number
+    createdAt?: DateTimeFilter<"ProductReservation"> | Date | string
+    updatedAt?: DateTimeFilter<"ProductReservation"> | Date | string
+  }
+
   export type TenantCreateWithoutProviderCallbackRoutesInput = {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -74157,12 +76625,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationCreateNestedManyWithoutTenantInput
   }
 
   export type TenantUncheckedCreateWithoutProviderCallbackRoutesInput = {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -74188,6 +76658,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeUncheckedCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaUncheckedCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationUncheckedCreateNestedManyWithoutTenantInput
   }
 
   export type TenantCreateOrConnectWithoutProviderCallbackRoutesInput = {
@@ -74210,6 +76681,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -74235,12 +76707,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUpdateManyWithoutTenantNestedInput
   }
 
   export type TenantUncheckedUpdateWithoutProviderCallbackRoutesInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -74266,12 +76740,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUncheckedUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUncheckedUpdateManyWithoutTenantNestedInput
   }
 
   export type TenantCreateWithoutCustomersInput = {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -74297,12 +76773,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationCreateNestedManyWithoutTenantInput
   }
 
   export type TenantUncheckedCreateWithoutCustomersInput = {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -74328,6 +76806,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeUncheckedCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaUncheckedCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationUncheckedCreateNestedManyWithoutTenantInput
   }
 
   export type TenantCreateOrConnectWithoutCustomersInput = {
@@ -74376,6 +76855,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -74401,12 +76881,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUpdateManyWithoutTenantNestedInput
   }
 
   export type TenantUncheckedUpdateWithoutCustomersInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -74432,6 +76914,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUncheckedUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUncheckedUpdateManyWithoutTenantNestedInput
   }
 
   export type CustomerRefreshSessionUpsertWithWhereUniqueWithoutCustomerInput = {
@@ -74530,6 +77013,7 @@ export namespace Prisma {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -74555,12 +77039,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationCreateNestedManyWithoutTenantInput
   }
 
   export type TenantUncheckedCreateWithoutAdminUsersInput = {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -74586,6 +77072,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeUncheckedCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaUncheckedCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationUncheckedCreateNestedManyWithoutTenantInput
   }
 
   export type TenantCreateOrConnectWithoutAdminUsersInput = {
@@ -74822,6 +77309,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -74847,12 +77335,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUpdateManyWithoutTenantNestedInput
   }
 
   export type TenantUncheckedUpdateWithoutAdminUsersInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -74878,6 +77368,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUncheckedUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUncheckedUpdateManyWithoutTenantNestedInput
   }
 
   export type UserRoleUpsertWithWhereUniqueWithoutUserInput = {
@@ -75041,6 +77532,7 @@ export namespace Prisma {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -75066,12 +77558,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationCreateNestedManyWithoutTenantInput
   }
 
   export type TenantUncheckedCreateWithoutRolesInput = {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -75097,6 +77591,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeUncheckedCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaUncheckedCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationUncheckedCreateNestedManyWithoutTenantInput
   }
 
   export type TenantCreateOrConnectWithoutRolesInput = {
@@ -75155,6 +77650,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -75180,12 +77676,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUpdateManyWithoutTenantNestedInput
   }
 
   export type TenantUncheckedUpdateWithoutRolesInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -75211,6 +77709,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUncheckedUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUncheckedUpdateManyWithoutTenantNestedInput
   }
 
   export type RolePermissionUpsertWithWhereUniqueWithoutRoleInput = {
@@ -75519,6 +78018,7 @@ export namespace Prisma {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -75544,12 +78044,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationCreateNestedManyWithoutTenantInput
   }
 
   export type TenantUncheckedCreateWithoutPlanInput = {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -75575,6 +78077,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeUncheckedCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaUncheckedCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationUncheckedCreateNestedManyWithoutTenantInput
   }
 
   export type TenantCreateOrConnectWithoutPlanInput = {
@@ -75654,6 +78157,7 @@ export namespace Prisma {
     id?: UuidFilter<"Tenant"> | string
     name?: StringFilter<"Tenant"> | string
     subdomain?: StringFilter<"Tenant"> | string
+    publicStoreCode?: StringFilter<"Tenant"> | string
     customDomain?: StringNullableFilter<"Tenant"> | string | null
     isolationLevel?: StringFilter<"Tenant"> | string
     schemaName?: StringNullableFilter<"Tenant"> | string | null
@@ -75687,6 +78191,7 @@ export namespace Prisma {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -75712,12 +78217,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationCreateNestedManyWithoutTenantInput
   }
 
   export type TenantUncheckedCreateWithoutSubscriptionsInput = {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -75743,6 +78250,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeUncheckedCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaUncheckedCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationUncheckedCreateNestedManyWithoutTenantInput
   }
 
   export type TenantCreateOrConnectWithoutSubscriptionsInput = {
@@ -75793,6 +78301,7 @@ export namespace Prisma {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -75818,12 +78327,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationCreateNestedManyWithoutTenantInput
   }
 
   export type TenantUncheckedCreateWithoutCurrentSubscriptionInput = {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -75849,6 +78360,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeUncheckedCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaUncheckedCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationUncheckedCreateNestedManyWithoutTenantInput
   }
 
   export type TenantCreateOrConnectWithoutCurrentSubscriptionInput = {
@@ -75915,6 +78427,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -75940,12 +78453,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUpdateManyWithoutTenantNestedInput
   }
 
   export type TenantUncheckedUpdateWithoutSubscriptionsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -75971,6 +78486,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUncheckedUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUncheckedUpdateManyWithoutTenantNestedInput
   }
 
   export type PlanUpsertWithoutSubscriptionsInput = {
@@ -76033,6 +78549,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -76058,12 +78575,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUpdateManyWithoutTenantNestedInput
   }
 
   export type TenantUncheckedUpdateWithoutCurrentSubscriptionInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -76089,6 +78608,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUncheckedUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUncheckedUpdateManyWithoutTenantNestedInput
   }
 
   export type InvoiceUpsertWithWhereUniqueWithoutSubscriptionInput = {
@@ -76111,6 +78631,7 @@ export namespace Prisma {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -76136,12 +78657,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationCreateNestedManyWithoutTenantInput
   }
 
   export type TenantUncheckedCreateWithoutUsageMetricsInput = {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -76167,6 +78690,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeUncheckedCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaUncheckedCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationUncheckedCreateNestedManyWithoutTenantInput
   }
 
   export type TenantCreateOrConnectWithoutUsageMetricsInput = {
@@ -76189,6 +78713,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -76214,12 +78739,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUpdateManyWithoutTenantNestedInput
   }
 
   export type TenantUncheckedUpdateWithoutUsageMetricsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -76245,12 +78772,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUncheckedUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUncheckedUpdateManyWithoutTenantNestedInput
   }
 
   export type TenantCreateWithoutInvoicesInput = {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -76276,12 +78805,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationCreateNestedManyWithoutTenantInput
   }
 
   export type TenantUncheckedCreateWithoutInvoicesInput = {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -76307,6 +78838,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeUncheckedCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaUncheckedCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationUncheckedCreateNestedManyWithoutTenantInput
   }
 
   export type TenantCreateOrConnectWithoutInvoicesInput = {
@@ -76368,6 +78900,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -76393,12 +78926,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUpdateManyWithoutTenantNestedInput
   }
 
   export type TenantUncheckedUpdateWithoutInvoicesInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -76424,6 +78959,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUncheckedUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUncheckedUpdateManyWithoutTenantNestedInput
   }
 
   export type SubscriptionUpsertWithoutInvoicesInput = {
@@ -76475,6 +79011,7 @@ export namespace Prisma {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -76500,12 +79037,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationCreateNestedManyWithoutTenantInput
   }
 
   export type TenantUncheckedCreateWithoutMediaUploadSessionsInput = {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -76531,6 +79070,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeUncheckedCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaUncheckedCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationUncheckedCreateNestedManyWithoutTenantInput
   }
 
   export type TenantCreateOrConnectWithoutMediaUploadSessionsInput = {
@@ -76594,6 +79134,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -76619,12 +79160,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUpdateManyWithoutTenantNestedInput
   }
 
   export type TenantUncheckedUpdateWithoutMediaUploadSessionsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -76650,6 +79193,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUncheckedUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUncheckedUpdateManyWithoutTenantNestedInput
   }
 
   export type MediaAssetUpsertWithoutUploadSessionInput = {
@@ -76703,6 +79247,7 @@ export namespace Prisma {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -76728,12 +79273,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationCreateNestedManyWithoutTenantInput
   }
 
   export type TenantUncheckedCreateWithoutMediaAssetsInput = {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -76759,6 +79306,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeUncheckedCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaUncheckedCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationUncheckedCreateNestedManyWithoutTenantInput
   }
 
   export type TenantCreateOrConnectWithoutMediaAssetsInput = {
@@ -76880,6 +79428,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -76905,12 +79454,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUpdateManyWithoutTenantNestedInput
   }
 
   export type TenantUncheckedUpdateWithoutMediaAssetsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -76936,6 +79487,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUncheckedUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUncheckedUpdateManyWithoutTenantNestedInput
   }
 
   export type MediaUploadSessionUpsertWithoutAssetInput = {
@@ -77142,6 +79694,7 @@ export namespace Prisma {
     description?: string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: string | null
+    storageLocation?: string | null
     status?: string
     sortOrder?: number
     createdAt?: Date | string
@@ -77154,6 +79707,7 @@ export namespace Prisma {
     variants?: ProductVariantCreateNestedManyWithoutProductInput
     images?: ProductImageCreateNestedManyWithoutProductInput
     intake?: ProductIntakeCreateNestedOneWithoutProductInput
+    reservations?: ProductReservationCreateNestedManyWithoutProductInput
   }
 
   export type ProductUncheckedCreateWithoutCategoryInput = {
@@ -77165,6 +79719,7 @@ export namespace Prisma {
     description?: string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: string | null
+    storageLocation?: string | null
     status?: string
     sortOrder?: number
     createdAt?: Date | string
@@ -77176,6 +79731,7 @@ export namespace Prisma {
     variants?: ProductVariantUncheckedCreateNestedManyWithoutProductInput
     images?: ProductImageUncheckedCreateNestedManyWithoutProductInput
     intake?: ProductIntakeUncheckedCreateNestedOneWithoutProductInput
+    reservations?: ProductReservationUncheckedCreateNestedManyWithoutProductInput
   }
 
   export type ProductCreateOrConnectWithoutCategoryInput = {
@@ -77356,6 +79912,7 @@ export namespace Prisma {
     description?: StringNullableFilter<"Product"> | string | null
     attributes?: JsonFilter<"Product">
     seoSlug?: StringNullableFilter<"Product"> | string | null
+    storageLocation?: StringNullableFilter<"Product"> | string | null
     status?: StringFilter<"Product"> | string
     sortOrder?: IntFilter<"Product"> | number
     createdAt?: DateTimeFilter<"Product"> | Date | string
@@ -77406,6 +79963,7 @@ export namespace Prisma {
     description?: string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: string | null
+    storageLocation?: string | null
     status?: string
     sortOrder?: number
     createdAt?: Date | string
@@ -77418,6 +79976,7 @@ export namespace Prisma {
     variants?: ProductVariantCreateNestedManyWithoutProductInput
     images?: ProductImageCreateNestedManyWithoutProductInput
     intake?: ProductIntakeCreateNestedOneWithoutProductInput
+    reservations?: ProductReservationCreateNestedManyWithoutProductInput
   }
 
   export type ProductUncheckedCreateWithoutBrandInput = {
@@ -77429,6 +79988,7 @@ export namespace Prisma {
     description?: string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: string | null
+    storageLocation?: string | null
     status?: string
     sortOrder?: number
     createdAt?: Date | string
@@ -77440,6 +80000,7 @@ export namespace Prisma {
     variants?: ProductVariantUncheckedCreateNestedManyWithoutProductInput
     images?: ProductImageUncheckedCreateNestedManyWithoutProductInput
     intake?: ProductIntakeUncheckedCreateNestedOneWithoutProductInput
+    reservations?: ProductReservationUncheckedCreateNestedManyWithoutProductInput
   }
 
   export type ProductCreateOrConnectWithoutBrandInput = {
@@ -77620,6 +80181,7 @@ export namespace Prisma {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -77645,12 +80207,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationCreateNestedManyWithoutTenantInput
   }
 
   export type TenantUncheckedCreateWithoutBrandCategoriesInput = {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -77676,6 +80240,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeUncheckedCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaUncheckedCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationUncheckedCreateNestedManyWithoutTenantInput
   }
 
   export type TenantCreateOrConnectWithoutBrandCategoriesInput = {
@@ -77774,6 +80339,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -77799,12 +80365,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUpdateManyWithoutTenantNestedInput
   }
 
   export type TenantUncheckedUpdateWithoutBrandCategoriesInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -77830,6 +80398,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUncheckedUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUncheckedUpdateManyWithoutTenantNestedInput
   }
 
   export type BrandUpsertWithoutCategoriesInput = {
@@ -77924,6 +80493,7 @@ export namespace Prisma {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -77949,12 +80519,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationCreateNestedManyWithoutTenantInput
   }
 
   export type TenantUncheckedCreateWithoutBrandSeriesInput = {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -77980,6 +80552,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeUncheckedCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaUncheckedCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationUncheckedCreateNestedManyWithoutTenantInput
   }
 
   export type TenantCreateOrConnectWithoutBrandSeriesInput = {
@@ -78167,6 +80740,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -78192,12 +80766,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUpdateManyWithoutTenantNestedInput
   }
 
   export type TenantUncheckedUpdateWithoutBrandSeriesInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -78223,6 +80799,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUncheckedUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUncheckedUpdateManyWithoutTenantNestedInput
   }
 
   export type BrandUpsertWithoutSeriesInput = {
@@ -78306,6 +80883,7 @@ export namespace Prisma {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -78331,12 +80909,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationCreateNestedManyWithoutTenantInput
   }
 
   export type TenantUncheckedCreateWithoutBrandModelsInput = {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -78362,6 +80942,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeUncheckedCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaUncheckedCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationUncheckedCreateNestedManyWithoutTenantInput
   }
 
   export type TenantCreateOrConnectWithoutBrandModelsInput = {
@@ -78575,6 +81156,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -78600,12 +81182,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUpdateManyWithoutTenantNestedInput
   }
 
   export type TenantUncheckedUpdateWithoutBrandModelsInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -78631,6 +81215,7 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUncheckedUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUncheckedUpdateManyWithoutTenantNestedInput
   }
 
   export type BrandUpsertWithoutModelsInput = {
@@ -78778,6 +81363,7 @@ export namespace Prisma {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -78803,12 +81389,14 @@ export namespace Prisma {
     brandCategories?: BrandCategoryCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationCreateNestedManyWithoutTenantInput
   }
 
   export type TenantUncheckedCreateWithoutRecyclingTypesInput = {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -78834,6 +81422,7 @@ export namespace Prisma {
     brandCategories?: BrandCategoryUncheckedCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeUncheckedCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaUncheckedCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationUncheckedCreateNestedManyWithoutTenantInput
   }
 
   export type TenantCreateOrConnectWithoutRecyclingTypesInput = {
@@ -78940,6 +81529,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -78965,12 +81555,14 @@ export namespace Prisma {
     brandCategories?: BrandCategoryUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUpdateManyWithoutTenantNestedInput
   }
 
   export type TenantUncheckedUpdateWithoutRecyclingTypesInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -78996,6 +81588,7 @@ export namespace Prisma {
     brandCategories?: BrandCategoryUncheckedUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUncheckedUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUncheckedUpdateManyWithoutTenantNestedInput
   }
 
   export type ProductIntakeUpsertWithWhereUniqueWithoutRecyclingTypeInput = {
@@ -79103,6 +81696,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     inventoryTransactions?: InventoryTransactionCreateNestedManyWithoutVariantInput
+    reservations?: ProductReservationCreateNestedManyWithoutVariantInput
     orderItems?: OrderItemCreateNestedManyWithoutVariantInput
   }
 
@@ -79119,6 +81713,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     inventoryTransactions?: InventoryTransactionUncheckedCreateNestedManyWithoutVariantInput
+    reservations?: ProductReservationUncheckedCreateNestedManyWithoutVariantInput
     orderItems?: OrderItemUncheckedCreateNestedManyWithoutVariantInput
   }
 
@@ -79251,6 +81846,72 @@ export namespace Prisma {
   export type ProductIntakeCreateOrConnectWithoutProductInput = {
     where: ProductIntakeWhereUniqueInput
     create: XOR<ProductIntakeCreateWithoutProductInput, ProductIntakeUncheckedCreateWithoutProductInput>
+  }
+
+  export type ProductReservationCreateWithoutProductInput = {
+    id?: string
+    reservationNo: string
+    idempotencyKey: string
+    requestFingerprint: string
+    quantity: number
+    status?: string
+    lockedBy: string
+    lockedByName?: string | null
+    lockedAt?: Date | string
+    expiresAt?: Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: string | null
+    depositDeclaredAmount?: Decimal | DecimalJsLike | number | string | null
+    depositStatus?: string | null
+    expectedDealAt?: Date | string | null
+    convertedIntentId?: string | null
+    convertedOrderId?: string | null
+    canceledAt?: Date | string | null
+    canceledBy?: string | null
+    cancelReason?: string | null
+    version?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    tenant: TenantCreateNestedOneWithoutProductReservationsInput
+    variant: ProductVariantCreateNestedOneWithoutReservationsInput
+  }
+
+  export type ProductReservationUncheckedCreateWithoutProductInput = {
+    id?: string
+    tenantId: string
+    reservationNo: string
+    idempotencyKey: string
+    requestFingerprint: string
+    variantId: string
+    quantity: number
+    status?: string
+    lockedBy: string
+    lockedByName?: string | null
+    lockedAt?: Date | string
+    expiresAt?: Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: string | null
+    depositDeclaredAmount?: Decimal | DecimalJsLike | number | string | null
+    depositStatus?: string | null
+    expectedDealAt?: Date | string | null
+    convertedIntentId?: string | null
+    convertedOrderId?: string | null
+    canceledAt?: Date | string | null
+    canceledBy?: string | null
+    cancelReason?: string | null
+    version?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ProductReservationCreateOrConnectWithoutProductInput = {
+    where: ProductReservationWhereUniqueInput
+    create: XOR<ProductReservationCreateWithoutProductInput, ProductReservationUncheckedCreateWithoutProductInput>
+  }
+
+  export type ProductReservationCreateManyProductInputEnvelope = {
+    data: ProductReservationCreateManyProductInput | ProductReservationCreateManyProductInput[]
+    skipDuplicates?: boolean
   }
 
   export type CategoryUpsertWithoutProductsInput = {
@@ -79496,10 +82157,27 @@ export namespace Prisma {
     media?: ProductIntakeMediaUncheckedUpdateManyWithoutIntakeNestedInput
   }
 
+  export type ProductReservationUpsertWithWhereUniqueWithoutProductInput = {
+    where: ProductReservationWhereUniqueInput
+    update: XOR<ProductReservationUpdateWithoutProductInput, ProductReservationUncheckedUpdateWithoutProductInput>
+    create: XOR<ProductReservationCreateWithoutProductInput, ProductReservationUncheckedCreateWithoutProductInput>
+  }
+
+  export type ProductReservationUpdateWithWhereUniqueWithoutProductInput = {
+    where: ProductReservationWhereUniqueInput
+    data: XOR<ProductReservationUpdateWithoutProductInput, ProductReservationUncheckedUpdateWithoutProductInput>
+  }
+
+  export type ProductReservationUpdateManyWithWhereWithoutProductInput = {
+    where: ProductReservationScalarWhereInput
+    data: XOR<ProductReservationUpdateManyMutationInput, ProductReservationUncheckedUpdateManyWithoutProductInput>
+  }
+
   export type TenantCreateWithoutProductIntakesInput = {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -79525,12 +82203,14 @@ export namespace Prisma {
     brandCategories?: BrandCategoryCreateNestedManyWithoutTenantInput
     recyclingTypes?: RecyclingTypeCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationCreateNestedManyWithoutTenantInput
   }
 
   export type TenantUncheckedCreateWithoutProductIntakesInput = {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -79556,6 +82236,7 @@ export namespace Prisma {
     brandCategories?: BrandCategoryUncheckedCreateNestedManyWithoutTenantInput
     recyclingTypes?: RecyclingTypeUncheckedCreateNestedManyWithoutTenantInput
     productIntakeMedia?: ProductIntakeMediaUncheckedCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationUncheckedCreateNestedManyWithoutTenantInput
   }
 
   export type TenantCreateOrConnectWithoutProductIntakesInput = {
@@ -79571,6 +82252,7 @@ export namespace Prisma {
     description?: string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: string | null
+    storageLocation?: string | null
     status?: string
     sortOrder?: number
     createdAt?: Date | string
@@ -79583,6 +82265,7 @@ export namespace Prisma {
     brand?: BrandCreateNestedOneWithoutProductsInput
     variants?: ProductVariantCreateNestedManyWithoutProductInput
     images?: ProductImageCreateNestedManyWithoutProductInput
+    reservations?: ProductReservationCreateNestedManyWithoutProductInput
   }
 
   export type ProductUncheckedCreateWithoutIntakeInput = {
@@ -79595,6 +82278,7 @@ export namespace Prisma {
     description?: string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: string | null
+    storageLocation?: string | null
     status?: string
     sortOrder?: number
     createdAt?: Date | string
@@ -79605,6 +82289,7 @@ export namespace Prisma {
     deletedAt?: Date | string | null
     variants?: ProductVariantUncheckedCreateNestedManyWithoutProductInput
     images?: ProductImageUncheckedCreateNestedManyWithoutProductInput
+    reservations?: ProductReservationUncheckedCreateNestedManyWithoutProductInput
   }
 
   export type ProductCreateOrConnectWithoutIntakeInput = {
@@ -79818,6 +82503,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -79843,12 +82529,14 @@ export namespace Prisma {
     brandCategories?: BrandCategoryUpdateManyWithoutTenantNestedInput
     recyclingTypes?: RecyclingTypeUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUpdateManyWithoutTenantNestedInput
   }
 
   export type TenantUncheckedUpdateWithoutProductIntakesInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -79874,6 +82562,7 @@ export namespace Prisma {
     brandCategories?: BrandCategoryUncheckedUpdateManyWithoutTenantNestedInput
     recyclingTypes?: RecyclingTypeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUncheckedUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUncheckedUpdateManyWithoutTenantNestedInput
   }
 
   export type ProductUpsertWithoutIntakeInput = {
@@ -79895,6 +82584,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: NullableStringFieldUpdateOperationsInput | string | null
+    storageLocation?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     sortOrder?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -79907,6 +82597,7 @@ export namespace Prisma {
     brand?: BrandUpdateOneWithoutProductsNestedInput
     variants?: ProductVariantUpdateManyWithoutProductNestedInput
     images?: ProductImageUpdateManyWithoutProductNestedInput
+    reservations?: ProductReservationUpdateManyWithoutProductNestedInput
   }
 
   export type ProductUncheckedUpdateWithoutIntakeInput = {
@@ -79919,6 +82610,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: NullableStringFieldUpdateOperationsInput | string | null
+    storageLocation?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     sortOrder?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -79929,6 +82621,7 @@ export namespace Prisma {
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     variants?: ProductVariantUncheckedUpdateManyWithoutProductNestedInput
     images?: ProductImageUncheckedUpdateManyWithoutProductNestedInput
+    reservations?: ProductReservationUncheckedUpdateManyWithoutProductNestedInput
   }
 
   export type BrandSeriesUpsertWithoutIntakesInput = {
@@ -80140,6 +82833,7 @@ export namespace Prisma {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -80165,12 +82859,14 @@ export namespace Prisma {
     brandCategories?: BrandCategoryCreateNestedManyWithoutTenantInput
     recyclingTypes?: RecyclingTypeCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationCreateNestedManyWithoutTenantInput
   }
 
   export type TenantUncheckedCreateWithoutProductIntakeMediaInput = {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -80196,6 +82892,7 @@ export namespace Prisma {
     brandCategories?: BrandCategoryUncheckedCreateNestedManyWithoutTenantInput
     recyclingTypes?: RecyclingTypeUncheckedCreateNestedManyWithoutTenantInput
     productIntakes?: ProductIntakeUncheckedCreateNestedManyWithoutTenantInput
+    productReservations?: ProductReservationUncheckedCreateNestedManyWithoutTenantInput
   }
 
   export type TenantCreateOrConnectWithoutProductIntakeMediaInput = {
@@ -80338,6 +83035,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -80363,12 +83061,14 @@ export namespace Prisma {
     brandCategories?: BrandCategoryUpdateManyWithoutTenantNestedInput
     recyclingTypes?: RecyclingTypeUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUpdateManyWithoutTenantNestedInput
   }
 
   export type TenantUncheckedUpdateWithoutProductIntakeMediaInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -80394,6 +83094,7 @@ export namespace Prisma {
     brandCategories?: BrandCategoryUncheckedUpdateManyWithoutTenantNestedInput
     recyclingTypes?: RecyclingTypeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUncheckedUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUncheckedUpdateManyWithoutTenantNestedInput
   }
 
   export type ProductIntakeUpsertWithoutMediaInput = {
@@ -80536,6 +83237,7 @@ export namespace Prisma {
     description?: string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: string | null
+    storageLocation?: string | null
     status?: string
     sortOrder?: number
     createdAt?: Date | string
@@ -80548,6 +83250,7 @@ export namespace Prisma {
     brand?: BrandCreateNestedOneWithoutProductsInput
     images?: ProductImageCreateNestedManyWithoutProductInput
     intake?: ProductIntakeCreateNestedOneWithoutProductInput
+    reservations?: ProductReservationCreateNestedManyWithoutProductInput
   }
 
   export type ProductUncheckedCreateWithoutVariantsInput = {
@@ -80560,6 +83263,7 @@ export namespace Prisma {
     description?: string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: string | null
+    storageLocation?: string | null
     status?: string
     sortOrder?: number
     createdAt?: Date | string
@@ -80570,6 +83274,7 @@ export namespace Prisma {
     deletedAt?: Date | string | null
     images?: ProductImageUncheckedCreateNestedManyWithoutProductInput
     intake?: ProductIntakeUncheckedCreateNestedOneWithoutProductInput
+    reservations?: ProductReservationUncheckedCreateNestedManyWithoutProductInput
   }
 
   export type ProductCreateOrConnectWithoutVariantsInput = {
@@ -80608,6 +83313,72 @@ export namespace Prisma {
 
   export type InventoryTransactionCreateManyVariantInputEnvelope = {
     data: InventoryTransactionCreateManyVariantInput | InventoryTransactionCreateManyVariantInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type ProductReservationCreateWithoutVariantInput = {
+    id?: string
+    reservationNo: string
+    idempotencyKey: string
+    requestFingerprint: string
+    quantity: number
+    status?: string
+    lockedBy: string
+    lockedByName?: string | null
+    lockedAt?: Date | string
+    expiresAt?: Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: string | null
+    depositDeclaredAmount?: Decimal | DecimalJsLike | number | string | null
+    depositStatus?: string | null
+    expectedDealAt?: Date | string | null
+    convertedIntentId?: string | null
+    convertedOrderId?: string | null
+    canceledAt?: Date | string | null
+    canceledBy?: string | null
+    cancelReason?: string | null
+    version?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    tenant: TenantCreateNestedOneWithoutProductReservationsInput
+    product: ProductCreateNestedOneWithoutReservationsInput
+  }
+
+  export type ProductReservationUncheckedCreateWithoutVariantInput = {
+    id?: string
+    tenantId: string
+    reservationNo: string
+    idempotencyKey: string
+    requestFingerprint: string
+    productId: string
+    quantity: number
+    status?: string
+    lockedBy: string
+    lockedByName?: string | null
+    lockedAt?: Date | string
+    expiresAt?: Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: string | null
+    depositDeclaredAmount?: Decimal | DecimalJsLike | number | string | null
+    depositStatus?: string | null
+    expectedDealAt?: Date | string | null
+    convertedIntentId?: string | null
+    convertedOrderId?: string | null
+    canceledAt?: Date | string | null
+    canceledBy?: string | null
+    cancelReason?: string | null
+    version?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ProductReservationCreateOrConnectWithoutVariantInput = {
+    where: ProductReservationWhereUniqueInput
+    create: XOR<ProductReservationCreateWithoutVariantInput, ProductReservationUncheckedCreateWithoutVariantInput>
+  }
+
+  export type ProductReservationCreateManyVariantInputEnvelope = {
+    data: ProductReservationCreateManyVariantInput | ProductReservationCreateManyVariantInput[]
     skipDuplicates?: boolean
   }
 
@@ -80668,6 +83439,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: NullableStringFieldUpdateOperationsInput | string | null
+    storageLocation?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     sortOrder?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -80680,6 +83452,7 @@ export namespace Prisma {
     brand?: BrandUpdateOneWithoutProductsNestedInput
     images?: ProductImageUpdateManyWithoutProductNestedInput
     intake?: ProductIntakeUpdateOneWithoutProductNestedInput
+    reservations?: ProductReservationUpdateManyWithoutProductNestedInput
   }
 
   export type ProductUncheckedUpdateWithoutVariantsInput = {
@@ -80692,6 +83465,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: NullableStringFieldUpdateOperationsInput | string | null
+    storageLocation?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     sortOrder?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -80702,6 +83476,7 @@ export namespace Prisma {
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     images?: ProductImageUncheckedUpdateManyWithoutProductNestedInput
     intake?: ProductIntakeUncheckedUpdateOneWithoutProductNestedInput
+    reservations?: ProductReservationUncheckedUpdateManyWithoutProductNestedInput
   }
 
   export type InventoryTransactionUpsertWithWhereUniqueWithoutVariantInput = {
@@ -80734,6 +83509,22 @@ export namespace Prisma {
     reason?: StringNullableFilter<"InventoryTransaction"> | string | null
     operatorId?: UuidNullableFilter<"InventoryTransaction"> | string | null
     createdAt?: DateTimeFilter<"InventoryTransaction"> | Date | string
+  }
+
+  export type ProductReservationUpsertWithWhereUniqueWithoutVariantInput = {
+    where: ProductReservationWhereUniqueInput
+    update: XOR<ProductReservationUpdateWithoutVariantInput, ProductReservationUncheckedUpdateWithoutVariantInput>
+    create: XOR<ProductReservationCreateWithoutVariantInput, ProductReservationUncheckedCreateWithoutVariantInput>
+  }
+
+  export type ProductReservationUpdateWithWhereUniqueWithoutVariantInput = {
+    where: ProductReservationWhereUniqueInput
+    data: XOR<ProductReservationUpdateWithoutVariantInput, ProductReservationUncheckedUpdateWithoutVariantInput>
+  }
+
+  export type ProductReservationUpdateManyWithWhereWithoutVariantInput = {
+    where: ProductReservationScalarWhereInput
+    data: XOR<ProductReservationUpdateManyMutationInput, ProductReservationUncheckedUpdateManyWithoutVariantInput>
   }
 
   export type OrderItemUpsertWithWhereUniqueWithoutVariantInput = {
@@ -80776,6 +83567,7 @@ export namespace Prisma {
     description?: string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: string | null
+    storageLocation?: string | null
     status?: string
     sortOrder?: number
     createdAt?: Date | string
@@ -80788,6 +83580,7 @@ export namespace Prisma {
     brand?: BrandCreateNestedOneWithoutProductsInput
     variants?: ProductVariantCreateNestedManyWithoutProductInput
     intake?: ProductIntakeCreateNestedOneWithoutProductInput
+    reservations?: ProductReservationCreateNestedManyWithoutProductInput
   }
 
   export type ProductUncheckedCreateWithoutImagesInput = {
@@ -80800,6 +83593,7 @@ export namespace Prisma {
     description?: string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: string | null
+    storageLocation?: string | null
     status?: string
     sortOrder?: number
     createdAt?: Date | string
@@ -80810,6 +83604,7 @@ export namespace Prisma {
     deletedAt?: Date | string | null
     variants?: ProductVariantUncheckedCreateNestedManyWithoutProductInput
     intake?: ProductIntakeUncheckedCreateNestedOneWithoutProductInput
+    reservations?: ProductReservationUncheckedCreateNestedManyWithoutProductInput
   }
 
   export type ProductCreateOrConnectWithoutImagesInput = {
@@ -80877,6 +83672,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: NullableStringFieldUpdateOperationsInput | string | null
+    storageLocation?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     sortOrder?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -80889,6 +83685,7 @@ export namespace Prisma {
     brand?: BrandUpdateOneWithoutProductsNestedInput
     variants?: ProductVariantUpdateManyWithoutProductNestedInput
     intake?: ProductIntakeUpdateOneWithoutProductNestedInput
+    reservations?: ProductReservationUpdateManyWithoutProductNestedInput
   }
 
   export type ProductUncheckedUpdateWithoutImagesInput = {
@@ -80901,6 +83698,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: NullableStringFieldUpdateOperationsInput | string | null
+    storageLocation?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     sortOrder?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -80911,6 +83709,7 @@ export namespace Prisma {
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     variants?: ProductVariantUncheckedUpdateManyWithoutProductNestedInput
     intake?: ProductIntakeUncheckedUpdateOneWithoutProductNestedInput
+    reservations?: ProductReservationUncheckedUpdateManyWithoutProductNestedInput
   }
 
   export type MediaAssetUpsertWithoutProductImageInput = {
@@ -81602,6 +84401,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     product: ProductCreateNestedOneWithoutVariantsInput
     inventoryTransactions?: InventoryTransactionCreateNestedManyWithoutVariantInput
+    reservations?: ProductReservationCreateNestedManyWithoutVariantInput
   }
 
   export type ProductVariantUncheckedCreateWithoutOrderItemsInput = {
@@ -81618,6 +84418,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     inventoryTransactions?: InventoryTransactionUncheckedCreateNestedManyWithoutVariantInput
+    reservations?: ProductReservationUncheckedCreateNestedManyWithoutVariantInput
   }
 
   export type ProductVariantCreateOrConnectWithoutOrderItemsInput = {
@@ -81765,6 +84566,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     product?: ProductUpdateOneRequiredWithoutVariantsNestedInput
     inventoryTransactions?: InventoryTransactionUpdateManyWithoutVariantNestedInput
+    reservations?: ProductReservationUpdateManyWithoutVariantNestedInput
   }
 
   export type ProductVariantUncheckedUpdateWithoutOrderItemsInput = {
@@ -81781,6 +84583,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     inventoryTransactions?: InventoryTransactionUncheckedUpdateManyWithoutVariantNestedInput
+    reservations?: ProductReservationUncheckedUpdateManyWithoutVariantNestedInput
   }
 
   export type ShipmentItemUpsertWithWhereUniqueWithoutOrderItemInput = {
@@ -82670,6 +85473,7 @@ export namespace Prisma {
     createdAt?: Date | string
     updatedAt?: Date | string
     product: ProductCreateNestedOneWithoutVariantsInput
+    reservations?: ProductReservationCreateNestedManyWithoutVariantInput
     orderItems?: OrderItemCreateNestedManyWithoutVariantInput
   }
 
@@ -82686,6 +85490,7 @@ export namespace Prisma {
     deletedAt?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+    reservations?: ProductReservationUncheckedCreateNestedManyWithoutVariantInput
     orderItems?: OrderItemUncheckedCreateNestedManyWithoutVariantInput
   }
 
@@ -82718,6 +85523,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     product?: ProductUpdateOneRequiredWithoutVariantsNestedInput
+    reservations?: ProductReservationUpdateManyWithoutVariantNestedInput
     orderItems?: OrderItemUpdateManyWithoutVariantNestedInput
   }
 
@@ -82734,6 +85540,351 @@ export namespace Prisma {
     deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    reservations?: ProductReservationUncheckedUpdateManyWithoutVariantNestedInput
+    orderItems?: OrderItemUncheckedUpdateManyWithoutVariantNestedInput
+  }
+
+  export type TenantCreateWithoutProductReservationsInput = {
+    id?: string
+    name: string
+    subdomain: string
+    publicStoreCode?: string
+    customDomain?: string | null
+    isolationLevel?: string
+    schemaName?: string | null
+    dbConnectionEnc?: string | null
+    status?: string
+    expiredAt?: Date | string | null
+    settings?: JsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    plan?: PlanCreateNestedOneWithoutTenantsInput
+    currentSubscription?: SubscriptionCreateNestedOneWithoutCurrentForTenantInput
+    subscriptions?: SubscriptionCreateNestedManyWithoutTenantInput
+    usageMetrics?: UsageMetricCreateNestedManyWithoutTenantInput
+    invoices?: InvoiceCreateNestedManyWithoutTenantInput
+    adminUsers?: AdminUserCreateNestedManyWithoutTenantInput
+    customers?: CustomerCreateNestedManyWithoutTenantInput
+    roles?: RoleCreateNestedManyWithoutTenantInput
+    providerCallbackRoutes?: ProviderCallbackRouteCreateNestedManyWithoutTenantInput
+    mediaUploadSessions?: MediaUploadSessionCreateNestedManyWithoutTenantInput
+    mediaAssets?: MediaAssetCreateNestedManyWithoutTenantInput
+    brandSeries?: BrandSeriesCreateNestedManyWithoutTenantInput
+    brandModels?: BrandModelCreateNestedManyWithoutTenantInput
+    brandCategories?: BrandCategoryCreateNestedManyWithoutTenantInput
+    recyclingTypes?: RecyclingTypeCreateNestedManyWithoutTenantInput
+    productIntakes?: ProductIntakeCreateNestedManyWithoutTenantInput
+    productIntakeMedia?: ProductIntakeMediaCreateNestedManyWithoutTenantInput
+  }
+
+  export type TenantUncheckedCreateWithoutProductReservationsInput = {
+    id?: string
+    name: string
+    subdomain: string
+    publicStoreCode?: string
+    customDomain?: string | null
+    isolationLevel?: string
+    schemaName?: string | null
+    dbConnectionEnc?: string | null
+    status?: string
+    planId?: string | null
+    subscriptionId?: string | null
+    expiredAt?: Date | string | null
+    settings?: JsonNullValueInput | InputJsonValue
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    subscriptions?: SubscriptionUncheckedCreateNestedManyWithoutTenantInput
+    usageMetrics?: UsageMetricUncheckedCreateNestedManyWithoutTenantInput
+    invoices?: InvoiceUncheckedCreateNestedManyWithoutTenantInput
+    adminUsers?: AdminUserUncheckedCreateNestedManyWithoutTenantInput
+    customers?: CustomerUncheckedCreateNestedManyWithoutTenantInput
+    roles?: RoleUncheckedCreateNestedManyWithoutTenantInput
+    providerCallbackRoutes?: ProviderCallbackRouteUncheckedCreateNestedManyWithoutTenantInput
+    mediaUploadSessions?: MediaUploadSessionUncheckedCreateNestedManyWithoutTenantInput
+    mediaAssets?: MediaAssetUncheckedCreateNestedManyWithoutTenantInput
+    brandSeries?: BrandSeriesUncheckedCreateNestedManyWithoutTenantInput
+    brandModels?: BrandModelUncheckedCreateNestedManyWithoutTenantInput
+    brandCategories?: BrandCategoryUncheckedCreateNestedManyWithoutTenantInput
+    recyclingTypes?: RecyclingTypeUncheckedCreateNestedManyWithoutTenantInput
+    productIntakes?: ProductIntakeUncheckedCreateNestedManyWithoutTenantInput
+    productIntakeMedia?: ProductIntakeMediaUncheckedCreateNestedManyWithoutTenantInput
+  }
+
+  export type TenantCreateOrConnectWithoutProductReservationsInput = {
+    where: TenantWhereUniqueInput
+    create: XOR<TenantCreateWithoutProductReservationsInput, TenantUncheckedCreateWithoutProductReservationsInput>
+  }
+
+  export type ProductCreateWithoutReservationsInput = {
+    id?: string
+    tenantId: string
+    code: string
+    name: string
+    description?: string | null
+    attributes?: JsonNullValueInput | InputJsonValue
+    seoSlug?: string | null
+    storageLocation?: string | null
+    status?: string
+    sortOrder?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    createdBy?: string | null
+    updatedBy?: string | null
+    version?: number
+    deletedAt?: Date | string | null
+    category?: CategoryCreateNestedOneWithoutProductsInput
+    brand?: BrandCreateNestedOneWithoutProductsInput
+    variants?: ProductVariantCreateNestedManyWithoutProductInput
+    images?: ProductImageCreateNestedManyWithoutProductInput
+    intake?: ProductIntakeCreateNestedOneWithoutProductInput
+  }
+
+  export type ProductUncheckedCreateWithoutReservationsInput = {
+    id?: string
+    tenantId: string
+    categoryId?: string | null
+    brandId?: string | null
+    code: string
+    name: string
+    description?: string | null
+    attributes?: JsonNullValueInput | InputJsonValue
+    seoSlug?: string | null
+    storageLocation?: string | null
+    status?: string
+    sortOrder?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    createdBy?: string | null
+    updatedBy?: string | null
+    version?: number
+    deletedAt?: Date | string | null
+    variants?: ProductVariantUncheckedCreateNestedManyWithoutProductInput
+    images?: ProductImageUncheckedCreateNestedManyWithoutProductInput
+    intake?: ProductIntakeUncheckedCreateNestedOneWithoutProductInput
+  }
+
+  export type ProductCreateOrConnectWithoutReservationsInput = {
+    where: ProductWhereUniqueInput
+    create: XOR<ProductCreateWithoutReservationsInput, ProductUncheckedCreateWithoutReservationsInput>
+  }
+
+  export type ProductVariantCreateWithoutReservationsInput = {
+    id?: string
+    tenantId: string
+    sku: string
+    specs?: JsonNullValueInput | InputJsonValue
+    price?: Decimal | DecimalJsLike | number | string
+    costPrice?: Decimal | DecimalJsLike | number | string
+    weightG?: Decimal | DecimalJsLike | number | string | null
+    version?: number
+    deletedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    product: ProductCreateNestedOneWithoutVariantsInput
+    inventoryTransactions?: InventoryTransactionCreateNestedManyWithoutVariantInput
+    orderItems?: OrderItemCreateNestedManyWithoutVariantInput
+  }
+
+  export type ProductVariantUncheckedCreateWithoutReservationsInput = {
+    id?: string
+    tenantId: string
+    productId: string
+    sku: string
+    specs?: JsonNullValueInput | InputJsonValue
+    price?: Decimal | DecimalJsLike | number | string
+    costPrice?: Decimal | DecimalJsLike | number | string
+    weightG?: Decimal | DecimalJsLike | number | string | null
+    version?: number
+    deletedAt?: Date | string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    inventoryTransactions?: InventoryTransactionUncheckedCreateNestedManyWithoutVariantInput
+    orderItems?: OrderItemUncheckedCreateNestedManyWithoutVariantInput
+  }
+
+  export type ProductVariantCreateOrConnectWithoutReservationsInput = {
+    where: ProductVariantWhereUniqueInput
+    create: XOR<ProductVariantCreateWithoutReservationsInput, ProductVariantUncheckedCreateWithoutReservationsInput>
+  }
+
+  export type TenantUpsertWithoutProductReservationsInput = {
+    update: XOR<TenantUpdateWithoutProductReservationsInput, TenantUncheckedUpdateWithoutProductReservationsInput>
+    create: XOR<TenantCreateWithoutProductReservationsInput, TenantUncheckedCreateWithoutProductReservationsInput>
+    where?: TenantWhereInput
+  }
+
+  export type TenantUpdateToOneWithWhereWithoutProductReservationsInput = {
+    where?: TenantWhereInput
+    data: XOR<TenantUpdateWithoutProductReservationsInput, TenantUncheckedUpdateWithoutProductReservationsInput>
+  }
+
+  export type TenantUpdateWithoutProductReservationsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
+    customDomain?: NullableStringFieldUpdateOperationsInput | string | null
+    isolationLevel?: StringFieldUpdateOperationsInput | string
+    schemaName?: NullableStringFieldUpdateOperationsInput | string | null
+    dbConnectionEnc?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    expiredAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    settings?: JsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    plan?: PlanUpdateOneWithoutTenantsNestedInput
+    currentSubscription?: SubscriptionUpdateOneWithoutCurrentForTenantNestedInput
+    subscriptions?: SubscriptionUpdateManyWithoutTenantNestedInput
+    usageMetrics?: UsageMetricUpdateManyWithoutTenantNestedInput
+    invoices?: InvoiceUpdateManyWithoutTenantNestedInput
+    adminUsers?: AdminUserUpdateManyWithoutTenantNestedInput
+    customers?: CustomerUpdateManyWithoutTenantNestedInput
+    roles?: RoleUpdateManyWithoutTenantNestedInput
+    providerCallbackRoutes?: ProviderCallbackRouteUpdateManyWithoutTenantNestedInput
+    mediaUploadSessions?: MediaUploadSessionUpdateManyWithoutTenantNestedInput
+    mediaAssets?: MediaAssetUpdateManyWithoutTenantNestedInput
+    brandSeries?: BrandSeriesUpdateManyWithoutTenantNestedInput
+    brandModels?: BrandModelUpdateManyWithoutTenantNestedInput
+    brandCategories?: BrandCategoryUpdateManyWithoutTenantNestedInput
+    recyclingTypes?: RecyclingTypeUpdateManyWithoutTenantNestedInput
+    productIntakes?: ProductIntakeUpdateManyWithoutTenantNestedInput
+    productIntakeMedia?: ProductIntakeMediaUpdateManyWithoutTenantNestedInput
+  }
+
+  export type TenantUncheckedUpdateWithoutProductReservationsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
+    customDomain?: NullableStringFieldUpdateOperationsInput | string | null
+    isolationLevel?: StringFieldUpdateOperationsInput | string
+    schemaName?: NullableStringFieldUpdateOperationsInput | string | null
+    dbConnectionEnc?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    planId?: NullableStringFieldUpdateOperationsInput | string | null
+    subscriptionId?: NullableStringFieldUpdateOperationsInput | string | null
+    expiredAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    settings?: JsonNullValueInput | InputJsonValue
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    subscriptions?: SubscriptionUncheckedUpdateManyWithoutTenantNestedInput
+    usageMetrics?: UsageMetricUncheckedUpdateManyWithoutTenantNestedInput
+    invoices?: InvoiceUncheckedUpdateManyWithoutTenantNestedInput
+    adminUsers?: AdminUserUncheckedUpdateManyWithoutTenantNestedInput
+    customers?: CustomerUncheckedUpdateManyWithoutTenantNestedInput
+    roles?: RoleUncheckedUpdateManyWithoutTenantNestedInput
+    providerCallbackRoutes?: ProviderCallbackRouteUncheckedUpdateManyWithoutTenantNestedInput
+    mediaUploadSessions?: MediaUploadSessionUncheckedUpdateManyWithoutTenantNestedInput
+    mediaAssets?: MediaAssetUncheckedUpdateManyWithoutTenantNestedInput
+    brandSeries?: BrandSeriesUncheckedUpdateManyWithoutTenantNestedInput
+    brandModels?: BrandModelUncheckedUpdateManyWithoutTenantNestedInput
+    brandCategories?: BrandCategoryUncheckedUpdateManyWithoutTenantNestedInput
+    recyclingTypes?: RecyclingTypeUncheckedUpdateManyWithoutTenantNestedInput
+    productIntakes?: ProductIntakeUncheckedUpdateManyWithoutTenantNestedInput
+    productIntakeMedia?: ProductIntakeMediaUncheckedUpdateManyWithoutTenantNestedInput
+  }
+
+  export type ProductUpsertWithoutReservationsInput = {
+    update: XOR<ProductUpdateWithoutReservationsInput, ProductUncheckedUpdateWithoutReservationsInput>
+    create: XOR<ProductCreateWithoutReservationsInput, ProductUncheckedCreateWithoutReservationsInput>
+    where?: ProductWhereInput
+  }
+
+  export type ProductUpdateToOneWithWhereWithoutReservationsInput = {
+    where?: ProductWhereInput
+    data: XOR<ProductUpdateWithoutReservationsInput, ProductUncheckedUpdateWithoutReservationsInput>
+  }
+
+  export type ProductUpdateWithoutReservationsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tenantId?: StringFieldUpdateOperationsInput | string
+    code?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    attributes?: JsonNullValueInput | InputJsonValue
+    seoSlug?: NullableStringFieldUpdateOperationsInput | string | null
+    storageLocation?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    sortOrder?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    version?: IntFieldUpdateOperationsInput | number
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    category?: CategoryUpdateOneWithoutProductsNestedInput
+    brand?: BrandUpdateOneWithoutProductsNestedInput
+    variants?: ProductVariantUpdateManyWithoutProductNestedInput
+    images?: ProductImageUpdateManyWithoutProductNestedInput
+    intake?: ProductIntakeUpdateOneWithoutProductNestedInput
+  }
+
+  export type ProductUncheckedUpdateWithoutReservationsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tenantId?: StringFieldUpdateOperationsInput | string
+    categoryId?: NullableStringFieldUpdateOperationsInput | string | null
+    brandId?: NullableStringFieldUpdateOperationsInput | string | null
+    code?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    attributes?: JsonNullValueInput | InputJsonValue
+    seoSlug?: NullableStringFieldUpdateOperationsInput | string | null
+    storageLocation?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    sortOrder?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    version?: IntFieldUpdateOperationsInput | number
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    variants?: ProductVariantUncheckedUpdateManyWithoutProductNestedInput
+    images?: ProductImageUncheckedUpdateManyWithoutProductNestedInput
+    intake?: ProductIntakeUncheckedUpdateOneWithoutProductNestedInput
+  }
+
+  export type ProductVariantUpsertWithoutReservationsInput = {
+    update: XOR<ProductVariantUpdateWithoutReservationsInput, ProductVariantUncheckedUpdateWithoutReservationsInput>
+    create: XOR<ProductVariantCreateWithoutReservationsInput, ProductVariantUncheckedCreateWithoutReservationsInput>
+    where?: ProductVariantWhereInput
+  }
+
+  export type ProductVariantUpdateToOneWithWhereWithoutReservationsInput = {
+    where?: ProductVariantWhereInput
+    data: XOR<ProductVariantUpdateWithoutReservationsInput, ProductVariantUncheckedUpdateWithoutReservationsInput>
+  }
+
+  export type ProductVariantUpdateWithoutReservationsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tenantId?: StringFieldUpdateOperationsInput | string
+    sku?: StringFieldUpdateOperationsInput | string
+    specs?: JsonNullValueInput | InputJsonValue
+    price?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    costPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    weightG?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    version?: IntFieldUpdateOperationsInput | number
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    product?: ProductUpdateOneRequiredWithoutVariantsNestedInput
+    inventoryTransactions?: InventoryTransactionUpdateManyWithoutVariantNestedInput
+    orderItems?: OrderItemUpdateManyWithoutVariantNestedInput
+  }
+
+  export type ProductVariantUncheckedUpdateWithoutReservationsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tenantId?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    sku?: StringFieldUpdateOperationsInput | string
+    specs?: JsonNullValueInput | InputJsonValue
+    price?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    costPrice?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
+    weightG?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    version?: IntFieldUpdateOperationsInput | number
+    deletedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    inventoryTransactions?: InventoryTransactionUncheckedUpdateManyWithoutVariantNestedInput
     orderItems?: OrderItemUncheckedUpdateManyWithoutVariantNestedInput
   }
 
@@ -82932,6 +86083,34 @@ export namespace Prisma {
     sortOrder?: number
     durationSeconds?: number | null
     createdAt?: Date | string
+  }
+
+  export type ProductReservationCreateManyTenantInput = {
+    id?: string
+    reservationNo: string
+    idempotencyKey: string
+    requestFingerprint: string
+    productId: string
+    variantId: string
+    quantity: number
+    status?: string
+    lockedBy: string
+    lockedByName?: string | null
+    lockedAt?: Date | string
+    expiresAt?: Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: string | null
+    depositDeclaredAmount?: Decimal | DecimalJsLike | number | string | null
+    depositStatus?: string | null
+    expectedDealAt?: Date | string | null
+    convertedIntentId?: string | null
+    convertedOrderId?: string | null
+    canceledAt?: Date | string | null
+    canceledBy?: string | null
+    cancelReason?: string | null
+    version?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type SubscriptionUpdateWithoutTenantInput = {
@@ -83559,6 +86738,90 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type ProductReservationUpdateWithoutTenantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    reservationNo?: StringFieldUpdateOperationsInput | string
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    requestFingerprint?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    status?: StringFieldUpdateOperationsInput | string
+    lockedBy?: StringFieldUpdateOperationsInput | string
+    lockedByName?: NullableStringFieldUpdateOperationsInput | string | null
+    lockedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: NullableStringFieldUpdateOperationsInput | string | null
+    depositDeclaredAmount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    depositStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    expectedDealAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    convertedIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    convertedOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    canceledBy?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelReason?: NullableStringFieldUpdateOperationsInput | string | null
+    version?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    product?: ProductUpdateOneRequiredWithoutReservationsNestedInput
+    variant?: ProductVariantUpdateOneRequiredWithoutReservationsNestedInput
+  }
+
+  export type ProductReservationUncheckedUpdateWithoutTenantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    reservationNo?: StringFieldUpdateOperationsInput | string
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    requestFingerprint?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    variantId?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    status?: StringFieldUpdateOperationsInput | string
+    lockedBy?: StringFieldUpdateOperationsInput | string
+    lockedByName?: NullableStringFieldUpdateOperationsInput | string | null
+    lockedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: NullableStringFieldUpdateOperationsInput | string | null
+    depositDeclaredAmount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    depositStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    expectedDealAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    convertedIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    convertedOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    canceledBy?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelReason?: NullableStringFieldUpdateOperationsInput | string | null
+    version?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ProductReservationUncheckedUpdateManyWithoutTenantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    reservationNo?: StringFieldUpdateOperationsInput | string
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    requestFingerprint?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    variantId?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    status?: StringFieldUpdateOperationsInput | string
+    lockedBy?: StringFieldUpdateOperationsInput | string
+    lockedByName?: NullableStringFieldUpdateOperationsInput | string | null
+    lockedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: NullableStringFieldUpdateOperationsInput | string | null
+    depositDeclaredAmount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    depositStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    expectedDealAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    convertedIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    convertedOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    canceledBy?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelReason?: NullableStringFieldUpdateOperationsInput | string | null
+    version?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type CustomerRefreshSessionCreateManyCustomerInput = {
     id?: string
     tokenHash: string
@@ -83987,6 +87250,7 @@ export namespace Prisma {
     id?: string
     name: string
     subdomain: string
+    publicStoreCode?: string
     customDomain?: string | null
     isolationLevel?: string
     schemaName?: string | null
@@ -84018,6 +87282,7 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -84043,12 +87308,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUpdateManyWithoutTenantNestedInput
   }
 
   export type TenantUncheckedUpdateWithoutPlanInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -84074,12 +87341,14 @@ export namespace Prisma {
     recyclingTypes?: RecyclingTypeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakes?: ProductIntakeUncheckedUpdateManyWithoutTenantNestedInput
     productIntakeMedia?: ProductIntakeMediaUncheckedUpdateManyWithoutTenantNestedInput
+    productReservations?: ProductReservationUncheckedUpdateManyWithoutTenantNestedInput
   }
 
   export type TenantUncheckedUpdateManyWithoutPlanInput = {
     id?: StringFieldUpdateOperationsInput | string
     name?: StringFieldUpdateOperationsInput | string
     subdomain?: StringFieldUpdateOperationsInput | string
+    publicStoreCode?: StringFieldUpdateOperationsInput | string
     customDomain?: NullableStringFieldUpdateOperationsInput | string | null
     isolationLevel?: StringFieldUpdateOperationsInput | string
     schemaName?: NullableStringFieldUpdateOperationsInput | string | null
@@ -84230,6 +87499,7 @@ export namespace Prisma {
     description?: string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: string | null
+    storageLocation?: string | null
     status?: string
     sortOrder?: number
     createdAt?: Date | string
@@ -84313,6 +87583,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: NullableStringFieldUpdateOperationsInput | string | null
+    storageLocation?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     sortOrder?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -84325,6 +87596,7 @@ export namespace Prisma {
     variants?: ProductVariantUpdateManyWithoutProductNestedInput
     images?: ProductImageUpdateManyWithoutProductNestedInput
     intake?: ProductIntakeUpdateOneWithoutProductNestedInput
+    reservations?: ProductReservationUpdateManyWithoutProductNestedInput
   }
 
   export type ProductUncheckedUpdateWithoutCategoryInput = {
@@ -84336,6 +87608,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: NullableStringFieldUpdateOperationsInput | string | null
+    storageLocation?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     sortOrder?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -84347,6 +87620,7 @@ export namespace Prisma {
     variants?: ProductVariantUncheckedUpdateManyWithoutProductNestedInput
     images?: ProductImageUncheckedUpdateManyWithoutProductNestedInput
     intake?: ProductIntakeUncheckedUpdateOneWithoutProductNestedInput
+    reservations?: ProductReservationUncheckedUpdateManyWithoutProductNestedInput
   }
 
   export type ProductUncheckedUpdateManyWithoutCategoryInput = {
@@ -84358,6 +87632,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: NullableStringFieldUpdateOperationsInput | string | null
+    storageLocation?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     sortOrder?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -84442,6 +87717,7 @@ export namespace Prisma {
     description?: string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: string | null
+    storageLocation?: string | null
     status?: string
     sortOrder?: number
     createdAt?: Date | string
@@ -84492,6 +87768,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: NullableStringFieldUpdateOperationsInput | string | null
+    storageLocation?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     sortOrder?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -84504,6 +87781,7 @@ export namespace Prisma {
     variants?: ProductVariantUpdateManyWithoutProductNestedInput
     images?: ProductImageUpdateManyWithoutProductNestedInput
     intake?: ProductIntakeUpdateOneWithoutProductNestedInput
+    reservations?: ProductReservationUpdateManyWithoutProductNestedInput
   }
 
   export type ProductUncheckedUpdateWithoutBrandInput = {
@@ -84515,6 +87793,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: NullableStringFieldUpdateOperationsInput | string | null
+    storageLocation?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     sortOrder?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -84526,6 +87805,7 @@ export namespace Prisma {
     variants?: ProductVariantUncheckedUpdateManyWithoutProductNestedInput
     images?: ProductImageUncheckedUpdateManyWithoutProductNestedInput
     intake?: ProductIntakeUncheckedUpdateOneWithoutProductNestedInput
+    reservations?: ProductReservationUncheckedUpdateManyWithoutProductNestedInput
   }
 
   export type ProductUncheckedUpdateManyWithoutBrandInput = {
@@ -84537,6 +87817,7 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     attributes?: JsonNullValueInput | InputJsonValue
     seoSlug?: NullableStringFieldUpdateOperationsInput | string | null
+    storageLocation?: NullableStringFieldUpdateOperationsInput | string | null
     status?: StringFieldUpdateOperationsInput | string
     sortOrder?: IntFieldUpdateOperationsInput | number
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -85179,6 +88460,34 @@ export namespace Prisma {
     updatedAt?: Date | string
   }
 
+  export type ProductReservationCreateManyProductInput = {
+    id?: string
+    tenantId: string
+    reservationNo: string
+    idempotencyKey: string
+    requestFingerprint: string
+    variantId: string
+    quantity: number
+    status?: string
+    lockedBy: string
+    lockedByName?: string | null
+    lockedAt?: Date | string
+    expiresAt?: Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: string | null
+    depositDeclaredAmount?: Decimal | DecimalJsLike | number | string | null
+    depositStatus?: string | null
+    expectedDealAt?: Date | string | null
+    convertedIntentId?: string | null
+    convertedOrderId?: string | null
+    canceledAt?: Date | string | null
+    canceledBy?: string | null
+    cancelReason?: string | null
+    version?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
   export type ProductVariantUpdateWithoutProductInput = {
     id?: StringFieldUpdateOperationsInput | string
     tenantId?: StringFieldUpdateOperationsInput | string
@@ -85192,6 +88501,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     inventoryTransactions?: InventoryTransactionUpdateManyWithoutVariantNestedInput
+    reservations?: ProductReservationUpdateManyWithoutVariantNestedInput
     orderItems?: OrderItemUpdateManyWithoutVariantNestedInput
   }
 
@@ -85208,6 +88518,7 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     inventoryTransactions?: InventoryTransactionUncheckedUpdateManyWithoutVariantNestedInput
+    reservations?: ProductReservationUncheckedUpdateManyWithoutVariantNestedInput
     orderItems?: OrderItemUncheckedUpdateManyWithoutVariantNestedInput
   }
 
@@ -85273,6 +88584,90 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type ProductReservationUpdateWithoutProductInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    reservationNo?: StringFieldUpdateOperationsInput | string
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    requestFingerprint?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    status?: StringFieldUpdateOperationsInput | string
+    lockedBy?: StringFieldUpdateOperationsInput | string
+    lockedByName?: NullableStringFieldUpdateOperationsInput | string | null
+    lockedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: NullableStringFieldUpdateOperationsInput | string | null
+    depositDeclaredAmount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    depositStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    expectedDealAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    convertedIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    convertedOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    canceledBy?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelReason?: NullableStringFieldUpdateOperationsInput | string | null
+    version?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    tenant?: TenantUpdateOneRequiredWithoutProductReservationsNestedInput
+    variant?: ProductVariantUpdateOneRequiredWithoutReservationsNestedInput
+  }
+
+  export type ProductReservationUncheckedUpdateWithoutProductInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tenantId?: StringFieldUpdateOperationsInput | string
+    reservationNo?: StringFieldUpdateOperationsInput | string
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    requestFingerprint?: StringFieldUpdateOperationsInput | string
+    variantId?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    status?: StringFieldUpdateOperationsInput | string
+    lockedBy?: StringFieldUpdateOperationsInput | string
+    lockedByName?: NullableStringFieldUpdateOperationsInput | string | null
+    lockedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: NullableStringFieldUpdateOperationsInput | string | null
+    depositDeclaredAmount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    depositStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    expectedDealAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    convertedIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    convertedOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    canceledBy?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelReason?: NullableStringFieldUpdateOperationsInput | string | null
+    version?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ProductReservationUncheckedUpdateManyWithoutProductInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tenantId?: StringFieldUpdateOperationsInput | string
+    reservationNo?: StringFieldUpdateOperationsInput | string
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    requestFingerprint?: StringFieldUpdateOperationsInput | string
+    variantId?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    status?: StringFieldUpdateOperationsInput | string
+    lockedBy?: StringFieldUpdateOperationsInput | string
+    lockedByName?: NullableStringFieldUpdateOperationsInput | string | null
+    lockedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: NullableStringFieldUpdateOperationsInput | string | null
+    depositDeclaredAmount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    depositStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    expectedDealAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    convertedIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    convertedOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    canceledBy?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelReason?: NullableStringFieldUpdateOperationsInput | string | null
+    version?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type ProductIntakeMediaCreateManyIntakeInput = {
     id?: string
     tenantId: string
@@ -85329,6 +88724,34 @@ export namespace Prisma {
     createdAt?: Date | string
   }
 
+  export type ProductReservationCreateManyVariantInput = {
+    id?: string
+    tenantId: string
+    reservationNo: string
+    idempotencyKey: string
+    requestFingerprint: string
+    productId: string
+    quantity: number
+    status?: string
+    lockedBy: string
+    lockedByName?: string | null
+    lockedAt?: Date | string
+    expiresAt?: Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: string | null
+    depositDeclaredAmount?: Decimal | DecimalJsLike | number | string | null
+    depositStatus?: string | null
+    expectedDealAt?: Date | string | null
+    convertedIntentId?: string | null
+    convertedOrderId?: string | null
+    canceledAt?: Date | string | null
+    canceledBy?: string | null
+    cancelReason?: string | null
+    version?: number
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
   export type OrderItemCreateManyVariantInput = {
     id?: string
     tenantId: string
@@ -85375,6 +88798,90 @@ export namespace Prisma {
     reason?: NullableStringFieldUpdateOperationsInput | string | null
     operatorId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ProductReservationUpdateWithoutVariantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    reservationNo?: StringFieldUpdateOperationsInput | string
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    requestFingerprint?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    status?: StringFieldUpdateOperationsInput | string
+    lockedBy?: StringFieldUpdateOperationsInput | string
+    lockedByName?: NullableStringFieldUpdateOperationsInput | string | null
+    lockedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: NullableStringFieldUpdateOperationsInput | string | null
+    depositDeclaredAmount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    depositStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    expectedDealAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    convertedIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    convertedOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    canceledBy?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelReason?: NullableStringFieldUpdateOperationsInput | string | null
+    version?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    tenant?: TenantUpdateOneRequiredWithoutProductReservationsNestedInput
+    product?: ProductUpdateOneRequiredWithoutReservationsNestedInput
+  }
+
+  export type ProductReservationUncheckedUpdateWithoutVariantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tenantId?: StringFieldUpdateOperationsInput | string
+    reservationNo?: StringFieldUpdateOperationsInput | string
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    requestFingerprint?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    status?: StringFieldUpdateOperationsInput | string
+    lockedBy?: StringFieldUpdateOperationsInput | string
+    lockedByName?: NullableStringFieldUpdateOperationsInput | string | null
+    lockedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: NullableStringFieldUpdateOperationsInput | string | null
+    depositDeclaredAmount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    depositStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    expectedDealAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    convertedIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    convertedOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    canceledBy?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelReason?: NullableStringFieldUpdateOperationsInput | string | null
+    version?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ProductReservationUncheckedUpdateManyWithoutVariantInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    tenantId?: StringFieldUpdateOperationsInput | string
+    reservationNo?: StringFieldUpdateOperationsInput | string
+    idempotencyKey?: StringFieldUpdateOperationsInput | string
+    requestFingerprint?: StringFieldUpdateOperationsInput | string
+    productId?: StringFieldUpdateOperationsInput | string
+    quantity?: IntFieldUpdateOperationsInput | number
+    status?: StringFieldUpdateOperationsInput | string
+    lockedBy?: StringFieldUpdateOperationsInput | string
+    lockedByName?: NullableStringFieldUpdateOperationsInput | string | null
+    lockedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    expiresAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    customerSnapshot?: NullableJsonNullValueInput | InputJsonValue
+    reason?: NullableStringFieldUpdateOperationsInput | string | null
+    depositDeclaredAmount?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    depositStatus?: NullableStringFieldUpdateOperationsInput | string | null
+    expectedDealAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    convertedIntentId?: NullableStringFieldUpdateOperationsInput | string | null
+    convertedOrderId?: NullableStringFieldUpdateOperationsInput | string | null
+    canceledAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    canceledBy?: NullableStringFieldUpdateOperationsInput | string | null
+    cancelReason?: NullableStringFieldUpdateOperationsInput | string | null
+    version?: IntFieldUpdateOperationsInput | number
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
   export type OrderItemUpdateWithoutVariantInput = {

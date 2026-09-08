@@ -83,13 +83,22 @@ import type {
   IntakeCategoryResponse,
   IntakeEmployeeResponse,
   ProductIntakeResponse,
+  ProductActivityResponse,
   RecyclingTypeResponse,
   UpdateBrandModelRequest,
   UpdateBrandSeriesRequest,
 } from '@saas/contracts';
+import type {
+  CancelProductReservationRequest,
+  CreateProductReservationRequest,
+  ProductReservationListQuery,
+  ProductReservationListResponse,
+  ProductReservationResponse,
+} from '@saas/contracts';
 
 import { CatalogService } from '../application/catalog.service.js';
 import { ProductService } from '../application/product.service.js';
+import { ProductReservationService } from '../application/product-reservation.service.js';
 import { InventoryService } from '../application/inventory.service.js';
 import { OrderService } from '../application/order.service.js';
 import { PaymentService } from '../application/payment.service.js';
@@ -119,7 +128,45 @@ export class CommerceController {
     private readonly webhookOperations: WebhookOperationsService,
     @Inject(ProductIntakeService)
     private readonly productIntakes: ProductIntakeService,
+    @Inject(ProductReservationService)
+    private readonly reservations: ProductReservationService,
   ) {}
+
+  @Post('product-reservations')
+  createReservation(
+    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-actor-id') actorId: string,
+    @Body() input: CreateProductReservationRequest,
+  ): Promise<ProductReservationResponse> {
+    return this.reservations.create(tenantId, actorId, input);
+  }
+
+  @Get('product-reservations')
+  listReservations(
+    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-actor-id') actorId: string,
+    @Query() query: ProductReservationListQuery,
+  ): Promise<ProductReservationListResponse> {
+    return this.reservations.list(tenantId, actorId, query);
+  }
+
+  @Get('product-reservations/:id')
+  getReservation(
+    @Headers('x-tenant-id') tenantId: string,
+    @Param('id') id: string,
+  ): Promise<ProductReservationResponse> {
+    return this.reservations.get(tenantId, id);
+  }
+
+  @Post('product-reservations/:id/cancel')
+  cancelReservation(
+    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-actor-id') actorId: string,
+    @Param('id') id: string,
+    @Body() input: CancelProductReservationRequest,
+  ): Promise<ProductReservationResponse> {
+    return this.reservations.cancel(tenantId, actorId, id, input);
+  }
 
   @Get('intake-options/categories')
   intakeCategories(@Headers('x-tenant-id') tenantId: string): Promise<IntakeCategoryResponse[]> {
@@ -476,6 +523,14 @@ export class CommerceController {
     @Param('id') id: string,
   ): Promise<ProductLifecycleEventResponse[]> {
     return this.products.listLifecycleEvents(tenantId, id);
+  }
+
+  @Get('products/:id/activities')
+  listProductActivities(
+    @Headers('x-tenant-id') tenantId: string,
+    @Param('id') id: string,
+  ): Promise<ProductActivityResponse[]> {
+    return this.products.listActivities(tenantId, id);
   }
 
   @Get('public/products')

@@ -34,6 +34,16 @@ export async function requestApi<T>(options: ApiRequestOptions): Promise<T> {
   }
 }
 
+/**
+ * 发起面向公众的 API 请求：仅在调用方已有 Access Token 时携带，不会主动触发微信登录或 Refresh 轮换。
+ * 用于首页/甄选/搜索/详情等不强制登录的浏览场景，让"匿名可浏览、未登录跳转我的也照常工作"的策略落地在前端。
+ */
+export async function requestPublicApi<T>(options: ApiRequestOptions): Promise<T> {
+  const tenantId = getCurrentTenantId();
+  if (!tenantId) throw new ApiClientError('尚未配置当前精品店租户');
+  return executeRequest<T>(options, tenantId, getAccessToken());
+}
+
 /** 401 后恢复访问令牌：优先轮换 Refresh Token，失败则重新微信登录。 */
 async function recoverAccessToken(): Promise<string> {
   if (getRefreshToken()) {
@@ -51,18 +61,19 @@ async function recoverAccessToken(): Promise<string> {
 function executeRequest<T>(
   options: ApiRequestOptions,
   tenantId: string,
-  accessToken: string,
+  accessToken: string | null,
 ): Promise<T> {
   return new Promise<T>((resolve, reject) => {
+    const headers: Record<string, string> = {
+      'X-Tenant-Id': tenantId,
+      'X-Request-Id': createRequestId(),
+      'content-type': 'application/json',
+    };
+    if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
     void uni.request({
       url: buildRequestUrl(options.path, options.query),
       method: options.method ?? 'GET',
-      header: {
-        Authorization: `Bearer ${accessToken}`,
-        'X-Tenant-Id': tenantId,
-        'X-Request-Id': createRequestId(),
-        'content-type': 'application/json',
-      },
+      header: headers,
       data: options.body,
       timeout: REQUEST_TIMEOUT_MS,
       success: (response) => handleResponse(response, resolve, reject),

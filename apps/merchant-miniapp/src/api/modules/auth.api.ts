@@ -9,21 +9,27 @@ import type {
 import {
   clearMerchantSession,
   getMerchantAccessToken,
-  getMerchantApiBaseUrl,
   getMerchantRefreshToken,
   getMerchantTenantId,
   saveMerchantSession,
   saveMerchantTenantId,
 } from '../../config/runtime';
-import { isErrorEnvelope, unwrapApiData } from '../envelope';
+import { request } from '../client';
 import { MerchantApiError } from '../errors';
 
 type MerchantContext = Omit<MerchantSessionResponse, keyof AuthTokensResponse>;
-const REQUEST_TIMEOUT_MS = 15_000;
+const AUTH_SOURCE = 'merchant-auth';
 
 /** 使用邮箱和密码登录商家小程序，店铺由后端自动识别。 */
 export async function loginMerchant(input: MerchantLoginRequest): Promise<MerchantSessionResponse> {
-  const session = await requestMerchantAuth<MerchantSessionResponse>('/login', input);
+  const session = await request<MerchantSessionResponse>({
+    path: '/merchant/auth/login',
+    method: 'POST',
+    data: input,
+    credentials: {},
+    source: AUTH_SOURCE,
+    fallbackMessage: getHttpMessage,
+  });
   persistSession(session);
   return session;
 }
@@ -34,7 +40,12 @@ export async function getMerchantSession(): Promise<MerchantContext> {
   const accessToken = getMerchantAccessToken();
   if (!tenantId || !accessToken) throw new MerchantApiError('请先登录店铺');
   try {
-    return await requestMerchantAuth<MerchantContext>('/session', undefined, tenantId, accessToken);
+    return await request<MerchantContext>({
+      path: '/merchant/auth/session',
+      credentials: { tenantId, accessToken },
+      source: AUTH_SOURCE,
+      fallbackMessage: getHttpMessage,
+    });
   } catch (error: unknown) {
     if (!(error instanceof MerchantApiError) || error.statusCode !== 401) throw error;
     const refreshed = await refreshMerchantSession();
@@ -51,8 +62,13 @@ export async function refreshMerchantSession(): Promise<MerchantSessionResponse>
   const refreshToken = getMerchantRefreshToken();
   if (!refreshToken) throw new MerchantApiError('登录状态已失效，请重新登录');
   try {
-    const session = await requestMerchantAuth<MerchantSessionResponse>('/refresh', {
-      refreshToken,
+    const session = await request<MerchantSessionResponse>({
+      path: '/merchant/auth/refresh',
+      method: 'POST',
+      data: { refreshToken },
+      credentials: {},
+      source: AUTH_SOURCE,
+      fallbackMessage: getHttpMessage,
     });
     persistSession(session);
     return session;
@@ -67,7 +83,14 @@ export async function logoutMerchant(): Promise<void> {
   const refreshToken = getMerchantRefreshToken();
   try {
     if (refreshToken) {
-      await requestMerchantAuth<LogoutResponse>('/logout', { refreshToken });
+      await request<LogoutResponse>({
+        path: '/merchant/auth/logout',
+        method: 'POST',
+        data: { refreshToken },
+        credentials: {},
+        source: AUTH_SOURCE,
+        fallbackMessage: getHttpMessage,
+      });
     }
   } finally {
     clearMerchantSession();
@@ -79,61 +102,10 @@ function persistSession(session: MerchantSessionResponse): void {
   saveMerchantSession(session.accessToken, session.refreshToken);
 }
 
-function requestMerchantAuth<T>(
-  path: string,
-  body?: unknown,
-  tenantId?: string,
-  accessToken?: string,
-): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    void uni.request({
-      url: `${getMerchantApiBaseUrl()}/merchant/auth${path}`,
-      method: body === undefined ? 'GET' : 'POST',
-      header: {
-        ...(tenantId ? { 'X-Tenant-Id': tenantId } : {}),
-        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-        'X-Request-Id': createRequestId(),
-        'content-type': 'application/json',
-      },
-      data: body as UniApp.RequestOptions['data'],
-      timeout: REQUEST_TIMEOUT_MS,
-      success: (response) => handleResponse(response, resolve, reject),
-      fail: (failure) => reject(new MerchantApiError(getNetworkMessage(failure.errMsg))),
-    });
-  });
-}
-
-function handleResponse<T>(
-  response: UniApp.RequestSuccessCallbackResult,
-  resolve: (value: T) => void,
-  reject: (error: MerchantApiError) => void,
-): void {
-  if (response.statusCode >= 200 && response.statusCode < 300) {
-    resolve(unwrapApiData(response.data) as T);
-    return;
-  }
-  const payload = isErrorEnvelope(response.data) ? response.data : null;
-  reject(
-    new MerchantApiError(
-      payload?.message ?? getHttpMessage(response.statusCode),
-      response.statusCode,
-      payload?.traceId,
-    ),
-  );
-}
-
 function getHttpMessage(statusCode: number): string {
   if (statusCode === 401) return '账号或密码不正确';
   if (statusCode === 409) return '该账号关联多个店铺，请选择店铺后再登录';
   if (statusCode === 403) return '账号或店铺已停用，请联系店主';
   if (statusCode === 429) return '登录尝试过于频繁，请稍后再试';
   return '服务暂时不可用，请稍后重试';
-}
-
-function getNetworkMessage(message: string): string {
-  return message.includes('timeout') ? '请求超时，请检查网络' : '网络连接失败，请稍后重试';
-}
-
-function createRequestId(): string {
-  return `merchant-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
 }

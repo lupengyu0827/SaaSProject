@@ -27,6 +27,8 @@ export interface LuxuryProductAttributes {
   modelId?: string;
   modelName?: string;
   officialGuidePrice?: string;
+  /** 补充公价信息页上传的公价图（媒体相对 url，展示层转绝对）。 */
+  officialPriceImageUrl?: string;
   tags?: string[];
 }
 
@@ -125,6 +127,8 @@ export interface UpdateProductRequest {
   brandId?: string | null;
   attributes?: Record<string, unknown>;
   seoSlug?: string | null;
+  /** 商家内部当前库位；传 null 清空。 */
+  storageLocation?: string | null;
   status?: ProductStatus;
   version: number;
 }
@@ -173,7 +177,17 @@ export interface ProductVariantResponse {
   weightG: string | null;
   version: number;
   stockQty: number;
+  /** 当前锁定数量（lock 流水累计，正数）；后端读模型暴露后前端可感知锁定状态。 */
+  lockedQty?: number;
   availableStockQty: number;
+}
+
+/** 修改商品鉴定人员（回收/鉴定为入库时快照，此处仅允许改鉴定人员）。 */
+export interface UpdateProductAppraiserRequest {
+  /** 目标鉴定员工 id（商户下员工）。 */
+  appraiserEmployeeId: string;
+  /** 乐观锁版本。 */
+  version: number;
 }
 
 export interface ProductResponse {
@@ -189,9 +203,23 @@ export interface ProductResponse {
   version: number;
   variants: ProductVariantResponse[];
   images: ProductImageResponse[];
+  /** 详情媒体（含入库上传的视频）；后端商家端读模型返回。 */
+  detailMedia?: ProductDetailMediaItem[];
   primaryImage: string | null;
   stockQty: number;
   availableStockQty: number;
+  /** 商家内部库位（如 A-01-03），随商品移动更新，不进消费者模型。 */
+  storageLocation?: string | null;
+  /** 入库快照（回收/鉴定人员为入库时定格，员工改名/离职不影响历史）。 */
+  intakeSummary?: {
+    stockedAt: string;
+    appraiser: { id: string; displayName: string };
+    recycler: { id: string; displayName: string } | null;
+  } | null;
+  /** 兼容扁平字段：鉴定人员姓名（后端可二选一返回）。 */
+  appraiserName?: string | null;
+  /** 兼容扁平字段：回收人员姓名（后端可二选一返回）。 */
+  recyclingEmployeeName?: string | null;
   minimumPrice: string;
   maximumPrice: string;
   deletedAt: string | null;
@@ -251,6 +279,16 @@ export interface PublicProductVariantResponse {
   availableStockQty: number;
 }
 
+/** 详情媒体项（商品详情中的图片/视频），商家端与消费者端共用。 */
+export interface ProductDetailMediaItem {
+  assetId: string;
+  type: 'image' | 'video';
+  url: string;
+  mimeType: string;
+  sortOrder: number;
+  durationSeconds: number | null;
+}
+
 /** 消费者公开商品读模型；严禁加入成本价、内部备注和乐观锁版本。 */
 export interface PublicProductResponse {
   id: string;
@@ -262,14 +300,7 @@ export interface PublicProductResponse {
   attributes: PublicProductAttributes;
   variants: PublicProductVariantResponse[];
   images: ProductImageResponse[];
-  detailMedia: Array<{
-    assetId: string;
-    type: 'image' | 'video';
-    url: string;
-    mimeType: string;
-    sortOrder: number;
-    durationSeconds: number | null;
-  }>;
+  detailMedia: ProductDetailMediaItem[];
   primaryImage: string | null;
   availableStockQty: number;
   minimumPrice: string;
@@ -399,4 +430,35 @@ export interface BatchUpdateProductsRequest {
 
 export interface BatchUpdateProductsResponse {
   affected: number;
+}
+
+/** 商品经营活动类型：员工可读的业务追溯，区别于 HTTP 运维日志。 */
+export type ProductActivityType =
+  | 'product_created'
+  | 'product_updated'
+  | 'media_added'
+  | 'price_changed'
+  | 'inventory_locked'
+  | 'inventory_unlocked'
+  | 'reservation_created'
+  | 'reservation_canceled'
+  | 'published'
+  | 'unlisted'
+  | 'relisted'
+  | 'sold';
+
+/** 商品经营活动只读记录（GET /commerce/products/:id/activities）。 */
+export interface ProductActivityResponse {
+  id: string;
+  type: ProductActivityType;
+  actor: {
+    id: string | null;
+    displayName: string | null;
+  };
+  occurredAt: string;
+  /** 人话摘要，直接展示用，如「林晓 将价格调整为 ¥ 12,800」。 */
+  summary: string;
+  /** 关联 Gateway 运维日志的请求 ID。 */
+  requestId?: string;
+  metadata?: Record<string, unknown>;
 }

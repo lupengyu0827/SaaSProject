@@ -144,17 +144,17 @@ onLoad((query) => {
       <!-- 顶部导航 -->
       <view class="detail-header">
         <view class="header-icon" @click="handleBack">
-          <image class="icon" src="/static/figma/detail/arrow-left.svg" mode="aspectFit" />
+          <image class="icon" src="/static/figma/detail/arrow-left.png" mode="aspectFit" />
         </view>
         <text class="header-title">{{ collectionLabel }}</text>
         <view class="header-actions">
           <view class="header-icon" @click="handleShare">
-            <image class="icon" src="/static/figma/detail/share.svg" mode="aspectFit" />
+            <image class="icon" src="/static/figma/detail/share.png" mode="aspectFit" />
           </view>
           <view class="header-icon" @click="handleToggleFavorite">
             <image
               class="icon"
-              :src="isFavorite ? '/static/figma/detail/heart.svg' : '/static/figma/detail/heart.svg'"
+              :src="isFavorite ? '/static/figma/detail/heart.png' : '/static/figma/detail/heart.png'"
               :class="{ 'icon--active': isFavorite }"
               mode="aspectFit"
             />
@@ -188,7 +188,7 @@ onLoad((query) => {
         <view class="essential-card">
           <view class="rating-row">
             <view v-if="ratingText" class="rating">
-              <image class="star-icon" src="/static/figma/detail/star.svg" mode="aspectFit" />
+              <image class="star-icon" src="/static/figma/detail/star.png" mode="aspectFit" />
               <text class="rating-value">{{ ratingText }}</text>
             </view>
             <view class="code" @click="handleCopyCode">
@@ -254,7 +254,7 @@ onLoad((query) => {
       <!-- 购买栏 -->
       <view class="purchase-bar">
         <view class="advisor" @click="handleAdvisor">
-          <image class="icon" src="/static/figma/detail/message-circle.svg" mode="aspectFit" />
+          <image class="icon" src="/static/figma/detail/message-circle.png" mode="aspectFit" />
           <text class="advisor-label">顾问</text>
         </view>
         <view class="buttons">

@@ -277,6 +277,14 @@ describe.runIf(runDatabaseE2e)('commerce database flow', () => {
     ).toMatchObject({ version: relisted.version });
     const lifecycleEvents = await products.listLifecycleEvents(tenantId, published.product.id);
     expect(lifecycleEvents.map(({ type }) => type)).toEqual(['relisted', 'unlisted', 'published']);
+    const activities = await products.listActivities(tenantId, published.product.id);
+    expect(activities.map(({ type }) => type)).toEqual(
+      expect.arrayContaining(['media_added', 'published', 'unlisted', 'relisted']),
+    );
+    expect(activities.every(({ summary }) => summary.length > 0)).toBe(true);
+    await expect(products.listActivities(randomUUID(), published.product.id)).rejects.toThrow(
+      '商品不存在',
+    );
     const publicProduct = await products.getPublic(tenantId, withMedia.id);
     expect(publicProduct).toMatchObject({ name: 'S2 Mobile Product', availableStockQty: 1 });
     expect(JSON.stringify(publicProduct)).not.toContain('costPrice');

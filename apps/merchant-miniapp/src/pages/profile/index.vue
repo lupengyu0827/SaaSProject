@@ -33,7 +33,7 @@ const menuGroups: { title: string; items: MenuItem[] }[] = [
 ];
 
 function handleTodo(): void {
-  uni.showToast({ title: '功能建设中，敬请期待', icon: 'none' });
+  void uni.showToast({ title: '功能建设中，敬请期待', icon: 'none' });
 }
 
 function handleMenu(item: MenuItem): void {

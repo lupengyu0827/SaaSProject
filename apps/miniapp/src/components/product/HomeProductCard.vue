@@ -23,7 +23,7 @@ const ratingText = computed(() => {
   const count = props.product.reviewCount;
   return count != null ? `${rating.toFixed(1)} (${count})` : rating.toFixed(1);
 });
-const starIcon = '/static/figma/home-light/star.svg';
+const starIcon = '/static/figma/home-light/star.png';
 
 /** 进入藏品详情。 */
 function handleOpenDetail(): void {

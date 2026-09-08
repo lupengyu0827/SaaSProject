@@ -16,6 +16,15 @@ describe('inventory ledger rules', () => {
     ).toEqual({ variantId: 'variant-a', onHand: 10, locked: 3, available: 7 });
   });
 
+  it('counts product-intake initial stock as on-hand inventory', () => {
+    expect(calculateInventoryBalance('variant-a', [{ type: 'initial', qtyChange: 2 }])).toEqual({
+      variantId: 'variant-a',
+      onHand: 2,
+      locked: 0,
+      available: 2,
+    });
+  });
+
   it('returns locks to zero after deduction and release', () => {
     expect(
       calculateInventoryBalance('variant-a', [

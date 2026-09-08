@@ -15,26 +15,24 @@ const statusBarHeight = uni.getSystemInfoSync().statusBarHeight ?? 20;
 
 const merchantName = ref('店铺成员');
 const storeName = ref('当前店铺');
-const unreadCount = ref(3);
 
 interface ModuleItem {
   label: string;
   icon: string;
-  badge?: string;
   route?: string;
 }
 
 /** 销售模块。 */
 const salesItems: ModuleItem[] = [
   { label: '在售商品', icon: '/static/icons/product.png', route: '/pages/products/active' },
-  { label: '锁单中', icon: '/static/icons/lock.png', badge: '待处理' },
+  { label: '锁单中', icon: '/static/icons/lock.png', route: '/pages/lock/list' },
   { label: '寄卖传送', icon: '/static/icons/consign.png' },
   { label: '订单管理', icon: '/static/icons/order-list.png' },
 ];
 
 /** 仓库模块。 */
 const warehouseItems: ModuleItem[] = [
-  { label: '仓库', icon: '/static/icons/warehouse.png' },
+  { label: '仓库', icon: '/static/icons/warehouse.png', route: '/pages/warehouse/list' },
   { label: '质押商品', icon: '/static/icons/pledge.png' },
   { label: '商品盘点', icon: '/static/icons/inventory.png' },
   { label: '临时仓', icon: '/static/icons/temp.png' },
@@ -51,18 +49,7 @@ const storeItems: ModuleItem[] = [
 
 /** 未建设功能统一占位提示。 */
 function handleTodo(): void {
-  uni.showToast({ title: '功能建设中，敬请期待', icon: 'none' });
-}
-
-/** 顶部动作：扫码 / 客服 / 消息。 */
-function handleScan(): void {
-  uni.showToast({ title: '扫一扫功能建设中', icon: 'none' });
-}
-function handleService(): void {
-  uni.showToast({ title: '客服服务建设中', icon: 'none' });
-}
-function handleMessage(): void {
-  uni.showToast({ title: `你有 ${unreadCount.value} 条未读消息`, icon: 'none' });
+  void uni.showToast({ title: '功能建设中，敬请期待', icon: 'none' });
 }
 
 /** 搜索。 */
@@ -110,8 +97,15 @@ onMounted(async () => {
 });
 
 onPullDownRefresh(async () => {
-  await new Promise((resolve) => setTimeout(resolve, 600));
-  uni.stopPullDownRefresh();
+  try {
+    if (!getMerchantAccessToken()) return;
+    const session = await getMerchantSession();
+    sessionStore.setContext(session);
+    merchantName.value = sessionStore.currentMerchant?.displayName ?? '店铺成员';
+    storeName.value = sessionStore.currentTenant?.name ?? '当前店铺';
+  } finally {
+    uni.stopPullDownRefresh();
+  }
 });
 </script>
 
@@ -124,19 +118,7 @@ onPullDownRefresh(async () => {
           <text class="store-name">{{ loading ? '加载中…' : storeName }}</text>
           <text class="store-arrow">⌄</text>
         </view>
-        <!-- 扫一扫 / 客服 / 消息 暂未开放，先注释 -->
-        <view class="nav-actions">
-          <!-- <view class="nav-action" @click="handleScan">
-            <image class="nav-icon" src="/static/icons/scan.svg" mode="aspectFit" />
-          </view>
-          <view class="nav-action" @click="handleService">
-            <image class="nav-icon" src="/static/icons/service.svg" mode="aspectFit" />
-          </view>
-          <view class="nav-action" @click="handleMessage">
-            <image class="nav-icon" src="/static/icons/message.svg" mode="aspectFit" />
-            <view v-if="unreadCount" class="nav-dot" />
-          </view> -->
-        </view>
+        <!-- 扫一扫 / 客服 / 消息 暂未开放（后续按真实未读数渲染红点，禁止写死数量） -->
       </view>
       <!-- 搜索 -->
       <view class="search-shell" @click="handleSearch">
@@ -162,7 +144,6 @@ onPullDownRefresh(async () => {
             <view class="icon-wrap">
               <image class="icon-4" :src="item.icon" mode="aspectFit" />
               <view class="icon-shadow" />
-              <text v-if="item.badge" class="icon-badge">{{ item.badge }}</text>
             </view>
             <text class="grid-label">{{ item.label }}</text>
           </view>
@@ -180,7 +161,7 @@ onPullDownRefresh(async () => {
             v-for="item in warehouseItems"
             :key="item.label"
             class="grid-item"
-            @click="handleTodo"
+            @click="handleModule(item)"
           >
             <view class="icon-wrap">
               <image class="icon-3" :src="item.icon" mode="aspectFit" />
@@ -259,36 +240,6 @@ onPullDownRefresh(async () => {
 .store-arrow {
   color: var(--theme-accent);
   font-size: 28rpx;
-}
-.nav-actions {
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-}
-.nav-action {
-  position: relative;
-  display: flex;
-  width: 72rpx;
-  height: 72rpx;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: var(--theme-surface);
-  box-shadow: $shadow-luxury;
-}
-.nav-icon {
-  width: 36rpx;
-  height: 36rpx;
-}
-.nav-dot {
-  position: absolute;
-  top: 14rpx;
-  right: 14rpx;
-  width: 14rpx;
-  height: 14rpx;
-  border: 2rpx solid var(--theme-bg);
-  border-radius: 50%;
-  background: var(--theme-danger);
 }
 .search-shell {
   display: flex;
@@ -390,18 +341,6 @@ onPullDownRefresh(async () => {
   border-radius: 50%;
   background: rgba(28, 25, 23, 0.1);
   filter: blur(4rpx);
-}
-.icon-badge {
-  position: absolute;
-  top: -10rpx;
-  right: -22rpx;
-  z-index: 2;
-  padding: 4rpx 10rpx;
-  border-radius: 999rpx;
-  color: var(--theme-surface);
-  background: var(--theme-accent);
-  font-size: 18rpx;
-  white-space: nowrap;
 }
 .grid-label {
   color: var(--theme-text-secondary);

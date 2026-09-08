@@ -10,7 +10,9 @@ describe('MiniappAuthController', () => {
 
   it('rejects refresh when the trusted tenant header is missing', () => {
     expect(() =>
-      new MiniappAuthController().refresh(undefined, { refreshToken: 'current-refresh' }),
+      new MiniappAuthController().refresh(request(), undefined, {
+        refreshToken: 'current-refresh',
+      }),
     ).toThrow(BadRequestException);
   });
 
@@ -25,12 +27,9 @@ describe('MiniappAuthController', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
 
-    await new MiniappAuthController().refresh(
-      'tenant-a',
-      { refreshToken: 'current-refresh' },
-      'request-a',
-      'test-agent',
-    );
+    await new MiniappAuthController().refresh(request('request-a', 'test-agent'), 'tenant-a', {
+      refreshToken: 'current-refresh',
+    });
 
     const [url, init] = fetchMock.mock.calls[0] ?? [];
     const headers = new Headers(init?.headers);
@@ -71,4 +70,11 @@ function jsonResponse(payload: unknown): Response {
     status: 200,
     headers: { 'content-type': 'application/json' },
   });
+}
+
+function request(requestId?: string, userAgent?: string): SaasRequest {
+  return {
+    requestId,
+    header: (name: string) => (name === 'user-agent' ? userAgent : undefined),
+  } as SaasRequest;
 }

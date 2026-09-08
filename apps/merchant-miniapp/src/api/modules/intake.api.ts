@@ -1,5 +1,6 @@
 /** 商家商品入库 API：入库选项（分类/品牌/员工/回收类型/系列/型号）与提交入库。 */
 import type {
+  BrandDirectoryGroupResponse,
   BrandModelResponse,
   BrandSeriesResponse,
   CreateProductIntakeRequest,
@@ -7,102 +8,108 @@ import type {
   IntakeCategoryResponse,
   IntakeEmployeeResponse,
   ProductIntakeResponse,
+  ProductResponse,
   RecyclingTypeResponse,
+  UpdateProductAppraiserRequest,
 } from '@saas/contracts';
 
-import {
-  getMerchantAccessToken,
-  getMerchantApiBaseUrl,
-  getMerchantTenantId,
-} from '../../config/runtime';
-import { unwrapApiData } from '../envelope';
-import { MerchantApiError } from '../errors';
+import { request } from '../client';
 
-type QueryValue = string | number | boolean | undefined;
-
-function request<T>(
-  path: string,
-  method: 'GET' | 'POST' | 'PATCH' = 'GET',
-  data?: unknown,
-  query: Record<string, QueryValue> = {},
-): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    const accessToken = getMerchantAccessToken();
-    const tenantId = getMerchantTenantId();
-    if (!accessToken || !tenantId) {
-      reject(new MerchantApiError('请先登录店铺'));
-      return;
-    }
-    const queryString = Object.entries(query)
-      .filter((entry): entry is [string, Exclude<QueryValue, undefined>] => entry[1] !== undefined)
-      .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`)
-      .join('&');
-    void uni.request({
-      url: `${getMerchantApiBaseUrl()}${path}${queryString ? `?${queryString}` : ''}`,
-      method: method as UniApp.RequestOptions['method'],
-      data: data as UniApp.RequestOptions['data'],
-      header: {
-        Authorization: `Bearer ${accessToken}`,
-        'X-Tenant-Id': tenantId,
-        'X-Request-Id': `merchant-intake-${Date.now()}-${Math.random().toString(16).slice(2)}`,
-        'content-type': 'application/json',
-      },
-      timeout: 15_000,
-      success: (response) => {
-        if (response.statusCode >= 200 && response.statusCode < 300) {
-          resolve(unwrapApiData(response.data) as T);
-        } else reject(new MerchantApiError(errorMessage(response.data), response.statusCode));
-      },
-      fail: (failure) => reject(new MerchantApiError(failure.errMsg || '网络连接失败')),
-    });
-  });
-}
+const INTAKE_SOURCE = 'merchant-intake';
 
 /** 入库分类列表（箱包/珠宝/服饰/其他/配饰）。 */
 export function getIntakeCategories(): Promise<IntakeCategoryResponse[]> {
-  return request<IntakeCategoryResponse[]>('/commerce/intake-options/categories');
+  return request<IntakeCategoryResponse[]>({
+    path: '/commerce/intake-options/categories',
+    source: INTAKE_SOURCE,
+    fallbackMessage: '入库服务暂时不可用',
+  });
 }
 
 /** 品牌库列表。 */
 export function getIntakeBrands(): Promise<IntakeBrandResponse[]> {
-  return request<IntakeBrandResponse[]>('/commerce/intake-options/brands');
+  return request<IntakeBrandResponse[]>({
+    path: '/commerce/intake-options/brands',
+    source: INTAKE_SOURCE,
+    fallbackMessage: '入库服务暂时不可用',
+  });
+}
+
+/** 通讯录式品牌目录（A-Z 分组，可按分类/关键词过滤）。 */
+export function getIntakeBrandDirectory(
+  query: { categoryId?: string; keyword?: string } = {},
+): Promise<BrandDirectoryGroupResponse[]> {
+  return request<BrandDirectoryGroupResponse[]>({
+    path: '/commerce/intake-options/brand-directory',
+    query,
+    source: INTAKE_SOURCE,
+    fallbackMessage: '入库服务暂时不可用',
+  });
 }
 
 /** 店铺员工（鉴定/回收人员选项）。 */
 export function getIntakeEmployees(): Promise<IntakeEmployeeResponse[]> {
-  return request<IntakeEmployeeResponse[]>('/commerce/intake-options/employees');
+  return request<IntakeEmployeeResponse[]>({
+    path: '/commerce/intake-options/employees',
+    source: INTAKE_SOURCE,
+    fallbackMessage: '入库服务暂时不可用',
+  });
+}
+
+/** 修改商品鉴定人员（乐观锁 version；后端实现后启用）。 */
+export function updateProductAppraiser(
+  productId: string,
+  input: UpdateProductAppraiserRequest,
+): Promise<ProductResponse> {
+  return request<ProductResponse>({
+    method: 'PATCH',
+    path: `/commerce/products/${encodeURIComponent(productId)}/appraiser`,
+    data: input,
+    source: INTAKE_SOURCE,
+    fallbackMessage: '鉴定人员修改失败',
+  });
 }
 
 /** 回收类型选项。 */
 export function getRecyclingTypes(): Promise<RecyclingTypeResponse[]> {
-  return request<RecyclingTypeResponse[]>('/commerce/intake-options/recycling-types');
+  return request<RecyclingTypeResponse[]>({
+    path: '/commerce/intake-options/recycling-types',
+    source: INTAKE_SOURCE,
+    fallbackMessage: '入库服务暂时不可用',
+  });
 }
 
 /** 品牌下系列列表。 */
 export function getBrandSeries(brandId: string): Promise<BrandSeriesResponse[]> {
-  return request<BrandSeriesResponse[]>(
-    `/commerce/intake-options/brands/${encodeURIComponent(brandId)}/series`,
-  );
+  return request<BrandSeriesResponse[]>({
+    path: `/commerce/intake-options/brands/${encodeURIComponent(brandId)}/series`,
+    source: INTAKE_SOURCE,
+    fallbackMessage: '入库服务暂时不可用',
+  });
 }
 
-/** 品牌下型号列表。 */
-export function getBrandModels(brandId: string): Promise<BrandModelResponse[]> {
-  return request<BrandModelResponse[]>(
-    `/commerce/intake-options/brands/${encodeURIComponent(brandId)}/models`,
-  );
+/** 品牌下型号列表。可选 seriesId 过滤。 */
+export function getBrandModels(
+  brandId: string,
+  options: { seriesId?: string } = {},
+): Promise<BrandModelResponse[]> {
+  return request<BrandModelResponse[]>({
+    path: `/commerce/intake-options/brands/${encodeURIComponent(brandId)}/models`,
+    query: options,
+    source: INTAKE_SOURCE,
+    fallbackMessage: '入库服务暂时不可用',
+  });
 }
 
 /** 提交商品入库（幂等）。 */
 export function createProductIntake(
   input: CreateProductIntakeRequest,
 ): Promise<ProductIntakeResponse> {
-  return request<ProductIntakeResponse>('/commerce/product-intakes', 'POST', input);
-}
-
-function errorMessage(value: unknown): string {
-  if (typeof value === 'object' && value !== null && 'message' in value) {
-    const message = (value as { message?: unknown }).message;
-    if (typeof message === 'string') return message;
-  }
-  return '入库服务暂时不可用';
+  return request<ProductIntakeResponse>({
+    path: '/commerce/product-intakes',
+    method: 'POST',
+    data: input,
+    source: INTAKE_SOURCE,
+    fallbackMessage: '入库服务暂时不可用',
+  });
 }

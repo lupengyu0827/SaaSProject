@@ -335,6 +335,7 @@ export class ProductIntakeService {
               tags: input.tags ?? [],
               accessories: input.accessories ?? [],
             },
+            storageLocation: input.storageLocation?.trim() || null,
             status: input.action === 'stock_and_publish' ? 'active' : 'archived',
             createdBy: actorId,
             updatedBy: actorId,
@@ -501,6 +502,8 @@ type MediaGroup = {
 };
 
 function validateInput(input: CreateProductIntakeRequest): void {
+  if ((input.storageLocation?.trim().length ?? 0) > 100)
+    throw new ConflictException('商品库位最多 100 个字符');
   for (const field of MONEY_FIELDS) assertOptionalMoney(input[field], field);
   if (input.warrantyCard === 'absent' && input.warrantyCardYear !== undefined)
     throw new ConflictException('无保卡时不能填写保卡年份');
@@ -669,6 +672,7 @@ async function intakeResponse(
     officialGuidePrice: intake.officialGuidePrice.toFixed(2),
     productCode: intake.product.code,
     ownershipType: intake.ownershipType as ProductIntakeResponse['ownershipType'],
+    storageLocation: intake.product.storageLocation,
     stockQuantity: intake.stockQuantity,
     inventoryAgeWarningDays: intake.inventoryAgeWarningDays,
     totalCostPrice: intake.totalCostPrice.toFixed(2),

@@ -16,6 +16,8 @@ describe('public product response', () => {
     expect(serialized).not.toContain('serialNumber');
     expect(serialized).not.toContain('version');
     expect(serialized).not.toContain('deletedAt');
+    expect(serialized).not.toContain('storageLocation');
+    expect(serialized).not.toContain('intakeSummary');
   });
 });
 
@@ -51,6 +53,12 @@ function product(): ProductResponse {
       },
     ],
     images: [],
+    storageLocation: 'A-01-03',
+    intakeSummary: {
+      stockedAt: '2026-09-01T00:00:00.000Z',
+      appraiser: { id: 'employee-1', displayName: '鉴定员工' },
+      recycler: null,
+    },
     primaryImage: null,
     stockQty: 1,
     availableStockQty: 1,

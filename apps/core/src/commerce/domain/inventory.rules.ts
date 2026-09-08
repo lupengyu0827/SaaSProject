@@ -13,7 +13,8 @@ export function calculateInventoryBalance(
   let onHand = 0;
   let lockDelta = 0;
   for (const entry of entries) {
-    if (['in', 'out', 'adjustment', 'refund'].includes(entry.type)) onHand += entry.qtyChange;
+    if (['initial', 'in', 'out', 'adjustment', 'refund'].includes(entry.type))
+      onHand += entry.qtyChange;
     if (['lock', 'unlock'].includes(entry.type)) lockDelta += entry.qtyChange;
   }
   const locked = lockDelta === 0 ? 0 : -lockDelta;

@@ -23,7 +23,7 @@ export function demoImage(id: string): string {
   return '/static/demo/' + demo[index % demo.length] + '.jpg';
 }
 function absoluteImageUrl(url: string): string {
-  if (!url || url.startsWith('http') || url.startsWith('/static/')) return url;
+  if (!url.startsWith('/api/')) return url;
   return getApiBaseUrl() + url.replace(/^\/api/, '');
 }
 export function card(product: PublicProductResponse): ProductCard {

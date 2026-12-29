@@ -1,7 +1,8 @@
 /** 小程序运行时配置：集中管理环境配置与消费者会话存储。 */
 const ACCESS_TOKEN_STORAGE_KEY = 'saas.accessToken';
 const REFRESH_TOKEN_STORAGE_KEY = 'saas.refreshToken';
-const DEFAULT_API_BASE_URL = 'http://127.0.0.1:3000/api';
+const DEFAULT_API_BASE_URL = 'http://101.201.141.72/saas-api';
+const DEFAULT_DEMO_STORE_CODE = 's_ffcf4f72d9a94c1c';
 const STORE_CODE_STORAGE_KEY = 'saas.currentStoreCode';
 
 /** 获取 API Gateway 基础地址。 */
@@ -14,7 +15,7 @@ export function getCurrentStoreCode(): string | null {
   return (
     uni.getStorageSync<string>(STORE_CODE_STORAGE_KEY) ||
     import.meta.env.VITE_DEMO_STORE_CODE ||
-    null
+    DEFAULT_DEMO_STORE_CODE
   );
 }
 

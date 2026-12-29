@@ -169,6 +169,7 @@ function buildQueryString(query?: object): string {
 
 function extractErrorMessage(value: unknown, fallback = '服务暂时不可用，请稍后重试'): string {
   const payload = isErrorEnvelope(value) ? value : null;
+  if (payload?.code === 40100) return '账号或密码错误';
   if (payload?.message) return payload.message;
   if (typeof value === 'object' && value !== null && 'message' in value) {
     const message = (value as { message?: unknown }).message;

@@ -1,3 +1,4 @@
+import { PlatformMerchantsController } from './auth/platform-merchants.controller.js';
 import { type MiddlewareConsumer, Module, type NestModule } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 
@@ -25,7 +26,10 @@ import { ApiResponseInterceptor } from './http/api-response.interceptor.js';
 import { RequestLoggingMiddleware } from './http/request-logging.middleware.js';
 import { PublicStoreController } from './public-store/public-store.controller.js';
 import { MiniappCartController } from './cart/miniapp-cart.controller.js';
-import { MerchantPurchaseIntentController, MiniappPurchaseIntentController } from './purchase-intent/purchase-intent.controller.js';
+import {
+  MerchantPurchaseIntentController,
+  MiniappPurchaseIntentController,
+} from './purchase-intent/purchase-intent.controller.js';
 
 @Module({
   controllers: [
@@ -36,6 +40,7 @@ import { MerchantPurchaseIntentController, MiniappPurchaseIntentController } fro
     MiniappAuthController,
     AdminAuthController,
     AdminTenantController,
+    PlatformMerchantsController,
     MerchantAuthController,
     MediaProxyController,
     PublicStoreController,

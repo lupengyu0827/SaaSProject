@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { syncTab } from '../../utils/tab-bar';
 import { goDetail, demoImage } from '../../utils/catalog';
 import AppIcon from '../../components/AppIcon.vue';
 import { usePalette } from '../../theme';
@@ -17,6 +18,8 @@ import { createPurchaseIntent } from '../../api/modules/purchase-intent.api';
 import { isLoggedIn, requireLogin } from '../../composables/use-auth';
 import { formatCurrency } from '../../utils/product-view';
 
+const failedImages = ref<Record<string, boolean>>({});
+const qrFailed = ref(false);
 const cart = shallowRef<CartResponse | null>(null);
 const isLoading = ref(true);
 const errorMessage = ref<string | null>(null);
@@ -101,6 +104,7 @@ async function checkout(): Promise<void> {
       confirmText: '确认联系',
     });
     if (!consent.confirm) return;
+    qrFailed.value = false;
     contactResult.value = await createPurchaseIntent(
       `cart-${Date.now()}-${Math.random().toString(16).slice(2)}`,
     );
@@ -148,6 +152,7 @@ async function bootstrap(): Promise<void> {
 
 // tabBar 页面会被小程序缓存；每次从商品详情切回购物车都必须重新读取真实数据。
 onShow(() => {
+  syncTab(2);
   void bootstrap();
 });
 
@@ -189,10 +194,14 @@ const palette = usePalette();
 
         <view class="item-cover" @click="goDetail(item.productId)">
           <image
+            v-if="!failedImages[item.id] && (item.imageUrl || demoImage(item.productId))"
+            lazy-load webp
             class="item-img"
             :src="item.imageUrl || demoImage(item.productId)"
             mode="aspectFill"
+            @error="failedImages[item.id] = true"
           />
+          <view v-else class="img-placeholder">{{ item.productName[0] }}</view>
         </view>
 
         <view class="item-body">
@@ -243,11 +252,13 @@ const palette = usePalette();
         <text class="contact-title">店铺官方微信</text>
         <text class="risk">{{ contactResult.riskNotice }}</text>
         <image
-          class="qr"
+          v-if="!qrFailed" webp class="qr"
           :src="contactResult.contact.qrImageUrl"
           mode="aspectFit"
+          @error="qrFailed = true"
           @click="previewQr"
         />
+        <text v-else>二维码加载失败，请复制微信号</text>
         <text class="wechat-id">{{ contactResult.contact.wechatId }}</text>
         <text class="contact-summary">{{ contactResult.consultationSummary }}</text>
         <button class="copy" @click="copyWechat">复制微信号</button>
@@ -281,6 +292,7 @@ const palette = usePalette();
   color: var(--theme-surface);
 }
 .item-cover {
+  background: var(--theme-surface);
   width: 164rpx;
   height: 218rpx;
 }
@@ -353,6 +365,7 @@ const palette = usePalette();
   color: var(--muted);
 }
 .qr {
+  background: var(--theme-surface);
   width: 280rpx;
   height: 280rpx;
   flex-shrink: 0;

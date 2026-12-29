@@ -14,6 +14,7 @@ const loading = ref(true);
 const saving = ref(false);
 const error = ref('');
 const product = ref<PublicProductResponse>();
+const failedMedia = ref<Record<string, boolean>>({});
 const images = ref<string[]>([]);
 const currentImage = ref(0);
 const selectedSkuIndex = ref(-1);
@@ -53,7 +54,8 @@ async function loadProduct(query?: Record<string, unknown>) {
         ),
       ),
     ];
-    if (!images.value.length) images.value = [demoImage(id)];
+    if (!images.value.length && import.meta.env.VITE_USE_MOCK_DATA === 'true')
+      images.value = [demoImage(id)];
     selectedSkuIndex.value = data.variants.findIndex(
       (v) => v.id === query?.variant && v.availableStockQty > 0,
     );
@@ -111,7 +113,7 @@ const palette = usePalette();
               v-if="img"
               class="banner-img"
               :src="img"
-              mode="aspectFill"
+              mode="aspectFit" webp
               @error="onImageError(idx)"
             />
             <view v-else class="img-placeholder">{{ product.name[0] }}</view>
@@ -161,8 +163,11 @@ const palette = usePalette();
         <view v-if="!product.description" class="spec-empty">暂无商品详情</view>
         <text v-else class="desc-content">{{ product.description }}</text>
         <view v-for="media in product.detailMedia" :key="media.assetId">
-          <image v-if="media.type === 'image'" class="media" :src="media.url" mode="widthFix" />
-          <video v-else class="media" :src="media.url" controls />
+          <video v-if="media.type === 'video'" class="media" :src="media.url" controls />
+          <image
+            v-else-if="!failedMedia[media.assetId]" class="media" :src="media.url"
+            mode="widthFix" webp lazy-load @error="failedMedia[media.assetId] = true" />
+          <view v-else class="media img-placeholder">图片暂不可用</view>
         </view>
       </view>
     </view>
@@ -193,6 +198,7 @@ const palette = usePalette();
   margin: 0 -40rpx;
 }
 .banner-swiper {
+  background: var(--theme-surface);
   height: 820rpx;
 }
 .banner-img {
@@ -268,6 +274,8 @@ const palette = usePalette();
   padding-bottom: 200rpx !important;
 }
 .media {
+  height: 420rpx;
+  background: var(--theme-surface);
   width: 100%;
 }
 .buy-btn {

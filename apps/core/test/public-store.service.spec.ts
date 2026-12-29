@@ -29,7 +29,9 @@ describe('PublicTenantResolverService', () => {
       themeKey: 'dark',
     });
     expect(prisma.tenant.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { publicStoreCode: 's_0123456789abcdef', status: 'active' } }),
+      expect.objectContaining({
+        where: { publicStoreCode: 's_0123456789abcdef', status: 'active' },
+      }),
     );
   });
 
@@ -58,7 +60,10 @@ describe('PublicStoreService', () => {
         detailMedia: [{ assetId: 'asset-a', url: '/legacy' }],
       }),
     };
-    const service = new PublicStoreService(tenants as never, products as never);
+    const list = vi.fn().mockResolvedValue([]);
+    const service = new PublicStoreService(tenants as never, products as never, { list });
+    await service.listCategories('s_0123456789abcdef');
+    expect(list).toHaveBeenCalledWith('tenant-a');
     const result = await service.getProduct('s_0123456789abcdef', 'product-a');
     expect(products.getPublic).toHaveBeenCalledWith('tenant-a', 'product-a');
     expect(result).toMatchObject({

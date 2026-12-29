@@ -67,6 +67,7 @@ export interface MerchantSessionResponse extends AuthTokensResponse {
 
 /** 管理后台当前登录会话，供 Gateway 与 PC 端共享。 */
 export interface AdminSessionResponse {
+  platformAdmin?: boolean;
   user: {
     id: string;
     email: string;
@@ -157,4 +158,19 @@ export interface CreateAuditLogRequest {
   ip?: string;
   userAgent?: string;
   diff?: Record<string, unknown>;
+}
+
+export interface PlatformMerchant {
+  id: string;
+  name: string;
+  subdomain: string;
+  planName: string | null;
+  status: 'active' | 'suspended' | 'terminated';
+  contactEmail: string | null;
+  updatedAt: string;
+}
+export interface UpdatePlatformMerchant {
+  name: string;
+  status: 'active' | 'suspended';
+  updatedAt: string;
 }

@@ -1,4 +1,4 @@
-<!-- 消费者登录：生产走微信手机号授权，个人主体开发阶段可显式模拟授权。 -->
+<!-- 消费者登录：默认使用微信手机号授权，演示环境可显式模拟授权。 -->
 <script setup lang="ts">
 import { onLoad } from '@dcloudio/uni-app';
 import { MINIAPP_DEVELOPMENT_MOCK_PHONE_CODE } from '@saas/contracts';
@@ -8,7 +8,7 @@ import { ApiClientError } from '../../api/errors';
 import { ensureCustomerAccessToken } from '../../api/modules/auth.api';
 import { useAppTheme } from '../../composables/use-app-theme';
 import { useSafeArea } from '../../composables/use-safe-area';
-import { getAccessToken, getCurrentStoreCode } from '../../config/runtime';
+import { getAccessToken, getCurrentStoreCode, phoneMockEnabled } from '../../config/runtime';
 import { navigateAfterCustomerLogin } from './login-navigation';
 
 interface PhoneNumberAuthEvent {
@@ -21,8 +21,7 @@ interface AgreementChangeEvent {
 
 const { themeClass } = useAppTheme();
 const { statusBarHeight } = useSafeArea();
-const isDevelopmentPhoneMock =
-  import.meta.env.DEV && import.meta.env.VITE_ENABLE_WECHAT_PHONE_MOCK === 'true';
+const isDevelopmentPhoneMock = phoneMockEnabled();
 
 const isLoggingIn = ref(false);
 const hasAcceptedAgreement = ref(false);
@@ -86,7 +85,7 @@ function describePhoneAuthFailure(errMsg: string): string {
   if (normalized.includes('deny') || normalized.includes('cancel'))
     return '你取消了手机号授权，可重新勾选协议后再次授权。';
   if (normalized.includes('no permission') || normalized.includes('access denied'))
-    return '当前小程序主体未开通手机号快速验证，可在开发模式使用模拟授权。';
+    return '当前小程序主体未开通手机号快速验证，请联系店铺客服。';
   if (normalized.includes('freq') || normalized.includes('limit'))
     return '手机号授权请求过于频繁，请稍后再试。';
   if (normalized.includes('not support')) return '当前微信版本不支持手机号快速验证。';
@@ -205,7 +204,7 @@ onLoad((query) => {
 
         <view class="authorization-card">
           <text class="authorization-kicker">
-            {{ isDevelopmentPhoneMock ? '开发环境 · 模拟微信快捷绑定' : '微信账号快捷绑定' }}
+            {{ isDevelopmentPhoneMock ? '演示环境 · 模拟微信快捷绑定' : '微信账号快捷绑定' }}
           </text>
           <view class="phone-row">
             <view class="phone-glyph" aria-hidden="true" />

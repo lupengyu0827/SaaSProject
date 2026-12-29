@@ -1,9 +1,10 @@
 import type { PublicProductResponse } from '@saas/contracts';
+import { absolutePublicMediaUrl } from './product-view';
 import { computed, ref, type Ref, type ComputedRef } from 'vue';
 import { onShow, onReachBottom } from '@dcloudio/uni-app';
 import { listActiveProducts } from '../api/modules/product.api';
-import { getPublicStore } from '../api/modules/store.api';
-import { getApiBaseUrl, getCurrentStoreCode, resetToDefaultStoreCode } from '../config/runtime';
+import { getPublicStore, listPublicCategories } from '../api/modules/store.api';
+import { getCurrentStoreCode, resetToDefaultStoreCode } from '../config/runtime';
 import { ApiClientError } from '../api/errors';
 
 type ProductCard = PublicProductResponse & { imageUrl: string; subtitle: string };
@@ -19,17 +20,14 @@ interface Catalog {
 }
 const demo = ['bag', 'watch', 'shoes', 'hero'];
 export function demoImage(id: string): string {
+  if (import.meta.env.VITE_USE_MOCK_DATA !== 'true') return '';
   const index = Array.from(id).reduce((sum, c) => sum + c.charCodeAt(0), 0);
   return '/static/demo/' + demo[index % demo.length] + '.jpg';
-}
-function absoluteImageUrl(url: string): string {
-  if (!url.startsWith('/api/')) return url;
-  return getApiBaseUrl() + url.replace(/^\/api/, '');
 }
 export function card(product: PublicProductResponse): ProductCard {
   return {
     ...product,
-    imageUrl: absoluteImageUrl(
+    imageUrl: absolutePublicMediaUrl(
       product.primaryImage || product.images.find((i) => i.url)?.url || demoImage(product.id),
     ),
     subtitle: [product.attributes.material, product.attributes.color].filter(Boolean).join(' · '),
@@ -60,8 +58,8 @@ export function useStoreName(): Ref<string> {
   return name;
 }
 
-export const pendingCategory = ref('');
-export function useCatalog(paginate = true): Catalog {
+export const pendingCategory = ref<string | null>(null);
+export function useCatalog(category?: Ref<string>, pageSize = 20): Catalog {
   const products = ref<ReturnType<typeof card>[]>([]);
   const loading = ref(false);
   const error = ref('');
@@ -84,7 +82,8 @@ export function useCatalog(paginate = true): Catalog {
     try {
       const data = await listActiveProducts({
         page: page + 1,
-        pageSize: 20,
+        pageSize,
+        categoryId: category?.value || undefined,
         keyword: keyword || undefined,
         sortBy: 'createdAt',
         sortOrder: 'desc',
@@ -94,6 +93,7 @@ export function useCatalog(paginate = true): Catalog {
       total.value = data.list.length ? data.total : products.value.length;
       page = data.page;
     } catch (e) {
+      if (request !== version || code !== getCurrentStoreCode()) return;
       // 本地缓存的店铺码失效（404）时自动回落默认店重试一次，避免卡在“店铺不存在”。
       if (e instanceof ApiClientError && e.code === 40400 && resetToDefaultStoreCode()) {
         loading.value = false;
@@ -110,21 +110,30 @@ export function useCatalog(paginate = true): Catalog {
   function retry(): Promise<void> {
     return load(query, page > 0);
   }
-  if (paginate) onReachBottom(more);
+  onReachBottom(more);
   return { products, loading, error, total, hasMore, load, more, retry };
 }
 
-// 公开契约只返回分类和品牌 ID。没有可读名称时用序号显示，避免暴露内部编号。
-export function groupKey(p: PublicProductResponse): string {
-  if (p.categoryId) return 'category:' + p.categoryId;
-  if (p.brandId) return 'brand:' + p.brandId;
-  return 'tag:' + (p.attributes.material || p.attributes.color || '其他');
-}
-export function groupProducts(rows: PublicProductResponse[]): { id: string; name: string }[] {
-  return [...new Set(rows.map(groupKey))].map((id, index) => ({
-    id,
-    name: id.startsWith('tag:')
-      ? id.slice(4)
-      : (id.startsWith('category:') ? '分类 ' : '品牌 ') + (index + 1),
-  }));
+export function useCategories(): {
+  categories: Ref<Awaited<ReturnType<typeof listPublicCategories>>>;
+  failed: Ref<boolean>;
+  refreshCategories: () => Promise<void>;
+} {
+  const categories = ref<Awaited<ReturnType<typeof listPublicCategories>>>([]);
+  const failed = ref(false);
+  let version = 0;
+  async function refreshCategories(): Promise<void> {
+    const current = ++version;
+    const code = getCurrentStoreCode();
+    failed.value = false;
+    categories.value = [];
+    if (!code) return;
+    try {
+      const rows = await listPublicCategories(code);
+      if (current === version && code === getCurrentStoreCode()) categories.value = rows;
+    } catch {
+      if (current === version) failed.value = true;
+    }
+  }
+  return { categories, refreshCategories, failed };
 }

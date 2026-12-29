@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { syncTab } from '../../utils/tab-bar';
 import AppIcon from '../../components/AppIcon.vue';
 import { savedTheme, themes, usePalette } from '../../theme';
 
@@ -12,6 +13,7 @@ async function bootstrap() {
   loading.value = !(await requireLogin());
 }
 onShow(() => {
+  syncTab(3);
   void bootstrap();
 });
 function open(path: string) {

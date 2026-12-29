@@ -44,3 +44,12 @@
   border-radius: 50%;
   background: var(--theme-primary, #B8935E);
 }
+/* Extend the tap target into the gutter without moving the icons. */
+.tab::before {
+  content: '';
+  position: absolute;
+  top: -22rpx;
+  right: -28rpx;
+  bottom: -22rpx;
+  left: -28rpx;
+}

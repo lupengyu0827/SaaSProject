@@ -12,6 +12,7 @@ describe('WechatCodeExchangeAdapter phone number exchange', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     delete process.env.NODE_ENV;
     delete process.env.WECHAT_MINI_APP_ID;
     delete process.env.WECHAT_MINI_APP_SECRET;
@@ -20,8 +21,9 @@ describe('WechatCodeExchangeAdapter phone number exchange', () => {
     vi.unstubAllGlobals();
   });
 
-  it('returns a stable mock identity in development without calling WeChat', async () => {
-    process.env.NODE_ENV = 'development';
+  it('returns a stable mock identity with explicit opt-in without calling WeChat', async () => {
+    process.env.NODE_ENV = 'production';
+    vi.stubEnv('WECHAT_ALLOW_DEVELOPMENT_MOCK', 'true');
     process.env.WECHAT_DEVELOPMENT_MOCK_OPEN_ID = 'local-customer';
     const fetchMock = vi.fn<typeof fetch>();
     vi.stubGlobal('fetch', fetchMock);
@@ -40,8 +42,9 @@ describe('WechatCodeExchangeAdapter phone number exchange', () => {
     );
   });
 
-  it('returns the configured mock phone only in development', async () => {
-    process.env.NODE_ENV = 'development';
+  it('returns the configured mock phone only with explicit opt-in', async () => {
+    process.env.NODE_ENV = 'production';
+    vi.stubEnv('WECHAT_ALLOW_DEVELOPMENT_MOCK', 'true');
     process.env.WECHAT_DEVELOPMENT_MOCK_PHONE = '18812345678';
     const fetchMock = vi.fn<typeof fetch>();
     vi.stubGlobal('fetch', fetchMock);
@@ -52,8 +55,9 @@ describe('WechatCodeExchangeAdapter phone number exchange', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('does not accept the mock phone code outside development', async () => {
-    process.env.NODE_ENV = 'production';
+  it.each(['production', 'development'])('rejects mock by default in %s', async (env) => {
+    vi.stubEnv('WECHAT_ALLOW_DEVELOPMENT_MOCK', undefined);
+    process.env.NODE_ENV = env;
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse({ access_token: 'server-token', expires_in: 7200 }))

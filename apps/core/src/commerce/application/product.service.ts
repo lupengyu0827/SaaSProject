@@ -290,7 +290,7 @@ export class ProductService {
           id: { in: assetIds },
           tenantId,
           purpose: 'product',
-          status: { in: ['temporary', 'attached'] },
+          status: { in: ['temporary', 'confirmed', 'attached'] },
           deletedAt: null,
         },
         include: { productImage: true },

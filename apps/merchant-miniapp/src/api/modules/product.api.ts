@@ -3,6 +3,9 @@ import type {
   BindProductDraftMediaRequest,
   CatalogListQuery,
   CategoryResponse,
+  CreateCategoryRequest,
+  UpdateCategoryRequest,
+  DeleteCatalogItemResponse,
   CreateProductRestockRequest,
   ProductRestockResponse,
   CreateProductDraftRequest,
@@ -169,5 +172,29 @@ export function restockProduct(
     data: input,
     source: PRODUCT_SOURCE,
     fallbackMessage: '重新入库失败，请稍后重试',
+  });
+}
+
+export function createCategory(data: CreateCategoryRequest): Promise<CategoryResponse> {
+  return request<CategoryResponse>({
+    path: '/commerce/categories',
+    method: 'POST',
+    data,
+    source: PRODUCT_SOURCE,
+  });
+}
+export function updateCategory(id: string, data: UpdateCategoryRequest): Promise<CategoryResponse> {
+  return request<CategoryResponse>({
+    path: '/commerce/categories/' + encodeURIComponent(id),
+    method: 'PATCH',
+    data,
+    source: PRODUCT_SOURCE,
+  });
+}
+export function deleteCategory(id: string): Promise<DeleteCatalogItemResponse> {
+  return request<DeleteCatalogItemResponse>({
+    path: '/commerce/categories/' + encodeURIComponent(id),
+    method: 'DELETE',
+    source: PRODUCT_SOURCE,
   });
 }

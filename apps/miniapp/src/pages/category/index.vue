@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { syncTab } from '../../utils/tab-bar';
 import AppIcon from '../../components/AppIcon.vue';
 import { usePalette } from '../../theme';
 import { computed } from 'vue';
@@ -8,28 +9,32 @@ import { formatCurrency } from '../../utils/product-view';
 import { ref } from 'vue';
 import {
   useCatalog,
-  groupProducts,
-  groupKey,
+  useCategories,
   pendingCategory,
   goDetail,
   openSearch,
 } from '../../utils/catalog';
-const { products: rows, load, loading, error, retry, more, hasMore } = useCatalog();
+
 const selected = ref('');
+const { products, load, loading, error, retry, more, hasMore } = useCatalog(selected);
+const { categories, refreshCategories, failed } = useCategories();
 const all = { name: '全部', id: '' };
-const groups = computed(() => [all, ...groupProducts(rows.value)]);
+const groups = computed(() => [all, ...categories.value]);
 const active = computed(() => groups.value.find((g) => g.id === selected.value) || all);
-const products = computed(() =>
-  rows.value.filter((p) => !active.value.id || groupKey(p) === active.value.id),
-);
+function select(id: string) {
+  selected.value = id;
+  void uni.pageScrollTo({ scrollTop: 0, duration: 0 });
+  void load();
+}
 async function bootstrap() {
-  selected.value = pendingCategory.value;
-  pendingCategory.value = '';
+  const id = pendingCategory.value ?? selected.value;
+  pendingCategory.value = null;
+  await refreshCategories();
+  selected.value = categories.value.some((g) => g.id === id) ? id : '';
   await load();
-  while (!loading.value && selected.value && !active.value.id && hasMore.value && !error.value)
-    await more();
 }
 onShow(() => {
+  syncTab(1);
   void bootstrap();
 });
 
@@ -43,10 +48,11 @@ const palette = usePalette();
         :key="group.id"
         class="group font-serif-display"
         :class="{ selected: active.id === group.id }"
-        @click="selected = group.id"
+        @click="select(group.id)"
       >
         {{ group.name }}
       </view>
+      <view v-if="failed" class="group" @click="refreshCategories">重试分类</view>
     </scroll-view>
     <view class="collection">
       <view class="row">
@@ -62,6 +68,7 @@ const palette = usePalette();
             :src="item.imageUrl"
             mode="aspectFill"
             class="product-img"
+            lazy-load webp
             @error="item.imageUrl = ''"
           />
           <view v-else class="img-placeholder">{{ item.name[0] }}</view>
@@ -111,6 +118,7 @@ const palette = usePalette();
   margin: 56rpx 0 88rpx;
 }
 .photo {
+  background: var(--theme-surface);
   height: 590rpx;
 }
 .rail {

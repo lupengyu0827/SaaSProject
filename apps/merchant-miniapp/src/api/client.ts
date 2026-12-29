@@ -22,7 +22,7 @@ import { MerchantApiError } from './errors';
 
 export interface MerchantRequestOptions {
   path: string;
-  method?: 'GET' | 'POST' | 'PUT' | 'PATCH';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   data?: unknown;
   /** URL 查询参数；undefined/null 值自动剔除。 */
   query?: object;

@@ -7,6 +7,7 @@ import { CartService } from '../src/commerce/application/cart.service.js';
 import { PrivateSaleService } from '../src/commerce/application/private-sale.service.js';
 import { ProductReservationService } from '../src/commerce/application/product-reservation.service.js';
 import { ProductService } from '../src/commerce/application/product.service.js';
+import { PublicCategories } from '../src/commerce/infrastructure/public-categories.js';
 import { PublicStoreService } from '../src/commerce/application/public-store.service.js';
 import { PurchaseIntentService } from '../src/commerce/application/purchase-intent.service.js';
 import { PrismaCartRepository } from '../src/commerce/infrastructure/prisma-cart.repository.js';
@@ -53,6 +54,7 @@ describe.runIf(runDatabaseE2e)('first batch two-tenant regression', () => {
     stores = new PublicStoreService(
       new PublicTenantResolverService(prisma),
       new ProductService(prisma),
+      new PublicCategories(prisma),
     );
     media = new PrismaMediaRepository(prisma);
     tenantA = await createTenantFixture(prisma, runId, 'A');

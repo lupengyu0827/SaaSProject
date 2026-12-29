@@ -1,8 +1,10 @@
+import { PublicCategories } from '../infrastructure/public-categories.js';
 import { Inject, Injectable } from '@nestjs/common';
 import type {
   PublicStoreProductListQuery,
   PublicStoreProductPageResponse,
   PublicStoreProductResponse,
+  PublicStoreCategoryResponse,
   PublicStoreResponse,
 } from '@saas/contracts';
 
@@ -15,7 +17,12 @@ export class PublicStoreService {
     @Inject(PublicTenantResolverService)
     private readonly tenants: PublicTenantResolverService,
     @Inject(ProductService) private readonly products: ProductService,
+    @Inject(PublicCategories) private readonly categories: Pick<PublicCategories, 'list'>,
   ) {}
+  async listCategories(storeCode: string): Promise<PublicStoreCategoryResponse[]> {
+    const store = await this.tenants.resolve(storeCode);
+    return this.categories.list(store.tenantId);
+  }
 
   async getStore(storeCode: string): Promise<PublicStoreResponse> {
     const store = await this.tenants.resolve(storeCode);
@@ -34,7 +41,11 @@ export class PublicStoreService {
   ): Promise<PublicStoreProductPageResponse> {
     const store = await this.tenants.resolve(storeCode);
     const page = await this.products.listPublic(store.tenantId, query);
-    return { ...page, storeCode: store.storeCode, list: page.list.map((item) => rewriteMedia(item, store.storeCode)) };
+    return {
+      ...page,
+      storeCode: store.storeCode,
+      list: page.list.map((item) => rewriteMedia(item, store.storeCode)),
+    };
   }
 
   async getProduct(storeCode: string, productId: string): Promise<PublicStoreProductResponse> {
@@ -51,14 +62,13 @@ export class PublicStoreService {
   }
 }
 
-function rewriteMedia<T extends {
-  detailMedia: Array<{ assetId: string; url: string }>;
-  images?: Array<{ mediaAssetId?: string | null; url: string }>;
-  primaryImage?: string | null;
-}>(
-  product: T,
-  storeCode: string,
-): T {
+function rewriteMedia<
+  T extends {
+    detailMedia: Array<{ assetId: string; url: string }>;
+    images?: Array<{ mediaAssetId?: string | null; url: string }>;
+    primaryImage?: string | null;
+  },
+>(product: T, storeCode: string): T {
   const sourceImages = product.images ?? [];
   const images = sourceImages.map((image) => {
     const assetId = image.mediaAssetId ?? mediaAssetIdFromUrl(image.url);
@@ -71,9 +81,7 @@ function rewriteMedia<T extends {
   return {
     ...product,
     ...(product.images ? { images } : {}),
-    primaryImage: primaryAssetId
-      ? publicMediaUrl(storeCode, primaryAssetId)
-      : product.primaryImage,
+    primaryImage: primaryAssetId ? publicMediaUrl(storeCode, primaryAssetId) : product.primaryImage,
     detailMedia: product.detailMedia.map((media) => ({
       ...media,
       url: publicMediaUrl(storeCode, media.assetId),

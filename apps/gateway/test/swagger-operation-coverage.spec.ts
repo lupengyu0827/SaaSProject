@@ -7,6 +7,7 @@ const root = resolve(process.cwd(), 'src');
 const controllers = [
   'auth/admin-auth.controller.ts',
   'auth/admin-tenant.controller.ts',
+  'auth/platform-merchants.controller.ts',
   'auth/merchant-auth.controller.ts',
   'auth/miniapp-auth.controller.ts',
   'cart/miniapp-cart.controller.ts',

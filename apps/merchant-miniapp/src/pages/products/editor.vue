@@ -336,6 +336,22 @@ onLoad((query) => {
   void loadDraft();
 });
 onShow(restoreUploadedItems);
+let refreshCatalog = false;
+function manageCategories(): void {
+  refreshCatalog = true;
+  void uni.navigateTo({ url: '/pages/products/categories' });
+}
+async function refreshEditorCategories(): Promise<void> {
+  if (!refreshCatalog) return;
+  refreshCatalog = false;
+  try {
+    categories.value = (await listCategories()).filter(c => c.status === 'active' && !c.deletedAt);
+    if (!categories.value.some(c => c.id === form.categoryId)) form.categoryId = '';
+  } catch {
+    void uni.showToast({ title: '分类刷新失败', icon: 'none' });
+  }
+}
+onShow(() => { void refreshEditorCategories(); });
 onHide(() => void saveNow());
 onUnload(() => {
   if (saveTimer) {
@@ -408,6 +424,7 @@ onUnload(() => {
         </view>
         <view class="field">
           <text class="label">商品分类</text>
+          <up-button size="small" @click="manageCategories">管理分类</up-button>
           <picker
             :range="categories"
             range-key="name"
@@ -415,7 +432,7 @@ onUnload(() => {
             @change="handleCategoryChange"
           >
             <view class="input-shell picker-display">{{
-              categories[selectedCategoryIndex]?.name ?? '请选择分类'
+              form.categoryId ? categories[selectedCategoryIndex]?.name ?? '请选择分类' : '请选择分类'
             }}</view>
           </picker>
         </view>

@@ -1,3 +1,5 @@
+import { PlatformMerchants } from './infrastructure/platform-merchants.js';
+import { PlatformMerchantsController } from './interfaces/platform-merchants.controller.js';
 import { Module } from '@nestjs/common';
 
 import { RegisterTenantService } from './application/register-tenant.service.js';
@@ -15,8 +17,15 @@ import { PublicTenantResolverService } from './application/public-tenant-resolve
 
 @Module({
   imports: [BillingModule],
-  controllers: [TenantController, RbacController, AuditController, RlsProbeController],
+  controllers: [
+    PlatformMerchantsController,
+    TenantController,
+    RbacController,
+    AuditController,
+    RlsProbeController,
+  ],
   providers: [
+    PlatformMerchants,
     RegisterTenantService,
     TenantAccessService,
     TenantContextResolver,

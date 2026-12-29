@@ -17,6 +17,9 @@ const MEDIA_SOURCE = 'merchant-media';
 export function createMediaUploadSession(
   input: CreateMediaUploadSessionRequest,
 ): Promise<MediaUploadSessionResponse> {
+  if (input.purpose === 'product' && (input.mimeType === 'image/webp' || /\.webp$/i.test(input.fileName))) {
+    return Promise.reject(new Error('为兼容微信客户端，请先将 WebP 转为 JPG 或 PNG'));
+  }
   return request<MediaUploadSessionResponse>({
     path: '/media/upload-sessions',
     method: 'POST',

@@ -23,6 +23,7 @@ Component({
     },
     switchTab(e) {
       const index = e.currentTarget.dataset.index
+      this.syncSelected()
       if (index === this.data.selected) return
       wx.switchTab({ url: this.data.tabs[index].pagePath })
     }

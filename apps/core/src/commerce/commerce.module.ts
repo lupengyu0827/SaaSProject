@@ -1,3 +1,4 @@
+import { PublicCategories } from './infrastructure/public-categories.js';
 import { Module } from '@nestjs/common';
 
 import { CatalogService } from './application/catalog.service.js';
@@ -45,6 +46,7 @@ import { PrismaPrivateSaleRepository } from './infrastructure/prisma-private-sal
   imports: [TenantModule],
   controllers: [CommerceController, PaymentCallbackController, PublicStoreController],
   providers: [
+    PublicCategories,
     CatalogService,
     ProductService,
     InventoryService,

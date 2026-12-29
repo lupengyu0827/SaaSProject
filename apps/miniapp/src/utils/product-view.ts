@@ -26,8 +26,8 @@ export function getPrimaryImage(product: PublicProductResponse): string | null {
 
 /** 公开媒体接口返回相对路径时，统一拼接 Gateway 地址供小程序媒体组件加载。 */
 export function absolutePublicMediaUrl(url: string): string {
-  if (url.startsWith('http') || url.startsWith('/static/')) return url;
-  return `${getApiBaseUrl()}${url.replace(/^\/api/, '')}`;
+  if (!url || /^https?:\/\//i.test(url) || url.startsWith('/static/')) return url;
+  return `${getApiBaseUrl()}/${url.replace(/^\/?(?:api\/)?/, '')}`;
 }
 
 /** 将 SKU specs 转成短文本。 */

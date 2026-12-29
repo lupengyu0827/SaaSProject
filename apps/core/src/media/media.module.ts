@@ -38,7 +38,7 @@ export class MediaModule {}
 function mediaStorageFromEnvironment(): MediaStoragePort {
   const driver = process.env.MEDIA_STORAGE_DRIVER ?? 'local';
   if (driver === 's3') return new S3MediaStorageAdapter();
-  if (driver === 'local' && process.env.NODE_ENV !== 'production') {
+  if (driver === 'local' && (process.env.NODE_ENV !== 'production' || process.env.MEDIA_ALLOW_LOCAL_IN_PRODUCTION === 'true')) {
     return new LocalMediaStorageAdapter();
   }
   throw new Error(

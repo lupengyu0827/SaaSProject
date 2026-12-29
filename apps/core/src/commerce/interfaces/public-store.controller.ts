@@ -4,6 +4,7 @@ import type {
   PublicStoreProductPageResponse,
   PublicStoreProductResponse,
   PublicStoreResponse,
+  PublicStoreCategoryResponse,
 } from '@saas/contracts';
 
 import { PublicStoreService } from '../application/public-store.service.js';
@@ -17,6 +18,10 @@ export class PublicStoreController {
     return this.stores.getStore(storeCode);
   }
 
+  @Get(':storeCode/categories')
+  listCategories(@Param('storeCode') storeCode: string): Promise<PublicStoreCategoryResponse[]> {
+    return this.stores.listCategories(storeCode);
+  }
   @Get(':storeCode/products')
   listProducts(
     @Param('storeCode') storeCode: string,

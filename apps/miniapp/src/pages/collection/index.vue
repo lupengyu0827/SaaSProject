@@ -72,6 +72,7 @@ const palette = usePalette();
               class="product-img"
               :src="item.imageUrl"
               mode="aspectFill"
+              lazy-load webp
               @error="item.imageUrl = ''"
             />
             <view v-else class="img-placeholder">{{ item.name[0] }}</view>

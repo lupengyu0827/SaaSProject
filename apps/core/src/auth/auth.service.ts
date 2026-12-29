@@ -152,7 +152,10 @@ export class AuthService {
         userRoles: {
           select: {
             role: {
-              select: { permissions: { select: { permission: { select: { key: true } } } } },
+              select: {
+                code: true,
+                permissions: { select: { permission: { select: { key: true } } } },
+              },
             },
           },
         },
@@ -167,6 +170,9 @@ export class AuthService {
       ),
     ];
     return {
+      platformAdmin:
+        tenantId === process.env.PLATFORM_TENANT_ID &&
+        user.userRoles.some(({ role }) => role.code === 'platform_admin'),
       user: { id: user.id, email: user.email, displayName: user.displayName },
       tenant: {
         id: user.tenant.id,

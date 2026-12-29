@@ -21,6 +21,7 @@ export const router = createRouter({
       component: async (): Promise<Component> =>
         (await import('../layouts/AdminLayout.vue')).default,
       children: [
+        {path:"merchants",name:"merchants",component:async():Promise<Component>=>(await import("../views/operations/Merchants.vue")).default},
         {
           path: '',
           name: 'dashboard',

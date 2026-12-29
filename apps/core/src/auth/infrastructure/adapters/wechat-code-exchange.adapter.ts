@@ -41,7 +41,7 @@ export class WechatCodeExchangeAdapter implements WechatIdentityPort {
     code: string,
     options: WechatCodeExchangeOptions = {},
   ): Promise<WechatIdentity> {
-    if (options.allowDevelopmentMock && isNonProductionRuntime()) {
+    if (options.allowDevelopmentMock && mockEnabled()) {
       return {
         openId: process.env.WECHAT_DEVELOPMENT_MOCK_OPEN_ID ?? DEFAULT_DEVELOPMENT_MOCK_OPEN_ID,
       };
@@ -149,14 +149,14 @@ export class WechatCodeExchangeAdapter implements WechatIdentityPort {
 
 /**
  * 个人主体无法开通手机号快速验证时的本地联调入口。
- * 专用模拟 code 在生产环境永远无效，生产请求仍必须经过微信服务端交换。
+ * 仅显式开启演示开关时接受专用模拟 code，真实授权请求仍必须经过微信服务端交换。
  */
 function isDevelopmentMockPhoneCode(phoneCode: string): boolean {
-  return isNonProductionRuntime() && phoneCode === MINIAPP_DEVELOPMENT_MOCK_PHONE_CODE;
+  return mockEnabled() && phoneCode === MINIAPP_DEVELOPMENT_MOCK_PHONE_CODE;
 }
 
-function isNonProductionRuntime(): boolean {
-  return process.env.NODE_ENV !== 'production';
+function mockEnabled(): boolean {
+  return process.env.WECHAT_ALLOW_DEVELOPMENT_MOCK === 'true';
 }
 
 function readDevelopmentMockPhone(): string {

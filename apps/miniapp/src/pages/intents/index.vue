@@ -29,7 +29,8 @@ onPullDownRefresh(() => { void load(); });
     <view class="notice">这里展示商家登记的联系与成交状态。平台未代收款，不提供交易担保、物流或退款承诺。</view>
     <view v-if="!loading&&!list.length" class="empty">暂无联系购买记录</view>
     <view v-for="item in list" :key="item.id" class="card">
-      <image v-if="item.imageUrl" class="photo" :src="item.imageUrl" mode="aspectFill" />
+      <image v-if="item.imageUrl" class="photo" :src="item.imageUrl" mode="aspectFill" lazy-load webp @error="item.imageUrl = null" />
+      <view v-else class="photo"><view class="img-placeholder">{{ item.productName[0] }}</view></view>
       <view class="info"><view class="head"><text class="name">{{item.productName}}</text><text class="status">{{labels[item.status]}}</text></view><text class="price">{{formatCurrency(item.displayPrice)}}</text><text class="reason">{{reason(item)}}</text><text v-if="item.privateSaleReceiptNo" class="receipt">成交登记号 {{item.privateSaleReceiptNo}}</text><text class="time">{{new Date(item.updatedAt).toLocaleString()}}</text></view>
     </view>
   </view>

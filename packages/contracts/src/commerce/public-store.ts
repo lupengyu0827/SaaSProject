@@ -29,3 +29,10 @@ export interface PublicStoreProductResponse {
   product: PublicProductResponse;
   sharePath: string;
 }
+
+export interface PublicStoreCategoryResponse {
+  id: string;
+  name: string;
+  sortOrder: number;
+  productCount: number;
+}

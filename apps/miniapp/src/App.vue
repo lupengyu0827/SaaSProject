@@ -160,6 +160,7 @@ page {
   align-items: start;
 }
 .product-cover {
+  background: var(--theme-surface);
   height: 400rpx;
 }
 .product-img,

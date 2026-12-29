@@ -4,6 +4,7 @@ import type {
   PublicStoreProductPageResponse,
   PublicStoreProductResponse,
   PublicStoreResponse,
+  PublicStoreCategoryResponse,
 } from '@saas/contracts';
 
 import { CoreProxyService } from '../infrastructure/core-proxy.service.js';
@@ -22,7 +23,10 @@ export class PublicStoreController {
   constructor(@Inject(CoreProxyService) private readonly core: CoreProxyService) {}
 
   @Get(':storeCode')
-  @ApiOperation({ summary: '查询公开店铺', description: '通过不可猜测的 storeCode 返回消费者可见店铺资料。' })
+  @ApiOperation({
+    summary: '查询公开店铺',
+    description: '通过不可猜测的 storeCode 返回消费者可见店铺资料。',
+  })
   @ApiParam({ name: 'storeCode', example: 's_0123456789abcdef' })
   @ApiOkResponse({
     description: '公开店铺资料、主题和分享路径',
@@ -40,8 +44,16 @@ export class PublicStoreController {
     return this.core.publicRequest(`/stores/${encodeURIComponent(storeCode)}`);
   }
 
+  @Get(':storeCode/categories')
+  @ApiOperation({ summary: '查询店铺公开分类与在售数量' })
+  listCategories(@Param('storeCode') storeCode: string): Promise<PublicStoreCategoryResponse[]> {
+    return this.core.publicRequest(`/stores/${encodeURIComponent(storeCode)}/categories`);
+  }
   @Get(':storeCode/products')
-  @ApiOperation({ summary: '查询店铺在售商品', description: '分页返回指定公开店铺内消费者可见的在售商品。' })
+  @ApiOperation({
+    summary: '查询店铺在售商品',
+    description: '分页返回指定公开店铺内消费者可见的在售商品。',
+  })
   @ApiParam({ name: 'storeCode', example: 's_0123456789abcdef' })
   @ApiQuery({ name: 'page', required: false, type: Number, minimum: 1 })
   @ApiQuery({ name: 'pageSize', required: false, type: Number, minimum: 1, maximum: 100 })
@@ -65,7 +77,10 @@ export class PublicStoreController {
   }
 
   @Get(':storeCode/products/:productId')
-  @ApiOperation({ summary: '查询公开商品详情', description: '返回指定店铺内在售商品详情，并校验店铺与商品归属。' })
+  @ApiOperation({
+    summary: '查询公开商品详情',
+    description: '返回指定店铺内在售商品详情，并校验店铺与商品归属。',
+  })
   @ApiParam({ name: 'storeCode', example: 's_0123456789abcdef' })
   @ApiParam({ name: 'productId', format: 'uuid' })
   @ApiOkResponse({ description: '店铺内在售商品详情及分享路径' })
@@ -79,7 +94,10 @@ export class PublicStoreController {
   }
 
   @Get(':storeCode/media/:assetId/content')
-  @ApiOperation({ summary: '读取店铺公开媒体', description: '仅允许读取绑定到该店铺在售商品的公开图片或视频。' })
+  @ApiOperation({
+    summary: '读取店铺公开媒体',
+    description: '仅允许读取绑定到该店铺在售商品的公开图片或视频。',
+  })
   @ApiParam({ name: 'storeCode', example: 's_0123456789abcdef' })
   @ApiParam({ name: 'assetId', format: 'uuid' })
   async media(
@@ -92,9 +110,7 @@ export class PublicStoreController {
       `${coreBaseUrl}/api/internal/media/public/stores/${encodeURIComponent(storeCode)}/assets/${encodeURIComponent(assetId)}/content`,
     );
     if (!upstream.ok) {
-      const payload: unknown = await upstream
-        .json()
-        .catch(() => ({ message: '公开媒体读取失败' }));
+      const payload: unknown = await upstream.json().catch(() => ({ message: '公开媒体读取失败' }));
       throw new HttpException(payload as object, upstream.status);
     }
     response.type(upstream.headers.get('content-type') ?? 'application/octet-stream');

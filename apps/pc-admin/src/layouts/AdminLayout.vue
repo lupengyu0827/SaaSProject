@@ -99,6 +99,7 @@ const isCollapse = ref(false);
 
 const menuGroups = computed<MenuGroup[]>(() => {
   const groups: MenuGroup[] = [{ title: '概览', items: [{ label: '经营概览', to: '/', icon: 'dashboard' }] }];
+  if(authStore.session?.platformAdmin) groups.push({title:"平台",items:[{label:"商家管理",to:"/merchants",icon:"user"}]});
   if (authStore.hasPermission('products.read')) {
     groups.push({
       title: '商品',

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { syncTab } from '../../utils/tab-bar';
 import AppIcon from '../../components/AppIcon.vue';
 import { usePalette } from '../../theme';
 import { computed } from 'vue';
@@ -9,22 +10,28 @@ import { ref } from 'vue';
 import { onPullDownRefresh } from '@dcloudio/uni-app';
 import {
   useCatalog,
-  groupProducts,
+  useCategories,
   pendingCategory,
   goDetail,
   openSearch,
   useStoreName,
 } from '../../utils/catalog';
 import { useSafeArea } from '../../composables/use-safe-area';
-const { products, load, loading, error, retry } = useCatalog(false);
+const { products, load, loading, error, retry, hasMore, more } = useCatalog(undefined, 10);
 const statusBar = useSafeArea().statusBarHeight + 8;
 const brand = useStoreName();
 const coverFailed = ref(false);
 const cover = computed(() =>
-  coverFailed.value ? '' : products.value[0]?.imageUrl || '/static/demo/hero.jpg',
+  coverFailed.value
+    ? ''
+    : products.value[0]?.imageUrl ||
+      (import.meta.env.VITE_USE_MOCK_DATA === 'true' ? '/static/demo/hero.jpg' : ''),
 );
-const categories = computed(() => groupProducts(products.value));
-const featured = computed(() => products.value.slice(0, 4));
+const { categories, refreshCategories, failed } = useCategories();
+const sections = computed(() => {
+  const first = products.value.slice(0, 4);
+  return products.value.length > 10 ? [first, products.value.slice(10)] : [first];
+});
 const arrivals = computed(() => products.value.slice(0, 10));
 function openCategory(id: string) {
   pendingCategory.value = id;
@@ -35,9 +42,10 @@ function collection() {
 }
 async function refresh() {
   coverFailed.value = false;
-  await load();
+  await Promise.all([load(), refreshCategories()]);
 }
 onShow(() => {
+  syncTab(0);
   void refresh();
 });
 onPullDownRefresh(async () => {
@@ -52,7 +60,7 @@ const palette = usePalette();
     <view class="hero">
       <image
         v-if="cover"
-        class="cover"
+        class="cover" webp
         :src="cover"
         mode="aspectFill"
         @error="coverFailed = true"
@@ -74,6 +82,7 @@ const palette = usePalette();
     <view class="edition">
       <scroll-view scroll-x class="tabs">
         <text class="tab active" @click="openCategory('')">新品上市</text>
+        <text v-if="failed" class="tab" @click="refreshCategories">重试分类</text>
         <text v-for="item in categories" :key="item.id" class="tab" @click="openCategory(item.id)">
           {{ item.name }}
         </text>
@@ -91,47 +100,61 @@ const palette = usePalette();
       <view v-if="!products.length" class="state-box" @click="retry">
         {{ loading ? '加载中…' : error || '暂无在售商品' }} · 点击刷新
       </view>
-      <view class="product-grid">
-        <view
-          v-for="item in featured"
-          :key="item.id"
-          class="product-card"
-          @click="goDetail(item.id)"
-        >
-          <view class="product-cover">
-            <image
-              v-if="item.imageUrl"
-              class="product-img"
-              :src="item.imageUrl"
-              mode="aspectFill"
-              @error="item.imageUrl = ''"
-            />
-            <view v-else class="img-placeholder">{{ item.name[0] }}</view>
+      <template v-for="(section, sectionIndex) in sections" :key="sectionIndex">
+        <view class="product-grid">
+          <view
+            v-for="item in section"
+            :key="item.id"
+            class="product-card"
+            @click="goDetail(item.id)"
+          >
+            <view class="product-cover">
+              <image
+                v-if="item.imageUrl"
+                class="product-img"
+                :src="item.imageUrl"
+                mode="aspectFill"
+                lazy-load webp
+                @error="item.imageUrl = ''"
+              />
+              <view v-else class="img-placeholder">{{ item.name[0] }}</view>
+            </view>
+            <view class="product-name">{{ item.name }}</view>
+            <text class="muted">{{ formatCurrency(item.minimumPrice) }}</text>
           </view>
-          <view class="product-name">{{ item.name }}</view>
-          <text class="muted">{{ formatCurrency(item.minimumPrice) }}</text>
         </view>
+        <template v-if="sectionIndex === 0">
+          <text class="eyebrow">Just Arrived</text>
+          <text class="title">本季新作</text>
+          <scroll-view scroll-x class="arrivals">
+            <view
+              v-for="item in arrivals"
+              :key="item.id"
+              class="arrival"
+              @click="goDetail(item.id)"
+            >
+              <view class="thumb">
+                <image
+                  v-if="item.imageUrl"
+                  class="product-img"
+                  :src="item.imageUrl"
+                  mode="aspectFill"
+                  lazy-load webp
+                  @error="item.imageUrl = ''"
+                />
+                <view v-else class="img-placeholder">{{ item.name[0] }}</view>
+              </view>
+              <view>
+                {{ item.name }}
+                <view class="muted">{{ formatCurrency(item.minimumPrice) }}</view>
+              </view>
+            </view>
+          </scroll-view>
+        </template>
+      </template>
+      <view v-if="products.length && (hasMore || error)" class="load-more" @click="more()">
+        {{ loading ? '加载中…' : error ? '加载失败，点击重试' : '加载更多' }}
       </view>
-      <text class="eyebrow">Just Arrived</text>
-      <text class="title">本季新作</text>
-      <scroll-view scroll-x class="arrivals">
-        <view v-for="item in arrivals" :key="item.id" class="arrival" @click="goDetail(item.id)">
-          <view class="thumb">
-            <image
-              v-if="item.imageUrl"
-              class="product-img"
-              :src="item.imageUrl"
-              mode="aspectFill"
-              @error="item.imageUrl = ''"
-            />
-            <view v-else class="img-placeholder">{{ item.name[0] }}</view>
-          </view>
-          <view>
-            {{ item.name }}
-            <view class="muted">{{ formatCurrency(item.minimumPrice) }}</view>
-          </view>
-        </view>
-      </scroll-view>
     </view>
   </view>
 </template>
@@ -154,6 +177,7 @@ const palette = usePalette();
 }
 .cover,
 .veil {
+  pointer-events: none;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -232,11 +256,12 @@ const palette = usePalette();
   margin-right: 40rpx;
 }
 .thumb {
+  background: var(--theme-surface);
   width: 160rpx;
   height: 200rpx;
 }
 
 .home {
-  padding-bottom: 220rpx;
+  padding-bottom: calc(220rpx + env(safe-area-inset-bottom));
 }
 </style>

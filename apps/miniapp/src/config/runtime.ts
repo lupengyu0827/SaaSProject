@@ -63,3 +63,7 @@ export function clearCustomerSession(): void {
   uni.removeStorageSync(ACCESS_TOKEN_STORAGE_KEY);
   uni.removeStorageSync(REFRESH_TOKEN_STORAGE_KEY);
 }
+
+export function phoneMockEnabled(): boolean {
+  return import.meta.env.VITE_ENABLE_WECHAT_PHONE_MOCK === 'true';
+}

@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { ProductService } from '../src/commerce/application/product.service.js';
+import { PublicCategories } from '../src/commerce/infrastructure/public-categories.js';
 import { PublicStoreService } from '../src/commerce/application/public-store.service.js';
 import { PrismaService } from '../src/shared/infrastructure/prisma/prisma.service.js';
 import { PublicTenantResolverService } from '../src/tenant/application/public-tenant-resolver.service.js';
@@ -46,6 +47,7 @@ describe.runIf(runDatabaseE2e)('public store tenant routing database flow', () =
     stores = new PublicStoreService(
       new PublicTenantResolverService(prisma),
       new ProductService(prisma),
+      new PublicCategories(prisma),
     );
   });
 
@@ -57,12 +59,32 @@ describe.runIf(runDatabaseE2e)('public store tenant routing database flow', () =
         await tx.inventoryTransaction.deleteMany({ where: { tenantId } });
         await tx.productVariant.deleteMany({ where: { tenantId } });
         await tx.product.deleteMany({ where: { tenantId } });
+        await tx.category.deleteMany({ where: { tenantId } });
       });
     }
     await prisma.tenant.deleteMany({ where: { id: { in: [tenantA, tenantB] } } });
     await prisma.$disconnect();
   });
 
+  it('isolates active categories and counts only public products', async () => {
+    for (const [tenantId, productId] of [
+      [tenantA, productA],
+      [tenantB, productB],
+    ] as const) {
+      await prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SELECT set_config('app.current_tenant_id', ${tenantId}, true)`;
+        const row = await tx.category.create({ data: { tenantId, name: tenantId } });
+        await tx.category.create({ data: { tenantId, name: 'hidden', status: 'inactive' } });
+        await tx.product.updateMany({
+          where: { tenantId, id: { in: [productId, draftA] } },
+          data: { categoryId: row.id },
+        });
+      });
+    }
+    expect(await stores.listCategories(storeA)).toMatchObject([
+      { name: tenantA, sortOrder: 0, productCount: 1 },
+    ]);
+  });
   it('lists only products from the store resolved by storeCode', async () => {
     await expect(stores.getStore(storeA)).resolves.toMatchObject({
       storeCode: storeA,

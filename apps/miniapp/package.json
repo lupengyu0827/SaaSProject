@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "uni build -p mp-weixin",
-    "dev": "uni -p mp-weixin",
-    "dev:mp-weixin": "uni -p mp-weixin",
+    "build": "node scripts/restore-demo-images.mjs && uni build -p mp-weixin",
+    "dev": "node scripts/restore-demo-images.mjs && uni -p mp-weixin",
+    "dev:mp-weixin": "node scripts/restore-demo-images.mjs && uni -p mp-weixin",
     "lint": "eslint src vite.config.ts vitest.config.ts --max-warnings=0",
     "test": "vitest run --config vitest.config.ts --passWithNoTests",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json"

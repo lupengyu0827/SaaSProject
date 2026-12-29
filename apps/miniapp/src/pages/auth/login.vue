@@ -1,4 +1,4 @@
-<!-- L'ARCHIVE 消费者登录：生产走微信手机号授权，个人主体开发阶段可显式模拟授权。 -->
+<!-- 消费者登录：生产走微信手机号授权，个人主体开发阶段可显式模拟授权。 -->
 <script setup lang="ts">
 import { onLoad } from '@dcloudio/uni-app';
 import { MINIAPP_DEVELOPMENT_MOCK_PHONE_CODE } from '@saas/contracts';
@@ -199,7 +199,7 @@ onLoad((query) => {
       <view class="login-content">
         <view class="brand-lockup">
           <view class="brand-seal"><text>✓</text></view>
-          <text class="brand-name">L'ARCHIVE</text>
+          <text class="brand-name">精选好物</text>
           <text class="brand-caption">CURATED ARCHIVE · 典藏臻品</text>
         </view>
 
@@ -275,7 +275,7 @@ onLoad((query) => {
 
         <checkbox-group class="agreement-row" @change="handleAgreementChange">
           <label class="agreement-label">
-            <checkbox class="agreement-checkbox" value="accepted" color="#000000" />
+            <checkbox class="agreement-checkbox" value="accepted" />
             <text>登录即代表您已阅读并完全同意《用户服务协议》与《隐私保护政策》</text>
           </label>
         </checkbox-group>
@@ -293,6 +293,9 @@ onLoad((query) => {
 @use '../../styles/tokens.scss' as *;
 
 .login-page {
+  --archive-surface: var(--theme-background);
+  --archive-secondary: var(--theme-primary);
+  --archive-primary: var(--theme-ink);
   display: flex;
   height: 100vh;
   flex-direction: column;

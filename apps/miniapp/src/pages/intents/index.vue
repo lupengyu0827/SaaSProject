@@ -3,10 +3,10 @@ import { onPullDownRefresh, onShow } from '@dcloudio/uni-app';
 import type { PurchaseIntentResponse, PurchaseIntentStatus } from '@saas/contracts';
 import { ref } from 'vue';
 import { getMyPurchaseIntents } from '../../api/modules/purchase-intent.api';
-import { useAppTheme } from '../../composables/use-app-theme';
+import { usePalette } from '../../theme';
 import { formatCurrency } from '../../utils/product-view';
 
-const { themeClass } = useAppTheme();
+const palette = usePalette();
 const list = ref<PurchaseIntentResponse[]>([]);
 const loading = ref(false);
 const labels: Record<PurchaseIntentStatus,string> = { new:'等待商家联系', contacted:'商家已联系', completed:'已确认成交', closed:'意向已关闭' };
@@ -25,7 +25,7 @@ onShow(() => { void load(); });
 onPullDownRefresh(() => { void load(); });
 </script>
 <template>
-  <view class="page" :class="themeClass">
+  <view class="page" :style="palette">
     <view class="notice">这里展示商家登记的联系与成交状态。平台未代收款，不提供交易担保、物流或退款承诺。</view>
     <view v-if="!loading&&!list.length" class="empty">暂无联系购买记录</view>
     <view v-for="item in list" :key="item.id" class="card">
@@ -35,5 +35,5 @@ onPullDownRefresh(() => { void load(); });
   </view>
 </template>
 <style scoped lang="scss">
-@use '../../styles/tokens.scss' as *;.page{min-height:100vh;padding:28rpx;background:var(--archive-surface);box-sizing:border-box}.notice{padding:24rpx;border:1rpx solid var(--archive-secondary);color:var(--archive-on-surface-variant);font-size:21rpx;line-height:1.7;background:var(--archive-surface-container-lowest)}.card{display:flex;gap:20rpx;margin-top:20rpx;padding:22rpx;background:var(--archive-surface-container-lowest)}.photo{width:150rpx;height:150rpx;flex:none;background:var(--archive-surface-container-high)}.info{display:flex;min-width:0;flex:1;flex-direction:column}.head{display:flex;justify-content:space-between;gap:12rpx}.name{overflow:hidden;font-family:$font-display;font-size:25rpx;font-weight:600;text-overflow:ellipsis;white-space:nowrap}.status{flex:none;color:var(--archive-secondary);font-size:19rpx}.price{margin-top:10rpx;font-family:$font-display;font-size:27rpx}.reason,.receipt,.time{margin-top:8rpx;color:var(--archive-on-surface-variant);font-size:19rpx}.receipt{color:var(--archive-secondary)}.time{font-size:17rpx}.empty{padding:180rpx 0;text-align:center;color:var(--archive-on-surface-variant)}
+@use '../../styles/tokens.scss' as *;.page{min-height:100vh;padding:28rpx 28rpx 220rpx;background:var(--theme-background);box-sizing:border-box}.notice{padding:24rpx;border:1rpx solid var(--theme-primary);color:var(--muted);font-size:21rpx;line-height:1.7;background:var(--theme-surface)}.card{display:flex;gap:20rpx;margin-top:20rpx;padding:22rpx;background:var(--theme-surface)}.photo{width:150rpx;height:150rpx;flex:none;background:var(--theme-background)}.info{display:flex;min-width:0;flex:1;flex-direction:column}.head{display:flex;justify-content:space-between;gap:12rpx}.name{overflow:hidden;font-family:$font-display;font-size:25rpx;font-weight:600;text-overflow:ellipsis;white-space:nowrap}.status{flex:none;color:var(--theme-primary);font-size:19rpx}.price{margin-top:10rpx;font-family:$font-display;font-size:27rpx}.reason,.receipt,.time{margin-top:8rpx;color:var(--muted);font-size:19rpx}.receipt{color:var(--theme-primary)}.time{font-size:17rpx}.empty{padding:180rpx 0;text-align:center;color:var(--muted)}
 </style>

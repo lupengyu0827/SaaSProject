@@ -5,76 +5,88 @@
       "style": {
         "navigationStyle": "custom",
         "enablePullDownRefresh": true,
-        "backgroundTextStyle": "dark"
+        "backgroundTextStyle": "dark",
+        "navigationBarTitleText": "首页"
       }
     },
     {
       "path": "pages/collection/index",
       "style": {
-        "navigationStyle": "custom",
-        "backgroundColor": "#FAF8F5"
+        "navigationBarTitleText": "甄选"
       }
     },
     {
       "path": "pages/category/index",
       "style": {
-        "navigationStyle": "custom",
-        "backgroundColor": "#FAF8F5"
+        "navigationBarTitleText": "选物"
       }
     },
     {
       "path": "pages/profile/index",
       "style": {
-        "navigationStyle": "custom",
-        "backgroundColor": "#FAF8F5"
+        "navigationBarTitleText": "我的"
       }
     },
     {
       "path": "pages/auth/login",
       "style": {
         "navigationStyle": "custom",
-        "backgroundColor": "#FAF8F5"
+        "navigationBarTitleText": "登录"
       }
     },
     {
       "path": "pages/product/detail",
       "style": {
-        "navigationStyle": "custom",
-        "backgroundColor": "#FCF9F2"
+        "navigationBarTitleText": "商品详情"
       }
     },
     {
       "path": "pages/search/index",
       "style": {
-        "navigationStyle": "custom",
-        "backgroundColor": "#FAF8F5"
+        "navigationBarTitleText": "搜索"
       }
     },
     {
       "path": "pages/cart/index",
       "style": {
-        "navigationStyle": "custom",
-        "backgroundColor": "#FAF8F5"
+        "navigationBarTitleText": "购物袋"
       }
     },
     {
       "path": "pages/intents/index",
       "style": {
         "navigationBarTitleText": "我的购买意向",
-        "backgroundColor": "#FAF8F5",
         "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/orders/index",
+      "style": {
+        "navigationBarTitleText": "我的订单"
+      }
+    },
+    {
+      "path": "pages/address/index",
+      "style": {
+        "navigationBarTitleText": "收货地址"
+      }
+    },
+    {
+      "path": "pages/checkout/index",
+      "style": {
+        "navigationBarTitleText": "确认订单"
       }
     }
   ],
   "globalStyle": {
     "navigationBarTextStyle": "black",
-    "navigationBarTitleText": "私享珠宝",
-    "navigationBarBackgroundColor": "#F8F9FA",
-    "backgroundColor": "#F8F9FA"
+    "navigationBarTitleText": "精选好物",
+    "navigationBarBackgroundColor": "#F5F0E8",
+    "backgroundColor": "#F5F0E8"
   },
   "tabBar": {
     "color": "#706E6B",
-    "selectedColor": "#D4A359",
+    "selectedColor": "#B8935E",
     "backgroundColor": "#FFFFFF",
     "borderStyle": "black",
     "list": [
@@ -102,6 +114,7 @@
         "iconPath": "static/tabbar/profile.png",
         "selectedIconPath": "static/tabbar/profile-active.png"
       }
-    ]
+    ],
+    "custom": true
   }
 }

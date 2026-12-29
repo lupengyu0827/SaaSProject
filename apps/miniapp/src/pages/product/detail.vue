@@ -1,545 +1,276 @@
-<!-- L'ARCHIVE 单品档案：按 Stitch「单品详情与立即购买」长页还原。 -->
 <script setup lang="ts">
-import { onLoad, onShow } from '@dcloudio/uni-app';
-import { ProductLifecycleErrorCode, type PublicProductResponse } from '@saas/contracts';
-import { computed, ref, shallowRef } from 'vue';
+import AppIcon from '../../components/AppIcon.vue';
+import { usePalette } from '../../theme';
+
+import { ref, computed } from 'vue';
+import { onLoad } from '@dcloudio/uni-app';
+import type { PublicProductResponse } from '@saas/contracts';
 import { getProductDetail } from '../../api/modules/product.api';
-import { addPublicProductToCart } from '../../api/modules/cart.api';
-import { ApiClientError } from '../../api/errors';
-import StatePanel from '../../components/common/StatePanel.vue';
-import { useAppTheme } from '../../composables/use-app-theme';
-import { useSafeArea } from '../../composables/use-safe-area';
-import {
-  formatCurrencyCompact,
-  getPrimaryImage,
-  productBrandLine,
-  productConditionLabel,
-} from '../../utils/product-view';
-const { themeClass } = useAppTheme();
-const { statusBarHeight, capsuleWidth, capsuleRightGap } = useSafeArea();
-const product = shallowRef<PublicProductResponse | null>(null);
-const isLoading = ref(true);
-const errorMessage = ref<string | null>(null);
-const activeImage = ref(0);
-const productId = ref('');
-const availability = ref<'available' | 'out_of_stock' | 'unlisted' | 'sold'>('available');
-const refreshError = ref<string | null>(null);
-const rightInset = computed(() => capsuleWidth + capsuleRightGap + 8);
-const gallery = computed(() => {
-  if (!product.value) return [];
-  const media = product.value.detailMedia
-    .filter((item) => item.type === 'image')
-    .map((item) => item.url);
-  const images = product.value.images.map((item) => item.url);
-  return Array.from(
-    new Set(
-      [getPrimaryImage(product.value), ...images, ...media].filter((item): item is string =>
-        Boolean(item),
-      ),
-    ),
-  );
-});
-const price = computed(() =>
-  product.value ? formatCurrencyCompact(product.value.minimumPrice) : '',
+import { addCartItem } from '../../api/modules/cart.api';
+import { requireLogin } from '../../composables/use-auth';
+import { formatCurrency, getVariantSpecText } from '../../utils/product-view';
+import { demoImage } from '../../utils/catalog';
+const loading = ref(true);
+const saving = ref(false);
+const error = ref('');
+const product = ref<PublicProductResponse>();
+const images = ref<string[]>([]);
+const currentImage = ref(0);
+const selectedSkuIndex = ref(-1);
+const skus = computed(
+  () => product.value?.variants.map((v) => ({ ...v, name: getVariantSpecText(v) })) || [],
 );
-const isPurchasable = computed(() => Boolean(product.value) && availability.value === 'available');
-const availabilityMessage = computed(() => {
-  if (availability.value === 'sold') return '该藏品已经售出，无法再次购买';
-  if (availability.value === 'unlisted') return '该藏品已由商家下架，暂不可购买';
-  if (availability.value === 'out_of_stock') return '该藏品当前无可售库存';
-  return '';
-});
-const unavailableTitle = computed(() =>
-  availability.value === 'sold'
-    ? '藏品已售出'
-    : availability.value === 'unlisted'
-      ? '藏品已下架'
-      : '暂时无法查看藏品',
-);
-const params = computed(() => {
-  const a = product.value?.attributes;
-  if (!a) return [];
-  return [
-    ['工坊年刻', a.year ? `${a.year}年` : '以实物档案为准'],
-    ['皮质材质', a.material ?? '以实物档案为准'],
-    ['五金 / 颜色', a.color ?? '以实物档案为准'],
-    ['尺寸', a.size ?? '以实物档案为准'],
-    ['配件清单', a.accessories?.length ? a.accessories.join('、') : '以实物档案为准'],
-    ['鉴定状态', a.authenticityStatus === 'authenticated' ? '已完成鉴定' : '待进一步核验'],
-    ['鉴定证书', a.appraisalCertificateNo ?? '暂未登记'],
-  ];
-});
-async function loadProduct(id: string, preserveCurrent = false): Promise<void> {
-  if (!preserveCurrent) {
-    isLoading.value = true;
-    errorMessage.value = null;
-  }
-  refreshError.value = null;
-  try {
-    product.value = await getProductDetail(id);
-    availability.value = product.value.availableStockQty > 0 ? 'available' : 'out_of_stock';
-  } catch (error: unknown) {
-    if (error instanceof ApiClientError && error.code === ProductLifecycleErrorCode.PUBLIC_SOLD) {
-      availability.value = 'sold';
-      if (!preserveCurrent) errorMessage.value = error.message;
-    } else if (
-      error instanceof ApiClientError &&
-      error.code === ProductLifecycleErrorCode.PUBLIC_UNLISTED
-    ) {
-      availability.value = 'unlisted';
-      if (!preserveCurrent) errorMessage.value = error.message;
-    } else if (preserveCurrent && product.value) {
-      refreshError.value = error instanceof Error ? error.message : '商品状态刷新失败';
-    } else {
-      errorMessage.value = error instanceof Error ? error.message : '加载商品详情失败';
-    }
-  } finally {
-    if (!preserveCurrent) isLoading.value = false;
-  }
+const selected = computed(() => skus.value[selectedSkuIndex.value]);
+const available = computed(() => (selected.value?.availableStockQty || 0) > 0);
+function selectSku(index: number) {
+  if (!saving.value && skus.value[index]?.availableStockQty) selectedSkuIndex.value = index;
 }
-function back(): void {
-  if (getCurrentPages().length > 1) void uni.navigateBack();
-  else void uni.switchTab({ url: '/pages/category/index' });
+function onSwiperChange(e: { detail: { current: number } }) {
+  currentImage.value = e.detail.current;
 }
-function openCart(): void {
+function onImageError(index: number) {
+  images.value[index] = '';
+}
+function cart() {
   void uni.switchTab({ url: '/pages/cart/index' });
 }
-function unavailable(label: string): void {
-  void uni.showToast({ title: `${label}待接入`, icon: 'none' });
-}
-async function handlePurchase(label: string): Promise<void> {
-  if (!isPurchasable.value) {
-    void uni.showToast({ title: availabilityMessage.value || '该藏品暂不可购买', icon: 'none' });
-    return;
-  }
-  if (!product.value) return;
-  try {
-    await addPublicProductToCart(product.value);
-    if (label === '立即购买') void uni.switchTab({ url: '/pages/cart/index' });
-    else void uni.showToast({ title: '已加入购物车', icon: 'success' });
-  } catch (error: unknown) {
-    void uni.showToast({ title: error instanceof Error ? error.message : '加购失败，请重试', icon: 'none' });
-  }
-}
-function retryAvailability(): void {
-  if (productId.value) void loadProduct(productId.value, Boolean(product.value));
+function goBack() {
+  void uni.navigateBack({ fail: () => uni.switchTab({ url: '/pages/index/index' }) });
 }
 onLoad((query) => {
-  const id = typeof query?.id === 'string' ? query.id : '';
-  productId.value = id;
-  if (id) void loadProduct(id);
-  else {
-    isLoading.value = false;
-    errorMessage.value = '商品编号无效';
+  void loadProduct(query);
+});
+async function loadProduct(query?: Record<string, unknown>) {
+  try {
+    const id = typeof query?.id === 'string' ? query.id : '';
+    if (!id) throw new Error('商品编号无效');
+    const data = await getProductDetail(id);
+    product.value = data;
+    images.value = [
+      ...new Set(
+        [data.primaryImage, ...data.images.map((i) => i.url)].filter((url): url is string =>
+          Boolean(url),
+        ),
+      ),
+    ];
+    if (!images.value.length) images.value = [demoImage(id)];
+    selectedSkuIndex.value = data.variants.findIndex(
+      (v) => v.id === query?.variant && v.availableStockQty > 0,
+    );
+    if (selectedSkuIndex.value < 0)
+      selectedSkuIndex.value = data.variants.findIndex((v) => v.availableStockQty > 0);
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : '商品加载失败';
+  } finally {
+    loading.value = false;
   }
-});
-onShow(() => {
-  if (product.value && productId.value) void loadProduct(productId.value, true);
-});
+}
+async function addToCart() {
+  const sku = selected.value;
+  if (saving.value || !sku || !available.value || !product.value) return;
+  saving.value = true;
+  try {
+    const redirect =
+      '/pages/product/detail?id=' +
+      encodeURIComponent(product.value.id) +
+      '&variant=' +
+      encodeURIComponent(sku.id);
+    if (!(await requireLogin({ redirect }))) return;
+    await addCartItem({ variantId: sku.id, quantity: 1 });
+    void uni.showToast({ title: '已加入购物车' });
+  } catch (e) {
+    void uni.showToast({ title: e instanceof Error ? e.message : '加购失败', icon: 'none' });
+  } finally {
+    saving.value = false;
+  }
+}
+
+const palette = usePalette();
 </script>
 <template>
-  <view class="page" :class="themeClass">
-    <template v-if="product">
-      <view class="status" :style="{ height: `${statusBarHeight}px` }" />
-      <view class="header" :style="{ paddingRight: `${rightInset}px` }">
-        <view class="icon-btn" @click="back">‹</view>
-        <text class="header-title">商品详情</text>
-        <view class="actions">
-          <view class="icon-btn" @click="unavailable('分享')">↗</view>
-          <view class="icon-btn cart" @click="openCart">
-            <image src="/static/archive/icons/shopping-bag.png" mode="aspectFit" />
+  <view :style="palette" class="page">
+    <!-- 加载状态 -->
+    <view v-if="loading" class="state-box">
+      <view class="spinner"></view>
+      <text class="state-text">正在加载商品详情...</text>
+    </view>
+
+    <!-- 空状态 -->
+    <view v-else-if="!product" class="state-box">
+      <AppIcon name="shopping-bag-3-line" size="76rpx" color="var(--theme-primary)" />
+      <text class="state-text">{{ error }}</text>
+      <view class="state-btn" @click="goBack">返回上一页</view>
+    </view>
+
+    <view v-else class="detail-body">
+      <!-- 图片轮播 -->
+      <view class="swiper-wrap">
+        <swiper class="banner-swiper" @change="onSwiperChange">
+          <swiper-item v-for="(img, idx) in images" :key="idx">
+            <image
+              v-if="img"
+              class="banner-img"
+              :src="img"
+              mode="aspectFill"
+              @error="onImageError(idx)"
+            />
+            <view v-else class="img-placeholder">{{ product.name[0] }}</view>
+          </swiper-item>
+          <swiper-item v-if="!images.length">
+            <view class="img-placeholder">{{ product.name[0] }}</view>
+          </swiper-item>
+        </swiper>
+        <view v-if="images.length > 1" class="dots">
+          <view
+            v-for="(img, idx) in images"
+            :key="idx"
+            class="dot"
+            :class="{ active: idx === currentImage }"
+          ></view>
+        </view>
+      </view>
+
+      <!-- 价格与名称 -->
+      <view class="info-card">
+        <text class="eyebrow">The Collection</text>
+        <text class="title">{{ product.name }}</text>
+        <view class="price">{{ formatCurrency(selected?.price || product.minimumPrice) }}</view>
+        <text class="spec-hint">已选规格：{{ selected?.name || '无可售规格' }}</text>
+      </view>
+
+      <!-- 规格选择 -->
+      <view class="panel">
+        <text class="panel-title">选择规格</text>
+        <view v-if="!skus.length" class="spec-empty">暂无可选规格</view>
+        <view v-else class="sku-list">
+          <view
+            v-for="(sku, index) in skus"
+            :key="index"
+            class="sku-item"
+            :class="{ active: index === selectedSkuIndex }"
+            @click="selectSku(index)"
+          >
+            {{ sku.name }}{{ sku.availableStockQty > 0 ? '' : ' · 售罄' }}
           </view>
         </view>
       </view>
-      <swiper
-        class="hero"
-        :current="activeImage"
-        circular
-        @change="activeImage = $event.detail.current"
+
+      <!-- 图文详情 -->
+      <view class="panel desc-panel">
+        <text class="panel-title">商品详情</text>
+        <view v-if="!product.description" class="spec-empty">暂无商品详情</view>
+        <text v-else class="desc-content">{{ product.description }}</text>
+        <view v-for="media in product.detailMedia" :key="media.assetId">
+          <image v-if="media.type === 'image'" class="media" :src="media.url" mode="widthFix" />
+          <video v-else class="media" :src="media.url" controls />
+        </view>
+      </view>
+    </view>
+
+    <!-- 底部操作栏（非 tab 导航） -->
+    <view v-if="!loading && product" class="action-bar">
+      <view class="action-icon" @click="cart">
+        <AppIcon name="shopping-bag-3-line" />
+        <text class="action-text">购物袋</text>
+      </view>
+      <button
+        class="action-btn buy-btn"
+        :disabled="!available || saving"
+        :loading="saving"
+        @click="addToCart"
       >
-        <swiper-item v-for="image in gallery" :key="image">
-          <image class="hero-image" :src="image" mode="aspectFill" />
-        </swiper-item>
-        <swiper-item v-if="!gallery.length"><view class="hero-image empty">L</view></swiper-item>
-      </swiper>
-      <view class="counter">{{ activeImage + 1 }}/{{ Math.max(gallery.length, 1) }}</view>
-      <scroll-view v-if="gallery.length > 1" class="thumb-scroll" scroll-x :show-scrollbar="false">
-        <view class="thumb-row">
-          <image
-            v-for="(image, index) in gallery"
-            :key="image"
-            class="thumb"
-            :class="{ active: index === activeImage }"
-            :src="image"
-            mode="aspectFill"
-            @click="activeImage = index"
-          />
-        </view>
-      </scroll-view>
-      <view class="essential">
-        <view class="price-line">
-          <text class="price">{{ price }}</text>
-          <text class="delivery">顺丰保价包邮</text>
-        </view>
-        <text class="brand">{{ productBrandLine(product) }}</text>
-        <text class="name">{{ product.name }}</text>
-        <view class="condition">
-          <text class="grade">{{ productConditionLabel(product) }}</text>
-          <text>· 成色以实物图片与鉴定报告为准</text>
-        </view>
-        <text v-if="product.attributes.size" class="size">
-          ↔ 尺寸 {{ product.attributes.size }}
-        </text>
-      </view>
-      <view v-if="availabilityMessage" class="availability-notice">
-        <text class="availability-title">暂不可购买</text>
-        <text class="availability-copy">{{ availabilityMessage }}</text>
-      </view>
-      <view v-if="refreshError" class="refresh-notice">
-        <text>商品状态刷新失败：{{ refreshError }}</text>
-        <text class="refresh-action" @click="retryAvailability">重新检查</text>
-      </view>
-      <view class="section">
-        <text class="section-title">商品基础参数</text>
-        <view class="rule" />
-        <view v-for="row in params" :key="row[0]" class="param">
-          <text>{{ row[0] }}</text>
-          <text>{{ row[1] }}</text>
-        </view>
-      </view>
-      <view class="section detail">
-        <view class="section-head">
-          <text class="section-title">实物图文详情</text>
-          <text>一物一拍 · 真实呈现</text>
-        </view>
-        <view class="rule" />
-        <template v-for="(image, index) in gallery.slice(1)" :key="image">
-          <image class="detail-image" :src="image" mode="widthFix" />
-          <text class="caption">
-            {{
-              index === 0
-                ? '实物比例与轮廓，结构状态清晰可见。'
-                : index === 1
-                  ? '五金与材质细节均为本件藏品实拍。'
-                  : '内衬、边角与使用痕迹真实呈现。'
-            }}
-          </text>
-        </template>
-        <text v-if="gallery.length < 2" class="description">
-          {{ product.description ?? '更多实物细节请咨询专属顾问。' }}
-        </text>
-      </view>
-      <view class="purchase">
-        <view class="service" @click="unavailable('客服咨询')">
-          <text>◌</text>
-          <text>客服咨询</text>
-        </view>
-        <button
-          class="add"
-          :class="{ disabled: !isPurchasable }"
-          :disabled="!isPurchasable"
-          @click="handlePurchase('购物车链路')"
-        >
-          {{ isPurchasable ? '加入购物车' : '暂不可加购' }}
-        </button>
-        <button
-          class="buy"
-          :class="{ disabled: !isPurchasable }"
-          :disabled="!isPurchasable"
-          @click="handlePurchase('立即购买')"
-        >
-          <text>{{ isPurchasable ? '立即购买' : '暂不可购买' }}</text>
-          <text>{{ price }}</text>
-        </button>
-      </view>
-    </template>
-    <StatePanel
-      v-else-if="isLoading"
-      eyebrow="PREPARING"
-      title="正在开启藏品档案"
-      description="商品资料正在安全读取中，请稍候。"
-    />
-    <StatePanel
-      v-else
-      eyebrow="SERVICE NOTICE"
-      :title="unavailableTitle"
-      :description="errorMessage ?? '商品资料暂不可用'"
-      :action-label="
-        availability === 'sold' || availability === 'unlisted' ? '返回选物' : '重新加载'
-      "
-      @action="
-        availability === 'sold' || availability === 'unlisted' ? back() : retryAvailability()
-      "
-    />
+        {{ available ? '加入购物车' : '暂无库存' }}
+      </button>
+    </view>
   </view>
 </template>
-<style scoped lang="scss">
-@use '../../styles/tokens.scss' as *;
+<style scoped>
 .page {
-  min-height: 100vh;
-  padding-bottom: calc(128rpx + env(safe-area-inset-bottom));
-  color: var(--archive-on-surface);
-  background: var(--archive-surface);
+  padding-top: 0;
 }
-.status {
-  width: 100%;
+.swiper-wrap {
+  position: relative;
+  margin: 0 -40rpx;
 }
-.header {
-  display: flex;
-  height: 88rpx;
-  align-items: center;
-  box-sizing: border-box;
-  padding-left: 24rpx;
-  border-bottom: 1rpx solid var(--archive-outline-variant);
+.banner-swiper {
+  height: 820rpx;
 }
-.icon-btn {
-  display: flex;
-  width: 64rpx;
-  height: 64rpx;
-  align-items: center;
-  justify-content: center;
-  font-size: 42rpx;
-}
-.header-title {
-  flex: 1;
-  font-family: $font-display;
-  font-size: 28rpx;
-  font-weight: 600;
-  text-align: center;
-}
-.actions {
-  display: flex;
-}
-.cart image {
-  width: 36rpx;
-  height: 36rpx;
-}
-.hero {
-  height: 650rpx;
-  background: var(--archive-surface-container-high);
-}
-.hero-image {
-  display: flex;
+.banner-img {
   width: 100%;
   height: 100%;
-  align-items: center;
-  justify-content: center;
 }
-.empty {
-  color: var(--archive-secondary);
-  font-family: $font-display;
-  font-size: 100rpx;
+.img-placeholder {
+  font-size: 168rpx;
 }
-.counter {
+.dots {
   position: absolute;
-  top: calc(var(--status-bar-height, 44px) + 680rpx);
-  right: 28rpx;
-  padding: 6rpx 12rpx;
-  color: var(--archive-on-primary);
-  background: rgba(0, 0, 0, 0.65);
-  font-size: 18rpx;
-}
-.thumb-scroll {
+  bottom: 36rpx;
+  display: flex;
   width: 100%;
-  white-space: nowrap;
-}
-.thumb-row {
-  display: inline-flex;
+  justify-content: center;
   gap: 12rpx;
-  padding: 16rpx 24rpx;
 }
-.thumb {
-  width: 82rpx;
-  height: 82rpx;
-  border: 2rpx solid transparent;
+.dot {
+  width: 42rpx;
+  height: 4rpx;
+  background: var(--theme-white);
 }
-.thumb.active {
-  border-color: var(--archive-primary);
+.dot.active {
+  background: var(--theme-ink);
 }
-.essential {
-  display: flex;
-  flex-direction: column;
-  padding: 28rpx 40rpx;
+.info-card {
+  padding: 54rpx 0;
 }
-.price-line {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+.title {
+  margin: 16rpx 0;
 }
 .price {
-  font-family: $font-display;
-  font-size: 48rpx;
-  font-weight: 600;
+  font-size: 42rpx;
+  margin-bottom: 20rpx;
 }
-.delivery {
-  padding: 8rpx 12rpx;
-  color: var(--archive-secondary);
-  background: var(--archive-surface-container);
-  font-size: 18rpx;
+.sku-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20rpx;
+  margin-top: 28rpx;
 }
-.brand {
-  margin-top: 18rpx;
-  color: var(--archive-secondary);
+.sku-item {
+  padding: 16rpx 32rpx;
+  border: 2rpx solid var(--line);
+}
+.sku-item.active {
+  border-color: currentColor;
+}
+.desc-content {
+  display: block;
+  line-height: 2;
+  margin-top: 28rpx;
+}
+.action-icon {
+  text-align: center;
+  width: 88rpx;
+}
+.action-text {
+  display: block;
   font-size: 20rpx;
-  letter-spacing: 3rpx;
 }
-.name {
-  margin-top: 6rpx;
-  font-family: $font-display;
-  font-size: 34rpx;
-  font-weight: 600;
-  line-height: 1.35;
+.action-btn {
+  flex: 1;
+  padding: 26rpx 0;
+  border: 2rpx solid var(--theme-text);
 }
-.condition {
-  display: flex;
-  gap: 8rpx;
-  margin-top: 14rpx;
-  color: var(--archive-on-surface-variant);
-  font-size: 21rpx;
+.cart-btn {
+  background: transparent;
+  color: var(--theme-text);
 }
-.grade {
-  color: var(--archive-secondary);
-  font-weight: 600;
+
+.page {
+  padding-bottom: 200rpx !important;
 }
-.size {
-  margin-top: 16rpx;
-  color: var(--archive-on-surface-variant);
-  font-size: 21rpx;
-}
-.availability-notice,
-.refresh-notice {
-  display: flex;
-  margin: 0 40rpx 24rpx;
-  padding: 20rpx 24rpx;
-  border: 1rpx solid var(--archive-outline-variant);
-  border-radius: 8rpx;
-  background: var(--archive-surface-container);
-}
-.availability-notice {
-  flex-direction: column;
-  gap: 8rpx;
-}
-.availability-title {
-  color: var(--archive-secondary);
-  font-size: 24rpx;
-  font-weight: 600;
-}
-.availability-copy,
-.refresh-notice {
-  color: var(--archive-on-surface-variant);
-  font-size: 21rpx;
-  line-height: 1.5;
-}
-.refresh-notice {
-  align-items: center;
-  justify-content: space-between;
-  gap: 16rpx;
-}
-.refresh-action {
-  flex: none;
-  color: var(--archive-secondary);
-  font-weight: 600;
-}
-.section {
-  padding: 20rpx 40rpx 32rpx;
-}
-.section-title {
-  font-family: $font-display;
-  font-size: 28rpx;
-  font-weight: 600;
-}
-.rule {
-  height: 1rpx;
-  margin: 18rpx 0;
-  background: var(--archive-outline-variant);
-}
-.param {
-  display: grid;
-  grid-template-columns: 150rpx 1fr;
-  gap: 18rpx;
-  padding: 14rpx 0;
-  font-size: 21rpx;
-  line-height: 1.5;
-}
-.param text:first-child {
-  color: var(--archive-on-surface-variant);
-}
-.section-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-}
-.section-head > text:last-child {
-  color: var(--archive-secondary);
-  font-size: 18rpx;
-}
-.detail-image {
-  display: block;
+.media {
   width: 100%;
-  margin-top: 24rpx;
-  background: var(--archive-surface-container-high);
 }
-.caption,
-.description {
-  display: block;
-  padding: 14rpx 4rpx;
-  color: var(--archive-on-surface-variant);
-  font-size: 21rpx;
-  line-height: 1.65;
-}
-.purchase {
-  position: fixed;
-  z-index: 30;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  display: grid;
-  grid-template-columns: 120rpx 1fr 1.35fr;
-  gap: 10rpx;
-  padding: 14rpx 20rpx calc(14rpx + env(safe-area-inset-bottom));
-  border-top: 1rpx solid var(--archive-outline-variant);
-  background: var(--archive-surface-container-lowest);
-}
-.service {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3rpx;
-  font-size: 18rpx;
-}
-.service > text:first-child {
-  font-size: 28rpx;
-}
-.purchase button {
-  display: flex;
-  height: 82rpx;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  margin: 0;
-  border-radius: 4rpx;
-  font-size: 21rpx;
-  line-height: 1.25;
-}
-.purchase button::after {
-  border: 0;
-}
-.add {
-  border: 1rpx solid var(--archive-primary) !important;
-  color: var(--archive-primary);
-  background: var(--archive-surface-container-lowest);
-}
-.buy {
-  color: var(--archive-on-primary);
-  background: var(--archive-primary);
-}
-.buy text:last-child {
-  font-size: 18rpx;
-}
-.purchase button.disabled {
-  border-color: var(--archive-outline-variant) !important;
-  color: var(--archive-on-surface-variant);
-  background: var(--archive-surface-container-high);
+.buy-btn {
+  line-height: 1.6;
 }
 </style>

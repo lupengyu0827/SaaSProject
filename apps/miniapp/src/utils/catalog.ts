@@ -3,7 +3,7 @@ import { computed, ref, type Ref, type ComputedRef } from 'vue';
 import { onShow, onReachBottom } from '@dcloudio/uni-app';
 import { listActiveProducts } from '../api/modules/product.api';
 import { getPublicStore } from '../api/modules/store.api';
-import { getCurrentStoreCode, resetToDefaultStoreCode } from '../config/runtime';
+import { getApiBaseUrl, getCurrentStoreCode, resetToDefaultStoreCode } from '../config/runtime';
 import { ApiClientError } from '../api/errors';
 
 type ProductCard = PublicProductResponse & { imageUrl: string; subtitle: string };
@@ -22,11 +22,16 @@ export function demoImage(id: string): string {
   const index = Array.from(id).reduce((sum, c) => sum + c.charCodeAt(0), 0);
   return '/static/demo/' + demo[index % demo.length] + '.jpg';
 }
+function absoluteImageUrl(url: string): string {
+  if (!url || url.startsWith('http') || url.startsWith('/static/')) return url;
+  return getApiBaseUrl() + url.replace(/^\/api/, '');
+}
 export function card(product: PublicProductResponse): ProductCard {
   return {
     ...product,
-    imageUrl:
+    imageUrl: absoluteImageUrl(
       product.primaryImage || product.images.find((i) => i.url)?.url || demoImage(product.id),
+    ),
     subtitle: [product.attributes.material, product.attributes.color].filter(Boolean).join(' · '),
   };
 }

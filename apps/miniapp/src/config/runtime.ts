@@ -20,6 +20,15 @@ export function getCurrentStoreCode(): string | null {
 }
 
 /** 切换当前公开店铺；店铺变化时必须清理旧租户消费者会话。 */
+/** 店铺码失效时清掉本地缓存，回落到默认演示店；已是默认店则返回 false。 */
+export function resetToDefaultStoreCode(): boolean {
+  const fallback = import.meta.env.VITE_DEMO_STORE_CODE || DEFAULT_DEMO_STORE_CODE;
+  if (getCurrentStoreCode() === fallback) return false;
+  uni.removeStorageSync(STORE_CODE_STORAGE_KEY);
+  clearCustomerSession();
+  return true;
+}
+
 export function switchCurrentStoreCode(storeCode: string): boolean {
   if (!/^s_[a-f0-9]{16}$/.test(storeCode)) return false;
   const current = getCurrentStoreCode();

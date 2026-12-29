@@ -3,7 +3,8 @@ import { computed, ref, type Ref, type ComputedRef } from 'vue';
 import { onShow, onReachBottom } from '@dcloudio/uni-app';
 import { listActiveProducts } from '../api/modules/product.api';
 import { getPublicStore } from '../api/modules/store.api';
-import { getCurrentStoreCode } from '../config/runtime';
+import { getCurrentStoreCode, resetToDefaultStoreCode } from '../config/runtime';
+import { ApiClientError } from '../api/errors';
 
 type ProductCard = PublicProductResponse & { imageUrl: string; subtitle: string };
 interface Catalog {
@@ -88,6 +89,11 @@ export function useCatalog(paginate = true): Catalog {
       total.value = data.list.length ? data.total : products.value.length;
       page = data.page;
     } catch (e) {
+      // 本地缓存的店铺码失效（404）时自动回落默认店重试一次，避免卡在“店铺不存在”。
+      if (e instanceof ApiClientError && e.code === 40400 && resetToDefaultStoreCode()) {
+        loading.value = false;
+        return load(keyword, false);
+      }
       if (request === version) error.value = e instanceof Error ? e.message : '商品加载失败';
     } finally {
       if (request === version) loading.value = false;

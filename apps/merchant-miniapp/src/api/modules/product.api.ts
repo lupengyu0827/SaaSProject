@@ -3,6 +3,8 @@ import type {
   BindProductDraftMediaRequest,
   CatalogListQuery,
   CategoryResponse,
+  CreateProductRestockRequest,
+  ProductRestockResponse,
   CreateProductDraftRequest,
   ProductLifecycleCommandRequest,
   ProductLifecycleEventResponse,
@@ -153,5 +155,19 @@ export function relistProduct(
     data: input,
     source: PRODUCT_SOURCE,
     fallbackMessage: '商品服务暂时不可用',
+  });
+}
+
+/** 为已有商品创建独立重新入库单；库存、状态、审计在服务端事务内完成。 */
+export function restockProduct(
+  id: string,
+  input: CreateProductRestockRequest,
+): Promise<ProductRestockResponse> {
+  return request<ProductRestockResponse>({
+    path: `/commerce/products/${encodeURIComponent(id)}/restocks`,
+    method: 'POST',
+    data: input,
+    source: PRODUCT_SOURCE,
+    fallbackMessage: '重新入库失败，请稍后重试',
   });
 }

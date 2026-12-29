@@ -14,6 +14,16 @@ export class MiniappLoginDto implements MiniappLoginRequest {
   @IsNotEmpty()
   @MaxLength(256)
   code!: string;
+
+  @ApiPropertyOptional({
+    description: '微信手机号快速验证组件返回的一次性 code；与 wx.login code 不可混用',
+    example: 'phone-code-from-getPhoneNumber',
+  })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(256)
+  phoneCode?: string;
 }
 
 export class MerchantLoginDto implements MerchantLoginRequest {

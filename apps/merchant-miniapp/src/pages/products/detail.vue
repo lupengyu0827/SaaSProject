@@ -4,8 +4,8 @@ import { onLoad, onShow } from '@dcloudio/uni-app';
 import type {
   IntakeEmployeeResponse,
   ProductLifecycleEventResponse,
+  ProductRestockAction,
   ProductResponse,
-  ProductStatus,
   ProductVariantResponse,
 } from '@saas/contracts';
 import { computed, reactive, ref, shallowRef } from 'vue';
@@ -14,12 +14,21 @@ import {
   getProduct,
   listProductLifecycleEvents,
   relistProduct,
+  restockProduct,
   unlistProduct,
 } from '../../api/modules/product.api';
-import { confirmMediaUpload, createMediaUploadSession, uploadMediaFile } from '../../api/modules/media.api';
-import { createProductReservation } from '../../api/modules/reservation.api';
+import {
+  confirmMediaUpload,
+  createMediaUploadSession,
+  uploadMediaFile,
+} from '../../api/modules/media.api';
+import {
+  cancelProductReservation,
+  createProductReservation,
+} from '../../api/modules/reservation.api';
 import EmployeePicker from '../../components/common/EmployeePicker.vue';
 import StatePanel from '../../components/common/StatePanel.vue';
+import { MerchantApiError } from '../../api/errors';
 import {
   ACCESSORY_TEXT,
   AUTHENTICITY_TEXT,
@@ -30,14 +39,26 @@ import {
   WARRANTY_TEXT,
 } from '../../constants/product-display';
 import { useAppTheme } from '../../composables/use-app-theme';
-import { absoluteMediaUrl } from '../../utils/media-url';
+import { useMediaResolver } from '../../composables/use-media-resolver';
+import {
+  allowedMerchantProductActions,
+  type MerchantProductAction,
+} from '../../composables/product-lifecycle';
+import { useMerchantSessionStore } from '../../stores/use-merchant-session-store';
+import { absoluteMediaUrl, inferMimeType } from '../../utils/media-url';
 
 const { themeClass } = useAppTheme();
+const sessionStore = useMerchantSessionStore();
+/** 私有媒体下载兜底：新上传资产返回私有路径，<image>/<video> 无法带鉴权头 → 下载到本地渲染。 */
+const { resolve: resolveMedia, fallback: onMediaError, srcOf } = useMediaResolver();
 
 /** 凭证上传上限（与示例图 0/9 一致）。 */
 const RECEIPT_LIMIT = 9;
 
 const productId = ref('');
+/** 从锁单详情跳入时的锁单参数（解锁直接取消该锁单）。 */
+const reservationId = ref('');
+const reservationVersion = ref(0);
 const product = shallowRef<ProductResponse | null>(null);
 const events = shallowRef<ProductLifecycleEventResponse[]>([]);
 const loading = ref(true);
@@ -52,7 +73,7 @@ const invSheet = reactive<{
   showEmployeePicker: boolean;
   depositAmount: string;
   /** 凭证图片 assetId（锁定凭证，必填，最多 9 张）。 */
-  receiptMediaIds: string[];
+  receiptMediaIds: Array<{ assetId: string; url: string }>;
   uploadingReceipt: boolean;
   expectedDealAmount: string;
   deliveryAddress: string;
@@ -71,7 +92,30 @@ const invSheet = reactive<{
   busy: false,
 });
 
-/** 主图优先、其余按排序号排列的图片墙。 */
+/** 重新入库表单；幂等键在弹层打开时生成，失败重试继续复用同一键。 */
+const restockSheet = reactive<{
+  show: boolean;
+  idempotencyKey: string;
+  variantId: string;
+  quantity: string;
+  action: ProductRestockAction;
+  storageLocation: string;
+  totalCostPrice: string;
+  reason: string;
+  busy: boolean;
+}>({
+  show: false,
+  idempotencyKey: '',
+  variantId: '',
+  quantity: '1',
+  action: 'stock_only',
+  storageLocation: '',
+  totalCostPrice: '',
+  reason: '商品重新入库',
+  busy: false,
+});
+
+/** 主图优先、其余按排序号排列的图片墙（保留原始相对路径，渲染统一走 srcOf）。 */
 const galleryImages = computed<string[]>(() => {
   const current = product.value;
   if (!current) return [];
@@ -79,24 +123,28 @@ const galleryImages = computed<string[]>(() => {
     if (left.isPrimary !== right.isPrimary) return left.isPrimary ? -1 : 1;
     return left.sortOrder - right.sortOrder;
   });
-  const urls = sorted
-    .map((image) => absoluteMediaUrl(image.url))
-    .filter((url): url is string => Boolean(url));
+  const urls = sorted.map((image) => image.url).filter((url): url is string => Boolean(url));
   if (urls.length > 0) return urls;
-  const primary = absoluteMediaUrl(current.primaryImage ?? '');
+  const primary = current.primaryImage ?? '';
   return primary ? [primary] : [];
 });
 
 /** 是否仅单张图片（决定走大图布局还是九宫格）。 */
 const hasSingleImage = computed(() => galleryImages.value.length === 1);
 
-/** 详情视频：商家端读模型返回 detailMedia（含入库上传的细节视频）。 */
-const detailVideos = computed<Array<{ assetId: string; url: string; durationSeconds: number | null }>>(() => {
+/** 详情视频：商家端读模型返回 detailMedia（含入库上传的细节视频，原始路径）。 */
+const detailVideos = computed<
+  Array<{ assetId: string; url: string; durationSeconds: number | null }>
+>(() => {
   const current = product.value;
   if (!current?.detailMedia) return [];
   return current.detailMedia
     .filter((media) => media.type === 'video')
-    .map((media) => ({ assetId: media.assetId, url: absoluteMediaUrl(media.url), durationSeconds: media.durationSeconds }));
+    .map((media) => ({
+      assetId: media.assetId,
+      url: media.url,
+      durationSeconds: media.durationSeconds,
+    }));
 });
 
 const statusText = computed(() => (product.value ? STATUS_TEXT[product.value.status] : ''));
@@ -156,11 +204,12 @@ const attributeRows = computed<Array<{ label: string; value: string }>>(() => {
     ['内部备注', attributes.remarks],
   ];
   return rows
-    .filter((row): row is [string, string | number] => row[1] !== undefined && row[1] !== null && row[1] !== '')
+    .filter(
+      (row): row is [string, string | number] =>
+        row[1] !== undefined && row[1] !== null && row[1] !== '',
+    )
     .map(([label, value]) => ({ label, value: String(value) }));
 });
-
-const currentStatus = computed<ProductStatus | null>(() => product.value?.status ?? null);
 
 /** 商品是否存在锁定库存（任一规格 lockedQty > 0 即视为处于"锁单"状态）。 */
 const hasLockedStock = computed(() => {
@@ -173,36 +222,50 @@ type FooterAction = {
   key: string;
   label: string;
   variant: 'primary' | 'secondary' | 'danger';
-  action: string;
+  action: MerchantProductAction;
   /** 主操作按钮（开单），右侧更大展示。 */
   primary?: boolean;
 };
 
 /** 底部操作区按钮渲染策略（按状态）。锁单/解锁互斥：有锁定库存展示解锁，否则展示锁单。 */
 const footerActions = computed<FooterAction[]>(() => {
-  const status = currentStatus.value;
-  if (!status) return [];
-  const actions: FooterAction[] = [];
-  if (status === 'draft') {
-    actions.push({ key: 'edit', label: '编辑草稿', variant: 'secondary', action: 'edit' });
-    actions.push({ key: 'order', label: '开单', variant: 'primary', action: 'order', primary: true });
-  } else if (status === 'active') {
-    actions.push(
-      hasLockedStock.value
-        ? { key: 'unlock', label: '解锁', variant: 'secondary', action: 'unlock' }
-        : { key: 'lock', label: '锁单', variant: 'secondary', action: 'lock' },
-    );
-    actions.push({ key: 'unlist', label: '下架', variant: 'danger', action: 'unlist' });
-    actions.push({ key: 'order', label: '开单', variant: 'primary', action: 'order', primary: true });
-  } else if (status === 'archived') {
-    actions.push({ key: 'relist', label: '重新上架', variant: 'secondary', action: 'relist' });
-    actions.push({ key: 'order', label: '开单', variant: 'primary', action: 'order', primary: true });
-  }
-  return actions;
+  const current = product.value;
+  if (!current || !sessionStore.hasPermission('products.write')) return [];
+  const labels: Record<MerchantProductAction, string> = {
+    edit: '编辑草稿',
+    lock: '锁单',
+    unlock: '解锁',
+    unlist: '下架',
+    relist: '重新上架',
+    restock: '重新入库',
+    order: '开单',
+  };
+  return allowedMerchantProductActions({
+    status: current.status,
+    availableStockQty: current.availableStockQty,
+    hasLockedStock: hasLockedStock.value,
+  }).map((action) => ({
+    key: action,
+    label: labels[action],
+    action,
+    variant: action === 'order' ? 'primary' : action === 'unlist' ? 'danger' : 'secondary',
+    primary: action === 'order',
+  }));
 });
 
 const showFooter = computed(() => footerActions.value.length > 0);
-const showSoldNote = computed(() => currentStatus.value === 'sold');
+const showReadOnlyNote = computed(
+  () => Boolean(product.value) && !sessionStore.hasPermission('products.write'),
+);
+const restockVariantLabels = computed(
+  () =>
+    product.value?.variants.map((variant) => `${variantSpecText(variant)} · ${variant.sku}`) ?? [],
+);
+const selectedRestockVariantLabel = computed(() => {
+  const variants = product.value?.variants ?? [];
+  const index = variants.findIndex((variant) => variant.id === restockSheet.variantId);
+  return restockVariantLabels.value[index] ?? '请选择入库规格';
+});
 
 /** 将 SKU 规格安全转成短文本。 */
 function variantSpecText(variant: ProductVariantResponse): string {
@@ -245,6 +308,7 @@ async function loadProduct(silent = false): Promise<void> {
     const detail = await getProduct(productId.value);
     product.value = detail;
     await loadEvents(detail.id);
+    void resolveMedia([...galleryImages.value, ...detailVideos.value.map((video) => video.url)]);
   } catch (error: unknown) {
     if (!silent) errorMessage.value = error instanceof Error ? error.message : '加载商品详情失败';
   } finally {
@@ -253,19 +317,32 @@ async function loadProduct(silent = false): Promise<void> {
 }
 
 function handlePreviewImage(index: number): void {
-  const urls = galleryImages.value;
+  const urls = galleryImages.value.map((url) => absoluteMediaUrl(url));
   if (!urls.length) return;
   void uni.previewImage({ current: urls[index] ?? urls[0]!, urls });
 }
 
-async function confirmAction(title: string, content: string): Promise<boolean> {
-  return new Promise<boolean>((resolve) => {
+async function requestLifecycleReason(title: string, placeholder: string): Promise<string | null> {
+  return new Promise<string | null>((resolve) => {
     uni.showModal({
       title,
-      content,
+      editable: true,
+      placeholderText: placeholder,
       confirmColor: '#D4A359',
-      success: (result) => resolve(result.confirm),
-      fail: () => resolve(false),
+      success: (result) => {
+        if (!result.confirm) {
+          resolve(null);
+          return;
+        }
+        const reason = (result.content ?? '').trim();
+        if (reason.length < 2) {
+          void uni.showToast({ title: '请填写至少 2 个字的操作原因', icon: 'none' });
+          resolve(null);
+          return;
+        }
+        resolve(reason);
+      },
+      fail: () => resolve(null),
     });
   });
 }
@@ -273,13 +350,12 @@ async function confirmAction(title: string, content: string): Promise<boolean> {
 async function runLifecycle(
   action: 'unlist' | 'relist',
   title: string,
-  content: string,
-  reason: string,
+  placeholder: string,
 ): Promise<void> {
   const current = product.value;
   if (!current || submitting.value) return;
-  const confirmed = await confirmAction(title, content);
-  if (!confirmed) return;
+  const reason = await requestLifecycleReason(title, placeholder);
+  if (!reason) return;
   submitting.value = true;
   try {
     const updated =
@@ -290,6 +366,18 @@ async function runLifecycle(
     await loadEvents(updated.id);
     void uni.showToast({ title: action === 'unlist' ? '已下架' : '已重新上架', icon: 'success' });
   } catch (error: unknown) {
+    // 重新上架失败时后端返回资料校验明细（data.issues），逐条展示便于补齐
+    const issues = extractPublishIssues(error);
+    if (issues.length) {
+      void uni.showModal({
+        title: '商品资料不完整',
+        content: issues.map((issue) => `· ${issue}`).join('\n'),
+        showCancel: false,
+        confirmText: '知道了',
+        confirmColor: '#D4A359',
+      });
+      return;
+    }
     void uni.showToast({
       title: error instanceof Error ? error.message : '操作失败，请重试',
       icon: 'none',
@@ -299,22 +387,84 @@ async function runLifecycle(
   }
 }
 
+/** 从 API 错误中提取后端返回的资料校验明细（data.issues[].message）。 */
+function extractPublishIssues(error: unknown): string[] {
+  if (!(error instanceof MerchantApiError) || !error.details) return [];
+  const issues = (error.details as { issues?: Array<{ message?: string }> }).issues;
+  if (!Array.isArray(issues)) return [];
+  return issues.map((issue) => issue.message ?? '').filter((message) => message.length > 0);
+}
+
 function handleUnlist(): void {
-  void runLifecycle(
-    'unlist',
-    '下架商品',
-    '下架后消费者将无法看到该商品，可在下架列表中重新上架。',
-    '商家端下架',
-  );
+  void runLifecycle('unlist', '下架商品', '请填写下架原因，消费者将立即无法购买');
 }
 
 function handleRelist(): void {
-  void runLifecycle(
-    'relist',
-    '重新上架',
-    '重新上架后消费者可以再次看到并购买该商品。',
-    '商家端重新上架',
-  );
+  void runLifecycle('relist', '重新上架', '请填写重新上架原因');
+}
+
+function openRestockSheet(): void {
+  const current = product.value;
+  const variant = current?.variants[0];
+  if (!current || !variant) {
+    void uni.showToast({ title: '该商品缺少可入库规格', icon: 'none' });
+    return;
+  }
+  restockSheet.show = true;
+  restockSheet.idempotencyKey = `restock-${current.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  restockSheet.variantId = variant.id;
+  restockSheet.quantity = '1';
+  restockSheet.action = current.status === 'active' ? 'stock_and_publish' : 'stock_only';
+  restockSheet.storageLocation = current.storageLocation ?? '';
+  restockSheet.totalCostPrice = '';
+  restockSheet.reason = '商品重新入库';
+}
+
+function selectRestockVariant(event: { detail: { value: string | number } }): void {
+  const index = Number(event.detail.value);
+  const variant = product.value?.variants[index];
+  if (variant) restockSheet.variantId = variant.id;
+}
+
+async function submitRestock(): Promise<void> {
+  const current = product.value;
+  if (!current || restockSheet.busy) return;
+  const quantity = Number(restockSheet.quantity);
+  if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+    void uni.showToast({ title: '入库数量必须为正整数', icon: 'none' });
+    return;
+  }
+  const cost = restockSheet.totalCostPrice.trim();
+  if (cost && !/^\d{1,10}(\.\d{1,2})?$/.test(cost)) {
+    void uni.showToast({ title: '请输入正确的本批次总成本', icon: 'none' });
+    return;
+  }
+  restockSheet.busy = true;
+  try {
+    const result = await restockProduct(current.id, {
+      idempotencyKey: restockSheet.idempotencyKey,
+      version: current.version,
+      variantId: restockSheet.variantId,
+      quantity,
+      action: restockSheet.action,
+      storageLocation: restockSheet.storageLocation.trim() || undefined,
+      totalCostPrice: cost || undefined,
+      reason: restockSheet.reason.trim() || undefined,
+    });
+    restockSheet.show = false;
+    await loadProduct(true);
+    void uni.showToast({
+      title: result.status === 'published' ? '已入库并上架' : '重新入库成功',
+      icon: 'success',
+    });
+  } catch (error: unknown) {
+    void uni.showToast({
+      title: error instanceof Error ? error.message : '重新入库失败，请重试',
+      icon: 'none',
+    });
+  } finally {
+    restockSheet.busy = false;
+  }
 }
 
 function handleEdit(): void {
@@ -362,25 +512,29 @@ async function uploadReceiptImages(filePaths: string[]): Promise<void> {
         break;
       }
       try {
-        const info = await new Promise<{ size: number; name: string; type: string }>((resolve) => {
+        const info = await new Promise<{ size: number; name: string }>((resolve) => {
           uni.getFileInfo({
             filePath,
             success: (res) =>
-              resolve({ size: res.size ?? 0, name: filePath.split('/').pop() ?? 'receipt.jpg', type: 'image/jpeg' }),
-            fail: () => resolve({ size: 0, name: 'receipt.jpg', type: 'image/jpeg' }),
+              resolve({ size: res.size ?? 0, name: filePath.split('/').pop() ?? 'receipt.jpg' }),
+            fail: () => resolve({ size: 0, name: 'receipt.jpg' }),
           });
         });
         const session = await createMediaUploadSession({
           purpose: 'receipt',
           fileName: info.name,
-          mimeType: info.type,
+          mimeType: inferMimeType(filePath),
           sizeBytes: info.size,
         });
         await uploadMediaFile(session, filePath, () => undefined).result;
         const asset = await confirmMediaUpload(session.id);
-        invSheet.receiptMediaIds.push(asset.id);
-      } catch {
-        void uni.showToast({ title: '凭证图片上传失败', icon: 'none' });
+        invSheet.receiptMediaIds.push({ assetId: asset.id, url: asset.url });
+        void resolveMedia([asset.url]);
+      } catch (error: unknown) {
+        void uni.showToast({
+          title: error instanceof Error ? error.message : '凭证图片上传失败',
+          icon: 'none',
+        });
       }
     }
   } finally {
@@ -394,7 +548,10 @@ function chooseReceiptImages(): void {
   uni.chooseImage({
     count: remain,
     sizeType: ['compressed'],
-    success: (res) => void uploadReceiptImages(res.tempFilePaths),
+    success: (res) => {
+      const paths = Array.isArray(res.tempFilePaths) ? res.tempFilePaths : [];
+      void uploadReceiptImages(paths);
+    },
   });
 }
 
@@ -440,7 +597,7 @@ async function submitInventorySheet(): Promise<void> {
       salespersonName: invSheet.salesperson?.displayName,
       expectedDealAmount: invSheet.expectedDealAmount.trim() || undefined,
       deliveryAddress: invSheet.deliveryAddress.trim() || undefined,
-      receiptMediaIds: [...invSheet.receiptMediaIds],
+      receiptMediaIds: invSheet.receiptMediaIds.map((receipt) => receipt.assetId),
     });
     invSheet.show = false;
     // 乐观更新：本地扣减可用库存，按钮立即切为「解锁」；
@@ -461,12 +618,51 @@ async function submitInventorySheet(): Promise<void> {
   }
 }
 
-/** 解锁：引导到锁单列表页操作（取消锁单由后端原子释放库存）。 */
+/** 解锁：从锁单详情进入时直接取消该锁单（原子释放库存）；否则引导到锁单列表。 */
 function goToLockList(): void {
-  void uni.navigateTo({ url: '/pages/lock/list' });
+  if (!reservationId.value) {
+    void uni.navigateTo({ url: '/pages/lock/list' });
+    return;
+  }
+  showCancelReservation();
 }
 
-function handleFooterAction(action: string): void {
+function showCancelReservation(): void {
+  void uni.showModal({
+    title: '取消锁单',
+    editable: true,
+    placeholderText: '请输入取消原因（1-200 字）',
+    confirmColor: '#D4A359',
+    success: async (res) => {
+      if (!res.confirm) return;
+      const reason = (res.content ?? '').trim();
+      if (!reason) {
+        void uni.showToast({ title: '请填写取消原因', icon: 'none' });
+        return;
+      }
+      if (submitting.value) return;
+      submitting.value = true;
+      try {
+        await cancelProductReservation(reservationId.value, {
+          version: reservationVersion.value,
+          reason,
+        });
+        reservationId.value = '';
+        await loadProduct(true);
+        void uni.showToast({ title: '已取消锁单', icon: 'success' });
+      } catch (error: unknown) {
+        void uni.showToast({
+          title: error instanceof Error ? error.message : '取消失败，请重试',
+          icon: 'none',
+        });
+      } finally {
+        submitting.value = false;
+      }
+    },
+  });
+}
+
+function handleFooterAction(action: MerchantProductAction): void {
   switch (action) {
     case 'edit':
       handleEdit();
@@ -479,6 +675,9 @@ function handleFooterAction(action: string): void {
       return;
     case 'relist':
       handleRelist();
+      return;
+    case 'restock':
+      openRestockSheet();
       return;
     case 'lock':
       openInventorySheet();
@@ -495,6 +694,10 @@ function handleRetry(): void {
 
 onLoad((query) => {
   productId.value = typeof query?.id === 'string' ? query.id : '';
+  reservationId.value = typeof query?.reservationId === 'string' ? query.reservationId : '';
+  const rawVersion = typeof query?.version === 'string' ? query.version : '';
+  const parsedVersion = Number.parseInt(rawVersion, 10);
+  reservationVersion.value = Number.isFinite(parsedVersion) ? parsedVersion : 0;
   void loadProduct();
 });
 
@@ -522,14 +725,23 @@ onShow(() => {
     />
     <template v-else>
       <!-- 图片九宫格（单张大图 / 多张 3 列网格） -->
-      <view v-if="galleryImages.length" class="gallery" :class="{ 'gallery--single': hasSingleImage }">
+      <view
+        v-if="galleryImages.length"
+        class="gallery"
+        :class="{ 'gallery--single': hasSingleImage }"
+      >
         <view
           v-for="(image, index) in galleryImages"
           :key="`${image}-${index}`"
           class="gallery-item"
           @click="handlePreviewImage(index)"
         >
-          <image class="gallery-image" :src="image" mode="aspectFill" />
+          <image
+            class="gallery-image"
+            :src="srcOf(image)"
+            mode="aspectFill"
+            @error="onMediaError(image)"
+          />
         </view>
       </view>
       <view v-else class="gallery gallery--empty">
@@ -546,7 +758,7 @@ onShow(() => {
           v-for="video in detailVideos"
           :key="video.assetId"
           class="detail-video"
-          :src="video.url"
+          :src="srcOf(video.url)"
           controls
         />
       </view>
@@ -595,7 +807,9 @@ onShow(() => {
           </view>
           <view class="sku-meta">
             <text class="sku-code">{{ variant.sku }}</text>
-            <text class="sku-stock">可用 {{ variant.availableStockQty }} / 共 {{ variant.stockQty }}</text>
+            <text class="sku-stock"
+              >可用 {{ variant.availableStockQty }} / 共 {{ variant.stockQty }}</text
+            >
           </view>
           <text class="sku-cost">成本 ¥ {{ variant.costPrice }}</text>
         </view>
@@ -641,13 +855,105 @@ onShow(() => {
         {{ item.label }}
       </button>
     </view>
-    <view v-else-if="showSoldNote && !loading" class="footer footer--note">
-      <text class="footer-note-text">该商品已售出，无法进行上下架与库存操作</text>
+    <view v-else-if="showReadOnlyNote && !loading" class="footer footer--note">
+      <text class="footer-note-text">当前账号仅可查看商品状态与库存</text>
     </view>
 
+    <!-- 已有商品重新入库：库存流水、商品状态和审计由服务端原子提交。 -->
+    <u-popup :show="restockSheet.show" mode="bottom" round="16" @close="restockSheet.show = false">
+      <view class="restock-sheet">
+        <view class="sheet-head">
+          <text class="sheet-title">重新入库</text>
+          <text class="sheet-done" @click="restockSheet.show = false">×</text>
+        </view>
+        <view class="sheet-hint">本次操作会生成独立库存流水，不覆盖首次入库档案。</view>
+        <view class="sheet-body">
+          <view class="sheet-field">
+            <view class="sheet-field-head">
+              <text class="sheet-field-label">入库规格</text>
+              <text class="sheet-field-required">*</text>
+            </view>
+            <picker :range="restockVariantLabels" @change="selectRestockVariant">
+              <view class="select-row">
+                <text class="select-value">{{ selectedRestockVariantLabel }}</text>
+                <text class="select-arrow">›</text>
+              </view>
+            </picker>
+          </view>
+          <view class="sheet-field">
+            <view class="sheet-field-head">
+              <text class="sheet-field-label">入库数量</text>
+              <text class="sheet-field-required">*</text>
+            </view>
+            <u-input
+              v-model="restockSheet.quantity"
+              type="number"
+              placeholder="请输入正整数"
+              border="surround"
+            />
+          </view>
+          <view class="sheet-field">
+            <view class="sheet-field-head">
+              <text class="sheet-field-label">完成后状态</text>
+              <text class="sheet-field-required">*</text>
+            </view>
+            <u-radio-group v-model="restockSheet.action" placement="row">
+              <u-radio label="仅入库，保持下架" name="stock_only" />
+              <u-radio label="入库并上架" name="stock_and_publish" />
+            </u-radio-group>
+          </view>
+          <view class="sheet-field">
+            <view class="sheet-field-head">
+              <text class="sheet-field-label">库位</text>
+              <text class="sheet-field-tip">选填</text>
+            </view>
+            <u-input
+              v-model="restockSheet.storageLocation"
+              placeholder="例如 A-01-03"
+              border="surround"
+            />
+          </view>
+          <view class="sheet-field">
+            <view class="sheet-field-head">
+              <text class="sheet-field-label">本批次总成本</text>
+              <text class="sheet-field-tip">选填</text>
+            </view>
+            <u-input
+              v-model="restockSheet.totalCostPrice"
+              type="digit"
+              placeholder="请输入金额"
+              border="surround"
+            />
+          </view>
+          <view class="sheet-field">
+            <view class="sheet-field-head">
+              <text class="sheet-field-label">入库原因</text>
+              <text class="sheet-field-tip">选填</text>
+            </view>
+            <u-input v-model="restockSheet.reason" placeholder="商品重新入库" border="surround" />
+          </view>
+        </view>
+        <view class="sheet-foot">
+          <u-button
+            text="取消"
+            plain
+            :disabled="restockSheet.busy"
+            @click="restockSheet.show = false"
+          />
+          <u-button
+            type="primary"
+            text="确认入库"
+            :loading="restockSheet.busy"
+            :disabled="restockSheet.busy"
+            @click="submitRestock"
+          />
+        </view>
+      </view>
+    </u-popup>
+
     <!-- 锁单弹层（创建 ProductReservation，字段按示例图 1） -->
-    <view v-if="invSheet.show" class="sheet-mask" @click.self="invSheet.show = false">
-      <view class="sheet">
+    <view v-if="invSheet.show" class="sheet-mask" @click="invSheet.show = false">
+      <view class="sheet" @click.stop>
         <view class="sheet-head">
           <text class="sheet-title">确认锁单商品</text>
           <text class="sheet-done" @click="invSheet.show = false">×</text>
@@ -661,7 +967,9 @@ onShow(() => {
               <text class="sheet-field-tip">(选填)</text>
             </view>
             <view class="select-row" @click="invSheet.showEmployeePicker = true">
-              <text :class="['select-value', { 'select-value--placeholder': !invSheet.salesperson }]">
+              <text
+                :class="['select-value', { 'select-value--placeholder': !invSheet.salesperson }]"
+              >
                 {{ invSheet.salesperson?.displayName || '请选择' }}
               </text>
               <text class="select-arrow">›</text>
@@ -680,7 +988,12 @@ onShow(() => {
               placeholder="不填默认为 0"
               :border="false"
               placeholder-style="color:#9e9a96;"
-              :custom-style="{ height: '68rpx', background: '#faf8f5', borderRadius: '10rpx', padding: '0 20rpx' }"
+              :custom-style="{
+                height: '68rpx',
+                background: '#faf8f5',
+                borderRadius: '10rpx',
+                padding: '0 20rpx',
+              }"
             />
           </view>
 
@@ -689,15 +1002,22 @@ onShow(() => {
             <view class="sheet-field-head">
               <text class="sheet-field-label">凭证</text>
               <text class="sheet-field-required">*</text>
-              <text class="sheet-field-tip">{{ invSheet.receiptMediaIds.length }}/{{ RECEIPT_LIMIT }}</text>
+              <text class="sheet-field-tip"
+                >{{ invSheet.receiptMediaIds.length }}/{{ RECEIPT_LIMIT }}</text
+              >
             </view>
             <view class="receipt-grid">
               <view
-                v-for="(assetId, index) in invSheet.receiptMediaIds"
-                :key="assetId"
+                v-for="(receipt, index) in invSheet.receiptMediaIds"
+                :key="receipt.assetId"
                 class="receipt-item"
               >
-                <image class="receipt-image" :src="absoluteMediaUrl(assetId)" mode="aspectFill" />
+                <image
+                  class="receipt-image"
+                  :src="srcOf(receipt.url)"
+                  mode="aspectFill"
+                  @error="onMediaError(receipt.url)"
+                />
                 <text class="receipt-remove" @click="removeReceiptImage(index)">×</text>
               </view>
               <view
@@ -706,7 +1026,9 @@ onShow(() => {
                 @click="chooseReceiptImages"
               >
                 <text class="receipt-add-plus">＋</text>
-                <text class="receipt-add-text">{{ invSheet.uploadingReceipt ? '上传中…' : '添加' }}</text>
+                <text class="receipt-add-text">{{
+                  invSheet.uploadingReceipt ? '上传中…' : '添加'
+                }}</text>
               </view>
             </view>
           </view>
@@ -723,7 +1045,12 @@ onShow(() => {
               placeholder="不填默认为 0"
               :border="false"
               placeholder-style="color:#9e9a96;"
-              :custom-style="{ height: '68rpx', background: '#faf8f5', borderRadius: '10rpx', padding: '0 20rpx' }"
+              :custom-style="{
+                height: '68rpx',
+                background: '#faf8f5',
+                borderRadius: '10rpx',
+                padding: '0 20rpx',
+              }"
             />
           </view>
 
@@ -739,9 +1066,19 @@ onShow(() => {
                 placeholder="请输入收货地址"
                 :border="false"
                 placeholder-style="color:#9e9a96;"
-                :custom-style="{ height: '68rpx', background: '#faf8f5', borderRadius: '10rpx', padding: '0 20rpx' }"
+                :custom-style="{
+                  height: '68rpx',
+                  background: '#faf8f5',
+                  borderRadius: '10rpx',
+                  padding: '0 20rpx',
+                }"
               />
-              <text v-if="invSheet.deliveryAddress" class="clear-btn" @click="clearField('deliveryAddress')">一键清除</text>
+              <text
+                v-if="invSheet.deliveryAddress"
+                class="clear-btn"
+                @click="clearField('deliveryAddress')"
+                >一键清除</text
+              >
             </view>
           </view>
 
@@ -757,14 +1094,25 @@ onShow(() => {
                 placeholder="请输入锁单备注"
                 :border="false"
                 placeholder-style="color:#9e9a96;"
-                :custom-style="{ height: '68rpx', background: '#faf8f5', borderRadius: '10rpx', padding: '0 20rpx' }"
+                :custom-style="{
+                  height: '68rpx',
+                  background: '#faf8f5',
+                  borderRadius: '10rpx',
+                  padding: '0 20rpx',
+                }"
               />
-              <text v-if="invSheet.reason" class="clear-btn" @click="clearField('reason')">一键清除</text>
+              <text v-if="invSheet.reason" class="clear-btn" @click="clearField('reason')"
+                >一键清除</text
+              >
             </view>
           </view>
         </view>
         <view class="sheet-foot">
-          <button class="sheet-btn sheet-btn--ghost" :disabled="invSheet.busy" @click="invSheet.show = false">
+          <button
+            class="sheet-btn sheet-btn--ghost"
+            :disabled="invSheet.busy"
+            @click="invSheet.show = false"
+          >
             取消
           </button>
           <button
@@ -1135,6 +1483,12 @@ onShow(() => {
   border-top-right-radius: 24rpx;
   background: var(--theme-surface);
   overflow: hidden;
+}
+.restock-sheet {
+  display: flex;
+  max-height: 82vh;
+  flex-direction: column;
+  background: var(--theme-surface);
 }
 .sheet-body {
   flex: 1;

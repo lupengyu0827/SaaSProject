@@ -6,3 +6,11 @@ export function absoluteMediaUrl(path: string): string {
   if (!path || path.startsWith('http') || path.startsWith('/static/')) return path;
   return `${getMerchantApiBaseUrl()}${path.replace(/^\/api/, '')}`;
 }
+
+/** 按文件扩展名推断图片 MIME 类型（uni.getFileInfo 不返回 type 字段，避免误传导致后端 409）。 */
+export function inferMimeType(filePath: string): 'image/jpeg' | 'image/png' | 'image/webp' {
+  const ext = (filePath.split('.').pop() ?? '').toLowerCase();
+  if (ext === 'png') return 'image/png';
+  if (ext === 'webp') return 'image/webp';
+  return 'image/jpeg';
+}

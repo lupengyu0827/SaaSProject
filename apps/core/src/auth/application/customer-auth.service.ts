@@ -1,10 +1,17 @@
 /** 小程序消费者认证用例：微信身份交换、消费者归档、发放会话与审计。 */
 import { createHash, randomBytes } from 'node:crypto';
-import { BadRequestException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
-import type {
-  LogoutResponse,
-  MiniappSessionContextResponse,
-  MiniappSessionResponse,
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
+import {
+  MINIAPP_DEVELOPMENT_MOCK_PHONE_CODE,
+  type LogoutResponse,
+  type MiniappSessionContextResponse,
+  type MiniappSessionResponse,
 } from '@saas/contracts';
 import jwt from 'jsonwebtoken';
 import {
@@ -13,39 +20,65 @@ import {
   type CustomerSessionAuditContext,
 } from '../domain/ports/customer-auth.repository.port.js';
 import { WECHAT_IDENTITY_PORT, type WechatIdentityPort } from './ports/wechat-identity.port.js';
+import {
+  STORE_TENANT_RESOLVER_PORT,
+  type StoreTenantResolverPort,
+} from './ports/store-tenant-resolver.port.js';
 
 const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 const REFRESH_TOKEN_TTL_DAYS = 30;
 
 @Injectable()
 export class CustomerAuthService {
+  private readonly logger = new Logger(CustomerAuthService.name);
+
   constructor(
     @Inject(WECHAT_IDENTITY_PORT) private readonly wechatIdentity: WechatIdentityPort,
     @Inject(CUSTOMER_AUTH_REPOSITORY) private readonly repository: CustomerAuthRepository,
+    @Inject(STORE_TENANT_RESOLVER_PORT) private readonly stores: StoreTenantResolverPort,
   ) {}
 
   /** 使用微信临时 code 登录当前租户的小程序。 */
-  async login(tenantId: string, code: string): Promise<MiniappSessionResponse> {
-    if (!tenantId || !code.trim())
-      throw new BadRequestException('Tenant and WeChat code are required');
-    const identity = await this.wechatIdentity.exchangeCode(code);
-    const customer = await this.repository.upsertWechatCustomer(
-      tenantId,
-      identity.openId,
-      identity.unionId,
-    );
+  async login(
+    storeCode: string,
+    code: string,
+    phoneCode?: string,
+    context: CustomerSessionAuditContext = {},
+  ): Promise<MiniappSessionResponse> {
+    if (!storeCode || !code.trim())
+      throw new BadRequestException('Store and WeChat code are required');
+    const tenantId = await this.stores.resolveTenantId(storeCode);
+    // 前后端共享模拟标记；适配器还会拒绝 NODE_ENV=production，生产不能绕过微信交换。
+    const allowDevelopmentMock = phoneCode?.trim() === MINIAPP_DEVELOPMENT_MOCK_PHONE_CODE;
+    const identity = await this.wechatIdentity.exchangeCode(code, { allowDevelopmentMock });
+    const phone = phoneCode?.trim()
+      ? await this.wechatIdentity.exchangePhoneCode(phoneCode.trim())
+      : undefined;
+    const customer = await this.repository.upsertWechatCustomer(tenantId, {
+      openId: identity.openId,
+      unionId: identity.unionId,
+      phoneNumber: phone?.phoneNumber,
+      phoneCountryCode: phone?.countryCode,
+    });
     const session = await this.issue(customer.id, customer.tenantId);
-    await this.repository.recordLogin(customer.tenantId, customer.id);
+    await this.repository.recordLogin(customer.tenantId, customer.id, {
+      ...context,
+      phoneBound: Boolean(phone),
+    });
+    this.logger.log(
+      `Miniapp login succeeded tenantId=${customer.tenantId} customerId=${customer.id} phoneBound=${Boolean(phone)} requestId=${context.requestId ?? '-'}`,
+    );
     return { ...session, customer: { id: customer.id, displayName: customer.displayName } };
   }
 
   /** 一次性轮换消费者 Refresh Token，并重新确认消费者和租户仍可用。 */
   async refresh(
-    tenantId: string,
+    storeCode: string,
     refreshToken: string,
     context: CustomerSessionAuditContext = {},
   ): Promise<MiniappSessionResponse> {
-    if (!tenantId || !refreshToken) throw new UnauthorizedException('Invalid refresh token');
+    if (!storeCode || !refreshToken) throw new UnauthorizedException('Invalid refresh token');
+    const tenantId = await this.stores.resolveTenantId(storeCode);
     const nextRefreshToken = createRefreshToken();
     const customer = await this.repository.rotateRefreshSession(
       tenantId,
@@ -64,11 +97,12 @@ export class CustomerAuthService {
 
   /** 幂等撤销消费者 Refresh Token；未知或已撤销令牌不暴露存在性。 */
   async logout(
-    tenantId: string,
+    storeCode: string,
     refreshToken: string,
     context: CustomerSessionAuditContext = {},
   ): Promise<LogoutResponse> {
-    if (tenantId && refreshToken) {
+    if (storeCode && refreshToken) {
+      const tenantId = await this.stores.resolveTenantId(storeCode);
       await this.repository.revokeRefreshSession(tenantId, tokenHash(refreshToken), context);
     }
     return { loggedOut: true };

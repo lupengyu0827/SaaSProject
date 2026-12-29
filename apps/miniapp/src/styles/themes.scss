@@ -1,4 +1,14 @@
-/** 消费者端主题语义 Token：Figma 浅色稿为默认值，深色预留同构映射。 */
+/**
+ * 消费者端主题语义 Token。
+ *
+ * 两套命名并存：
+ * - `--theme-*`：2026-09 改版前的既有语义变量，尚未迁移的页面继续使用。
+ * - `--archive-*`：L'ARCHIVE 新设计（docs 内 DESIGN.md「Atelier Curated Luxury」）的语义变量，
+ *   取值与设计规范一一对应（surface / surface-container / on-surface / primary / secondary …）。
+ *   新页面一律用 `--archive-*`，旧页面按迭代逐个迁移，避免一次性改动造成全站视觉回归。
+ *
+ * 新增令牌不修改既有 `--theme-*` 取值。
+ */
 .theme-light {
   --theme-bg: #faf8f5;
   --theme-surface: #ffffff;
@@ -10,6 +20,31 @@
   --theme-border: #eae4dc;
   --theme-border-soft: #f5f2ec;
   --theme-overlay: rgba(28, 25, 23, 0.3);
+
+  /* ---- L'ARCHIVE 设计令牌（DESIGN.md / code.html tailwind.config 原值） ---- */
+  --archive-surface: #fcf9f2;
+  --archive-surface-container-lowest: #ffffff;
+  --archive-surface-container-low: #f6f3ec;
+  --archive-surface-container: #f1eee7;
+  --archive-surface-container-high: #ebe8e1;
+  --archive-surface-container-highest: #e5e2db;
+  --archive-on-surface: #1c1c18;
+  --archive-on-surface-variant: #444748;
+  --archive-outline-variant: #c4c7c7;
+  --archive-primary: #000000;
+  --archive-on-primary: #ffffff;
+  --archive-secondary: #78592d;
+  --archive-on-secondary: #ffffff;
+  --archive-secondary-container: #fed39c;
+  --archive-tertiary-container: #281800;
+  --archive-on-tertiary: #ffffff;
+  --archive-error: #ba1a1a;
+  --archive-error-container: #ffdad6;
+  --archive-on-error-container: #93000a;
+  /* 图片上的半透明浮层（对应设计稿 bg-surface/90、/80、/75） */
+  --archive-glass-strong: rgba(252, 249, 242, 0.9);
+  --archive-glass: rgba(252, 249, 242, 0.8);
+  --archive-glass-soft: rgba(252, 249, 242, 0.75);
 }
 
 .theme-dark {
@@ -23,4 +58,28 @@
   --theme-border: rgba(245, 158, 11, 0.15);
   --theme-border-soft: #161d2c;
   --theme-overlay: rgba(0, 0, 0, 0.45);
+
+  /* DESIGN.md 未定义暗色稿，此处按同构关系给出暗色映射，保证主题切换不塌陷。 */
+  --archive-surface: #0f0e0c;
+  --archive-surface-container-lowest: #171513;
+  --archive-surface-container-low: #1a1815;
+  --archive-surface-container: #201d1a;
+  --archive-surface-container-high: #262320;
+  --archive-surface-container-highest: #2d2a26;
+  --archive-on-surface: #f3f0e9;
+  --archive-on-surface-variant: #b9b5ad;
+  --archive-outline-variant: #4a4741;
+  --archive-primary: #f3f0e9;
+  --archive-on-primary: #12110f;
+  --archive-secondary: #e9c08a;
+  --archive-on-secondary: #291800;
+  --archive-secondary-container: #5e4117;
+  --archive-tertiary-container: #fedeb2;
+  --archive-on-tertiary: #281800;
+  --archive-error: #ffb4ab;
+  --archive-error-container: #93000a;
+  --archive-on-error-container: #ffdad6;
+  --archive-glass-strong: rgba(32, 29, 26, 0.9);
+  --archive-glass: rgba(32, 29, 26, 0.8);
+  --archive-glass-soft: rgba(32, 29, 26, 0.75);
 }

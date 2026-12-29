@@ -35,6 +35,24 @@ describe('pc admin api client', () => {
     });
   });
 
+  it('unwraps the Gateway success envelope while keeping raw responses compatible', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({
+          code: 0,
+          message: 'ok',
+          data: { id: 'product-1' },
+          traceId: 'request-id-1',
+        }),
+      )
+      .mockResolvedValueOnce(jsonResponse({ id: 'legacy-product' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(requestAuthApi('/session')).resolves.toEqual({ id: 'product-1' });
+    await expect(requestAuthApi('/session')).resolves.toEqual({ id: 'legacy-product' });
+  });
+
   it('shares one refresh across concurrent unauthorized requests', async () => {
     storage.set('tenantId', 'tenant-1');
     storage.set('accessToken', 'expired-access');

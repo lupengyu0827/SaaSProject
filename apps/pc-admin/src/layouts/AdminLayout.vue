@@ -105,6 +105,7 @@ const menuGroups = computed<MenuGroup[]>(() => {
       items: [
         { label: '商品管理', to: '/products', icon: 'box' },
         { label: '商品资料', to: '/products/catalog', icon: 'box' },
+        { label: '购买意向', to: '/operations/purchase-intents', icon: 'user' },
       ],
     });
   }

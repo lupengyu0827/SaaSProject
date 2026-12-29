@@ -16,6 +16,7 @@ describe.runIf(runDatabaseE2e)('public store tenant routing database flow', () =
   const storeB = `s_${tenantB.replaceAll('-', '').slice(0, 16)}`;
   let productA: string;
   let productB: string;
+  let draftA: string;
   let prisma: PrismaService;
   let stores: PublicStoreService;
 
@@ -41,6 +42,7 @@ describe.runIf(runDatabaseE2e)('public store tenant routing database flow', () =
     });
     productA = await createActiveProduct(prisma, tenantA, 'A');
     productB = await createActiveProduct(prisma, tenantB, 'B');
+    draftA = await createDraftProduct(prisma, tenantA);
     stores = new PublicStoreService(
       new PublicTenantResolverService(prisma),
       new ProductService(prisma),
@@ -78,7 +80,35 @@ describe.runIf(runDatabaseE2e)('public store tenant routing database flow', () =
     await expect(stores.getStore(storeA)).rejects.toMatchObject({ status: 404 });
     await prisma.tenant.update({ where: { id: tenantA }, data: { status: 'active' } });
   });
+
+  it('never exposes a draft through public list or guessed detail id', async () => {
+    const page = await stores.listProducts(storeA, {});
+    expect(page.list.map(({ id }) => id)).not.toContain(draftA);
+    await expect(stores.getProduct(storeA, draftA)).rejects.toMatchObject({ status: 404 });
+  });
 });
+
+async function createDraftProduct(prisma: PrismaService, tenantId: string): Promise<string> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT set_config('app.current_tenant_id', ${tenantId}, true)`;
+    const product = await tx.product.create({
+      data: {
+        tenantId,
+        code: `DRAFT-${tenantId.slice(0, 8)}`,
+        name: '不可公开草稿',
+        status: 'draft',
+        variants: {
+          create: {
+            tenantId,
+            sku: `DRAFT-SKU-${tenantId.slice(0, 8)}`,
+            price: '100.00',
+          },
+        },
+      },
+    });
+    return product.id;
+  });
+}
 
 async function createActiveProduct(
   prisma: PrismaService,

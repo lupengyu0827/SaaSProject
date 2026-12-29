@@ -63,7 +63,7 @@ describe('PublicStoreService', () => {
     expect(products.getPublic).toHaveBeenCalledWith('tenant-a', 'product-a');
     expect(result).toMatchObject({
       storeCode: 's_0123456789abcdef',
-      sharePath: '/pages/products/detail?storeCode=s_0123456789abcdef&productId=product-a',
+      sharePath: '/pages/product/detail?id=product-a&storeCode=s_0123456789abcdef',
       product: {
         detailMedia: [
           {

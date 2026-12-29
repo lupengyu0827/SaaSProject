@@ -17,6 +17,9 @@ export const MOCK_CART: CartResponse = {
       quantity: 1,
       selected: true,
       lineTotal: '128000.00',
+      availability: 'available',
+      priceChanged: false,
+      addedAt: '2026-09-16T00:00:00.000Z',
     },
     {
       id: 'cart-item-2',
@@ -31,12 +34,16 @@ export const MOCK_CART: CartResponse = {
       quantity: 1,
       selected: true,
       lineTotal: '46500.00',
+      availability: 'available',
+      priceChanged: false,
+      addedAt: '2026-09-16T00:00:00.000Z',
     },
   ],
   summary: {
     selectedCount: 2,
     selectedTotal: '174500.00',
     allSelected: true,
+    invalidSelectedCount: 0,
   },
 };
 

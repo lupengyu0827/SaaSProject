@@ -34,7 +34,9 @@ export default tseslint.config(
       'apps/merchant-miniapp/**/*.{ts,vue}',
     ],
     languageOptions: {
-      globals: { ...globals.browser, uni: 'readonly' },
+      // getCurrentPages 是 uni-app 官方全局（类型声明见 @dcloudio/types/uni-app/page.d.ts），
+      // .ts 文件由 typescript-eslint 关闭 no-undef 不受影响，.vue 文件需要显式声明。
+      globals: { ...globals.browser, uni: 'readonly', getCurrentPages: 'readonly' },
       parserOptions: {
         parser: tseslint.parser,
         projectService: true,

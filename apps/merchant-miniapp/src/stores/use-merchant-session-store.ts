@@ -23,7 +23,7 @@ export const useMerchantSessionStore = defineStore('merchant-session', () => {
 
   /** 判断当前员工是否拥有权限。 */
   function hasPermission(permission: string): boolean {
-    return permissions.value.includes(permission);
+    return permissions.value.includes('*') || permissions.value.includes(permission);
   }
 
   return { context, currentMerchant, currentTenant, permissions, setContext, clear, hasPermission };

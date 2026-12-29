@@ -3,6 +3,22 @@ import { describe, expect, it } from 'vitest';
 import { toProductActivity } from '../src/commerce/application/product-activity.mapper.js';
 
 describe('product activity mapper', () => {
+  it('builds a backend-owned summary for product restocking', () => {
+    expect(
+      toProductActivity({
+        id: 'audit:10',
+        action: 'product.restocked',
+        actorId: 'actor-1',
+        actorName: '林晓',
+        occurredAt: new Date('2026-09-09T01:00:00.000Z'),
+        metadata: { quantity: 2, restockId: 'restock-1' },
+      }),
+    ).toMatchObject({
+      type: 'inventory_restocked',
+      summary: '林晓 为商品重新入库 2 件',
+    });
+  });
+
   const occurredAt = new Date('2026-09-08T03:00:00.000Z');
 
   it('generates a merchant-ready reservation summary', () => {

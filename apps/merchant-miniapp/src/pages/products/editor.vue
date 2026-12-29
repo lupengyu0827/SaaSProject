@@ -12,14 +12,17 @@ import {
   saveProductDraft,
   validateProductDraft,
 } from '../../api/modules/product.api';
-import { restoreUploadQueue } from '../../composables/media-upload-queue';
+import { MerchantApiError } from '../../api/errors';
+import { mediaUploadQueueKey, restoreUploadQueue } from '../../composables/media-upload-queue';
 import type { UploadQueueItem } from '../../composables/media-upload-queue';
 import { useAppTheme } from '../../composables/use-app-theme';
+import { useMediaResolver } from '../../composables/use-media-resolver';
 import { productDraftFingerprint } from '../../composables/product-draft-autosave';
+import { needsDraftMediaBinding } from '../../composables/product-publish';
 import { CONDITION_GRADE_TEXT } from '../../constants/product-display';
 
 const { themeClass } = useAppTheme();
-const MEDIA_QUEUE_KEY = 'saas.merchant.mediaUploadQueue';
+const { fallback: fallbackMedia, resolve: resolveMedia, srcOf } = useMediaResolver();
 /** 成色枚举顺序与文案，与在售列表/详情页共用 CONDITION_GRADE_TEXT 口径。 */
 const conditionValues = ['new', 'excellent', 'good', 'fair'] as const;
 const conditionRange = conditionValues.map((value) => CONDITION_GRADE_TEXT[value]);
@@ -32,7 +35,9 @@ const publishing = ref(false);
 const previewing = ref(false);
 const initialized = ref(false);
 const saveMessage = ref('尚未保存');
+const saveFailed = ref(false);
 const uploadedItems = shallowRef<UploadQueueItem[]>([]);
+const imageOrder = ref<string[]>([]);
 /** 草稿编辑器表单状态：conditionGrade 显式收窄为成色枚举，保证与后端契约一致。 */
 interface EditorFormState {
   name: string;
@@ -60,10 +65,33 @@ const selectedCategoryIndex = computed(() =>
     0,
   ),
 );
-const localImages = computed(() =>
-  uploadedItems.value.filter(({ status, assetId }) => status === 'uploaded' && Boolean(assetId)),
+interface EditorImage {
+  id: string;
+  assetId: string;
+  filePath: string;
+}
+const localImages = computed<EditorImage[]>(() => {
+  const byAssetId = new Map<string, EditorImage>();
+  for (const image of product.value?.images ?? []) {
+    if (!image.assetId) continue;
+    byAssetId.set(image.assetId, {
+      id: image.id,
+      assetId: image.assetId,
+      filePath: image.url,
+    });
+  }
+  for (const item of uploadedItems.value) {
+    if (item.status !== 'uploaded' || !item.assetId || item.draftId !== productId.value) continue;
+    byAssetId.set(item.assetId, { id: item.id, assetId: item.assetId, filePath: item.filePath });
+  }
+  return imageOrder.value.flatMap((assetId) => {
+    const image = byAssetId.get(assetId);
+    return image ? [image] : [];
+  });
+});
+const previewPrice = computed(() =>
+  form.price.trim() ? `\u00a5 ${form.price.trim()}` : '价格待填写',
 );
-const previewPrice = computed(() => (form.price.trim() ? `\u00a5 ${form.price.trim()}` : '价格待填写'));
 
 async function loadDraft(): Promise<void> {
   if (!productId.value) return;
@@ -72,6 +100,8 @@ async function loadDraft(): Promise<void> {
     const [draft, catalog] = await Promise.all([getProduct(productId.value), listCategories()]);
     if (draft.status !== 'draft') throw new Error('该商品已不是可编辑草稿');
     product.value = draft;
+    imageOrder.value = draft.images.flatMap(({ assetId }) => (assetId ? [assetId] : []));
+    await resolveMedia(draft.images.map(({ url }) => url));
     categories.value = catalog.filter(({ status, deletedAt }) => status === 'active' && !deletedAt);
     form.name = draft.name;
     form.description = draft.description ?? '';
@@ -82,6 +112,7 @@ async function loadDraft(): Promise<void> {
     form.color = draft.attributes.color ?? '';
     savedFingerprint = productDraftFingerprint(form);
     initialized.value = true;
+    saveFailed.value = false;
     saveMessage.value = '草稿已同步';
   } catch (error: unknown) {
     void uni.showModal({
@@ -101,6 +132,7 @@ async function saveNow(): Promise<ProductResponse | null> {
   saving.value = true;
   let saveSucceeded = false;
   saveMessage.value = '正在自动保存…';
+  saveFailed.value = false;
   try {
     product.value = await saveProductDraft(product.value.id, {
       version: product.value.version,
@@ -117,12 +149,30 @@ async function saveNow(): Promise<ProductResponse | null> {
     saveMessage.value = `已自动保存 \u00b7 v${product.value.version}`;
     return product.value;
   } catch (error: unknown) {
-    saveMessage.value = error instanceof Error ? error.message : '自动保存失败';
+    saveFailed.value = true;
+    const traceSuffix =
+      error instanceof MerchantApiError && error.traceId ? ` · ${error.traceId}` : '';
+    saveMessage.value = `${error instanceof Error ? error.message : '自动保存失败'}${traceSuffix} · 点击重试`;
+    if (error instanceof MerchantApiError && error.statusCode === 409) {
+      void uni.showModal({
+        title: '草稿已在其他位置更新',
+        content: '为避免覆盖较新的内容，请重新载入；取消可暂时保留当前页面内容。',
+        confirmText: '重新载入',
+        cancelText: '暂不处理',
+        success: ({ confirm }) => {
+          if (confirm) void loadDraft();
+        },
+      });
+    }
     return null;
   } finally {
     saving.value = false;
     if (saveSucceeded && productDraftFingerprint(form) !== savedFingerprint) scheduleSave();
   }
+}
+
+function handleSaveState(): void {
+  if (saveFailed.value) void saveNow();
 }
 
 function scheduleSave(): void {
@@ -139,16 +189,26 @@ function handleCategoryChange(event: { detail: { value: string | number } }): vo
 }
 
 function handleOpenUpload(): void {
-  void uni.navigateTo({ url: '/pages/media/upload' });
+  void uni.navigateTo({
+    url: `/pages/media/upload?draftId=${encodeURIComponent(productId.value)}`,
+  });
 }
 
-async function handleBindImages(): Promise<void> {
+function moveImage(index: number, offset: -1 | 1): void {
+  const target = index + offset;
+  if (target < 0 || target >= imageOrder.value.length) return;
+  const next = [...imageOrder.value];
+  [next[index], next[target]] = [next[target]!, next[index]!];
+  imageOrder.value = next;
+}
+
+async function handleBindImages(): Promise<boolean> {
   const current = await saveNow();
-  if (!current) return;
-  const assetIds = localImages.value.flatMap(({ assetId }) => (assetId ? [assetId] : []));
+  if (!current) return false;
+  const assetIds = localImages.value.map(({ assetId }) => assetId);
   if (!assetIds.length) {
     void uni.showToast({ title: '请先上传至少一张图片', icon: 'none' });
-    return;
+    return false;
   }
   try {
     product.value = await bindProductDraftMedia(current.id, {
@@ -156,12 +216,25 @@ async function handleBindImages(): Promise<void> {
       primaryAssetId: assetIds[0]!,
       version: current.version,
     });
+    imageOrder.value = product.value.images.flatMap(({ assetId }) => (assetId ? [assetId] : []));
+    const queueKey = mediaUploadQueueKey(current.id);
+    const stored = restoreUploadQueue(uni.getStorageSync<unknown>(queueKey));
+    uni.setStorageSync(
+      queueKey,
+      stored.filter(
+        (item) => item.draftId !== current.id || !assetIds.includes(item.assetId ?? ''),
+      ),
+    );
+    restoreUploadedItems();
+    await resolveMedia(product.value.images.map(({ url }) => url));
     saveMessage.value = `已绑定 ${assetIds.length} 张图片`;
+    return true;
   } catch (error: unknown) {
     void uni.showToast({
       title: error instanceof Error ? error.message : '绑定图片失败',
       icon: 'none',
     });
+    return false;
   }
 }
 
@@ -171,13 +244,17 @@ async function handlePublish(): Promise<void> {
   try {
     const current = await saveNow();
     if (!current) return;
-    if (localImages.value.length && current.images.length === 0) await handleBindImages();
+    const editorAssetIds = localImages.value.map(({ assetId }) => assetId);
+    if (needsDraftMediaBinding(current.images, editorAssetIds) && !(await handleBindImages())) {
+      return;
+    }
     if (!product.value) return;
     const validation = await validateProductDraft(product.value.id);
     if (!validation.valid) {
       await showPublishIssues(validation.issues);
       return;
     }
+    if (!(await confirmPublish(product.value))) return;
     const result = await publishProductDraft(product.value.id, { version: product.value.version });
     product.value = result.product;
     await uni.showModal({
@@ -197,6 +274,20 @@ async function handlePublish(): Promise<void> {
   }
 }
 
+function confirmPublish(current: ProductResponse): Promise<boolean> {
+  const price = current.variants[0]?.price ?? '0.00';
+  return new Promise((resolve) => {
+    uni.showModal({
+      title: '确认发布商品',
+      content: `${current.name}\n售价 ¥${price}\n发布后消费者可立即浏览，默认可售库存为 1。`,
+      confirmText: '确认发布',
+      cancelText: '继续编辑',
+      success: ({ confirm }) => resolve(confirm),
+      fail: () => resolve(false),
+    });
+  });
+}
+
 function showPublishIssues(issues: ProductPublishIssue[]): Promise<void> {
   return new Promise((resolve) => {
     uni.showModal({
@@ -210,7 +301,33 @@ function showPublishIssues(issues: ProductPublishIssue[]): Promise<void> {
 
 function restoreUploadedItems(): void {
   // 复用上传队列的恢复/校验逻辑，避免本页自行实现宽松版校验导致状态口径不一致。
-  uploadedItems.value = restoreUploadQueue(uni.getStorageSync<unknown>(MEDIA_QUEUE_KEY));
+  uploadedItems.value = restoreUploadQueue(
+    uni.getStorageSync<unknown>(mediaUploadQueueKey(productId.value)),
+  );
+  const known = new Set(imageOrder.value);
+  for (const item of uploadedItems.value) {
+    if (
+      item.draftId === productId.value &&
+      item.status === 'uploaded' &&
+      item.assetId &&
+      !known.has(item.assetId)
+    ) {
+      imageOrder.value.push(item.assetId);
+      known.add(item.assetId);
+    }
+  }
+}
+
+function imageSrc(path: string): string {
+  return path.startsWith('wxfile:') || path.startsWith('file:') || path.startsWith('blob:')
+    ? path
+    : srcOf(path);
+}
+
+function handleImageError(path: string): void {
+  if (!path.startsWith('wxfile:') && !path.startsWith('file:') && !path.startsWith('blob:')) {
+    void fallbackMedia(path);
+  }
 }
 
 watch(form, scheduleSave);
@@ -236,7 +353,13 @@ onUnload(() => {
       <view class="draft-heading">
         <text class="eyebrow">ONE OF ONE OBJECT</text>
         <text class="title">{{ form.name || '未命名草稿' }}</text>
-        <view class="save-state">{{ saveMessage }}</view>
+        <view
+          class="save-state"
+          :class="{ 'save-state-failed': saveFailed }"
+          @click="handleSaveState"
+        >
+          {{ saveMessage }}
+        </view>
       </view>
 
       <view class="section">
@@ -246,13 +369,18 @@ onUnload(() => {
         </view>
         <scroll-view v-if="localImages.length" class="image-scroll" scroll-x>
           <view class="image-list">
-            <image
-              v-for="item in localImages"
-              :key="item.id"
-              class="image"
-              :src="item.filePath"
-              mode="aspectFill"
-            />
+            <view v-for="(item, index) in localImages" :key="item.id" class="image-card">
+              <image
+                class="image"
+                :src="imageSrc(item.filePath)"
+                mode="aspectFill"
+                @error="handleImageError(item.filePath)"
+              />
+              <view class="image-order-actions">
+                <text class="image-order-action" @click="moveImage(index, -1)">前移</text>
+                <text class="image-order-action" @click="moveImage(index, 1)">后移</text>
+              </view>
+            </view>
           </view>
         </scroll-view>
         <text v-else class="hint">尚未从手机上传商品图片</text>
@@ -270,7 +398,12 @@ onUnload(() => {
         <view class="field">
           <text class="label">商品名称</text>
           <view class="input-shell">
-            <input v-model="form.name" class="input" maxlength="200" placeholder="例如：黑色粒面皮革手提包" />
+            <input
+              v-model="form.name"
+              class="input"
+              maxlength="200"
+              placeholder="例如：黑色粒面皮革手提包"
+            />
           </view>
         </view>
         <view class="field">
@@ -281,7 +414,9 @@ onUnload(() => {
             :value="selectedCategoryIndex"
             @change="handleCategoryChange"
           >
-            <view class="input-shell picker-display">{{ categories[selectedCategoryIndex]?.name ?? '请选择分类' }}</view>
+            <view class="input-shell picker-display">{{
+              categories[selectedCategoryIndex]?.name ?? '请选择分类'
+            }}</view>
           </picker>
         </view>
         <view class="field">
@@ -293,7 +428,12 @@ onUnload(() => {
         <view class="field">
           <text class="label">商品说明</text>
           <view class="input-shell textarea-shell">
-            <textarea v-model="form.description" class="textarea" maxlength="2000" placeholder="描述品相、附件和值得关注的细节" />
+            <textarea
+              v-model="form.description"
+              class="textarea"
+              maxlength="2000"
+              placeholder="描述品相、附件和值得关注的细节"
+            />
           </view>
         </view>
       </view>
@@ -309,8 +449,7 @@ onUnload(() => {
             :range="conditionRange"
             :value="conditionValues.indexOf(form.conditionGrade)"
             @change="
-              form.conditionGrade =
-                conditionValues[Number($event.detail.value)] ?? 'excellent'
+              form.conditionGrade = conditionValues[Number($event.detail.value)] ?? 'excellent'
             "
           >
             <view class="input-shell picker-display">{{
@@ -340,8 +479,9 @@ onUnload(() => {
         <image
           v-if="localImages[0]"
           class="preview-image"
-          :src="localImages[0].filePath"
+          :src="imageSrc(localImages[0].filePath)"
           mode="aspectFill"
+          @error="handleImageError(localImages[0].filePath)"
         />
         <text class="preview-name">{{ form.name || '商品名称待填写' }}</text>
         <text class="preview-price">{{ previewPrice }}</text>
@@ -352,9 +492,7 @@ onUnload(() => {
         <view class="btn-secondary" @click="previewing = !previewing">
           {{ previewing ? '关闭预览' : '消费者预览' }}
         </view>
-        <button class="btn-primary" :loading="publishing" @click="handlePublish">
-          检查并发布
-        </button>
+        <button class="btn-primary" :loading="publishing" @click="handlePublish">检查并发布</button>
       </view>
     </template>
   </view>
@@ -402,6 +540,9 @@ onUnload(() => {
   color: var(--theme-accent);
   font-size: 22rpx;
   white-space: nowrap;
+}
+.save-state-failed {
+  color: var(--theme-danger);
 }
 .section {
   display: flex;
@@ -480,11 +621,23 @@ onUnload(() => {
   display: flex;
   gap: 16rpx;
 }
+.image-card {
+  flex: 0 0 auto;
+}
 .image {
   width: 180rpx;
   height: 180rpx;
   flex: 0 0 auto;
   border-radius: $radius-control;
+}
+.image-order-actions {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 8rpx;
+}
+.image-order-action {
+  color: var(--theme-accent);
+  font-size: 22rpx;
 }
 .button-row {
   display: grid;

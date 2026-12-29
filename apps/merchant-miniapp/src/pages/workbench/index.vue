@@ -24,6 +24,8 @@ interface ModuleItem {
 
 /** 销售模块。 */
 const salesItems: ModuleItem[] = [
+  { label: '购买意向', icon: '/static/icons/order-list.png', route: '/pages/intents/index' },
+  { label: '销售单据', icon: '/static/icons/order-list.png', route: '/pages/sales/index' },
   { label: '在售商品', icon: '/static/icons/product.png', route: '/pages/products/active' },
   { label: '锁单中', icon: '/static/icons/lock.png', route: '/pages/lock/list' },
   { label: '寄卖传送', icon: '/static/icons/consign.png' },
@@ -42,6 +44,7 @@ const warehouseItems: ModuleItem[] = [
 
 /** 店铺模块。 */
 const storeItems: ModuleItem[] = [
+  { label: '官方微信', icon: '/static/icons/staff.png', route: '/pages/profile/contact-settings' },
   { label: '曝光指数', icon: '/static/icons/exposure.png' },
   { label: '员工权限', icon: '/static/icons/staff.png' },
   { label: '其他记账', icon: '/static/icons/bookkeeping.png' },
@@ -183,7 +186,7 @@ onPullDownRefresh(async () => {
             v-for="item in storeItems"
             :key="item.label"
             class="grid-item"
-            @click="handleTodo"
+            @click="handleModule(item)"
           >
             <view class="icon-wrap">
               <image class="icon-3" :src="item.icon" mode="aspectFit" />

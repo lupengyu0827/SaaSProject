@@ -39,11 +39,10 @@ export class SaasPipelineGuard implements CanActivate {
     }
 
     const request = context.switchToHttp().getRequest<SaasRequest>();
-    const tenantId = request.header('x-tenant-id');
-    if (!tenantId) return false;
-
+    const requestedTenantId = request.header('x-tenant-id');
+    const claims = this.tokens.verify(request.header('authorization'), requestedTenantId);
+    const tenantId = claims.tenantId;
     request.tenantId = tenantId;
-    const claims = this.tokens.verify(request.header('authorization'), tenantId);
     request.actor = { id: claims.sub, type: claims.actorType };
     request.tenantState = await this.stateClient.get(tenantId);
     this.policy.enforce(request.tenantState, {

@@ -156,6 +156,9 @@ exports.Prisma.CustomerScalarFieldEnum = {
   wechatUnionId: 'wechatUnionId',
   displayName: 'displayName',
   avatarUrl: 'avatarUrl',
+  phoneNumber: 'phoneNumber',
+  phoneCountryCode: 'phoneCountryCode',
+  phoneBoundAt: 'phoneBoundAt',
   status: 'status',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -499,6 +502,33 @@ exports.Prisma.ProductVariantScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.ProductRestockScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  productId: 'productId',
+  variantId: 'variantId',
+  idempotencyKey: 'idempotencyKey',
+  requestFingerprint: 'requestFingerprint',
+  action: 'action',
+  quantity: 'quantity',
+  totalCostPrice: 'totalCostPrice',
+  storageLocation: 'storageLocation',
+  appraiserEmployeeId: 'appraiserEmployeeId',
+  appraiserName: 'appraiserName',
+  recyclingTypeId: 'recyclingTypeId',
+  recyclingEmployeeId: 'recyclingEmployeeId',
+  recyclingEmployeeName: 'recyclingEmployeeName',
+  recyclingNotes: 'recyclingNotes',
+  recycledAt: 'recycledAt',
+  receiptMediaIds: 'receiptMediaIds',
+  reason: 'reason',
+  operatorId: 'operatorId',
+  operatorName: 'operatorName',
+  stockedAt: 'stockedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.ProductImageScalarFieldEnum = {
   id: 'id',
   tenantId: 'tenantId',
@@ -514,6 +544,74 @@ exports.Prisma.ProductImageScalarFieldEnum = {
   deletedAt: 'deletedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
+};
+
+exports.Prisma.CartItemScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  customerId: 'customerId',
+  productId: 'productId',
+  variantId: 'variantId',
+  quantity: 'quantity',
+  selected: 'selected',
+  unitPriceSnapshot: 'unitPriceSnapshot',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.StoreContactProfileScalarFieldEnum = {
+  tenantId: 'tenantId',
+  wechatId: 'wechatId',
+  qrMediaAssetId: 'qrMediaAssetId',
+  enabled: 'enabled',
+  updatedBy: 'updatedBy',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.PurchaseIntentScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  customerId: 'customerId',
+  productId: 'productId',
+  variantId: 'variantId',
+  idempotencyKey: 'idempotencyKey',
+  dedupeWindowStart: 'dedupeWindowStart',
+  source: 'source',
+  displayPrice: 'displayPrice',
+  productName: 'productName',
+  productCode: 'productCode',
+  status: 'status',
+  duplicateHitCount: 'duplicateHitCount',
+  statusHistory: 'statusHistory',
+  statusReason: 'statusReason',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
+exports.Prisma.PrivateSaleReceiptScalarFieldEnum = {
+  id: 'id',
+  tenantId: 'tenantId',
+  saleNo: 'saleNo',
+  idempotencyKey: 'idempotencyKey',
+  requestFingerprint: 'requestFingerprint',
+  intentId: 'intentId',
+  reservationId: 'reservationId',
+  productId: 'productId',
+  variantId: 'variantId',
+  customerId: 'customerId',
+  quantity: 'quantity',
+  displayPrice: 'displayPrice',
+  productSnapshot: 'productSnapshot',
+  consumerSnapshot: 'consumerSnapshot',
+  operatorId: 'operatorId',
+  operatorName: 'operatorName',
+  inventoryTransactionId: 'inventoryTransactionId',
+  closedOtherIntentCount: 'closedOtherIntentCount',
+  declaration: 'declaration',
+  note: 'note',
+  confirmedAt: 'confirmedAt',
+  createdAt: 'createdAt'
 };
 
 exports.Prisma.OrderScalarFieldEnum = {
@@ -698,6 +796,11 @@ exports.Prisma.ProductReservationScalarFieldEnum = {
   depositDeclaredAmount: 'depositDeclaredAmount',
   depositStatus: 'depositStatus',
   expectedDealAt: 'expectedDealAt',
+  salespersonId: 'salespersonId',
+  salespersonName: 'salespersonName',
+  expectedDealAmount: 'expectedDealAmount',
+  deliveryAddress: 'deliveryAddress',
+  receiptMediaIds: 'receiptMediaIds',
   convertedIntentId: 'convertedIntentId',
   convertedOrderId: 'convertedOrderId',
   canceledAt: 'canceledAt',
@@ -801,7 +904,12 @@ exports.Prisma.ModelName = {
   ProductIntake: 'ProductIntake',
   ProductIntakeMedia: 'ProductIntakeMedia',
   ProductVariant: 'ProductVariant',
+  ProductRestock: 'ProductRestock',
   ProductImage: 'ProductImage',
+  CartItem: 'CartItem',
+  StoreContactProfile: 'StoreContactProfile',
+  PurchaseIntent: 'PurchaseIntent',
+  PrivateSaleReceipt: 'PrivateSaleReceipt',
   Order: 'Order',
   Payment: 'Payment',
   PaymentReconciliationRun: 'PaymentReconciliationRun',

@@ -24,35 +24,40 @@ export class AuthController {
     private readonly customerAuth: CustomerAuthService,
   ) {}
 
-  /** 微信小程序消费者登录。租户只能从可信 Header 获取。 */
+  /** 微信小程序消费者登录。Core 根据公开店铺码解析可信租户。 */
   @Post('miniapp/login')
   miniappLogin(
-    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-store-code') storeCode: string,
     @Body() input: MiniappLoginRequest,
+    @Headers('x-request-id') requestId?: string,
+    @Headers('user-agent') userAgent?: string,
   ): Promise<MiniappSessionResponse> {
-    return this.customerAuth.login(tenantId, input.code);
+    return this.customerAuth.login(storeCode, input.code, input.phoneCode, {
+      requestId,
+      userAgent,
+    });
   }
 
   /** 一次性轮换消费者 Refresh Token。 */
   @Post('miniapp/refresh')
   miniappRefresh(
-    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-store-code') storeCode: string,
     @Body() input: RefreshSessionRequest,
     @Headers('x-request-id') requestId?: string,
     @Headers('user-agent') userAgent?: string,
   ): Promise<MiniappSessionResponse> {
-    return this.customerAuth.refresh(tenantId, input.refreshToken, { requestId, userAgent });
+    return this.customerAuth.refresh(storeCode, input.refreshToken, { requestId, userAgent });
   }
 
   /** 幂等撤销消费者 Refresh Token。 */
   @Post('miniapp/logout')
   miniappLogout(
-    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-store-code') storeCode: string,
     @Body() input: RefreshSessionRequest,
     @Headers('x-request-id') requestId?: string,
     @Headers('user-agent') userAgent?: string,
   ): Promise<LogoutResponse> {
-    return this.customerAuth.logout(tenantId, input.refreshToken, { requestId, userAgent });
+    return this.customerAuth.logout(storeCode, input.refreshToken, { requestId, userAgent });
   }
 
   /** 查询 Gateway 已校验的消费者会话。 */

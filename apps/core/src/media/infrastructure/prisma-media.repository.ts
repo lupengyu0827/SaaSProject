@@ -85,6 +85,7 @@ export class PrismaMediaRepository implements MediaRepository {
           mimeType: input.session.mimeType,
           sizeBytes: input.sizeBytes,
           sha256: input.sha256,
+          status: 'confirmed',
         },
       });
       await tx.mediaUploadSession.update({
@@ -128,6 +129,7 @@ export class PrismaMediaRepository implements MediaRepository {
               },
             },
           },
+          { storeContactProfile: { is: { enabled: true } } },
         ],
       },
       select: { objectKey: true, mimeType: true },

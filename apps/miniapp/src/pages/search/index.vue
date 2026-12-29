@@ -41,8 +41,11 @@ onLoad((query) => {
 
 function readHistory(): string[] {
   try {
-    const raw = uni.getStorageSync(SEARCH_HISTORY_KEY);
-    return Array.isArray(raw) ? raw.slice(0, 12) : [];
+    const raw: unknown = uni.getStorageSync(SEARCH_HISTORY_KEY);
+    if (!Array.isArray(raw)) return [];
+    return (raw as unknown[])
+      .filter((item): item is string => typeof item === 'string')
+      .slice(0, 12);
   } catch {
     return [];
   }

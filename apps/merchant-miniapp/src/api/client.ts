@@ -2,20 +2,27 @@
  * 商家端统一 API Client。
  * 所有业务模块的 HTTP 请求必须经过本 Client（页面禁止直接发 HTTP，见 AGENTS.md）：
  * - 统一注入 Authorization / X-Tenant-Id / X-Request-Id 与 15s 超时；
+ * - 业务请求 401 时轮换一次 Refresh Token，并仅重试原请求一次；
  * - 统一解析 Gateway 信封（unwrapApiData）与错误 message；
  * - 登录 / 刷新等未登录场景传 `credentials: {}` 跳过认证头。
  */
+import type { MerchantSessionResponse } from '@saas/contracts';
+
 import {
+  clearMerchantSession,
   getMerchantAccessToken,
   getMerchantApiBaseUrl,
+  getMerchantRefreshToken,
   getMerchantTenantId,
+  saveMerchantSession,
+  saveMerchantTenantId,
 } from '../config/runtime';
 import { isErrorEnvelope, unwrapApiData } from './envelope';
 import { MerchantApiError } from './errors';
 
 export interface MerchantRequestOptions {
   path: string;
-  method?: 'GET' | 'POST' | 'PATCH';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH';
   data?: unknown;
   /** URL 查询参数；undefined/null 值自动剔除。 */
   query?: object;
@@ -29,9 +36,35 @@ export interface MerchantRequestOptions {
 }
 
 const REQUEST_TIMEOUT_MS = 15_000;
+let refreshPromise: Promise<{ accessToken: string; tenantId: string }> | null = null;
 
 /** 发起带认证的 HTTP 请求并解出业务数据。 */
-export function request<T>(options: MerchantRequestOptions): Promise<T> {
+export async function request<T>(options: MerchantRequestOptions): Promise<T> {
+  const explicitCredentials = options.credentials !== undefined;
+  const credentials = explicitCredentials
+    ? options.credentials!
+    : {
+        accessToken: getMerchantAccessToken() ?? undefined,
+        tenantId: getMerchantTenantId() ?? undefined,
+      };
+  if (!credentials.accessToken || !credentials.tenantId) {
+    if (!explicitCredentials) throw new MerchantApiError('请先登录店铺');
+  }
+  try {
+    return await executeRequest<T>(options, credentials);
+  } catch (error: unknown) {
+    if (explicitCredentials || !(error instanceof MerchantApiError) || error.statusCode !== 401) {
+      throw error;
+    }
+    const recovered = await recoverMerchantCredentials();
+    return executeRequest<T>(options, recovered);
+  }
+}
+
+function executeRequest<T>(
+  options: MerchantRequestOptions,
+  credentials: { accessToken?: string; tenantId?: string },
+): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const {
       path,
@@ -41,19 +74,6 @@ export function request<T>(options: MerchantRequestOptions): Promise<T> {
       source = 'merchant',
       timeout = REQUEST_TIMEOUT_MS,
     } = options;
-    const explicitCredentials = options.credentials !== undefined;
-    const credentials = explicitCredentials
-      ? options.credentials!
-      : {
-          accessToken: getMerchantAccessToken() ?? undefined,
-          tenantId: getMerchantTenantId() ?? undefined,
-        };
-    if (!credentials.accessToken || !credentials.tenantId) {
-      if (!explicitCredentials) {
-        reject(new MerchantApiError('请先登录店铺'));
-        return;
-      }
-    }
     void uni.request({
       url: `${getMerchantApiBaseUrl()}${path}${buildQueryString(query)}`,
       method: method as UniApp.RequestOptions['method'],
@@ -74,12 +94,49 @@ export function request<T>(options: MerchantRequestOptions): Promise<T> {
             extractErrorMessage(response.data, fallback),
             response.statusCode,
             isErrorEnvelope(response.data) ? response.data.traceId : undefined,
+            isErrorEnvelope(response.data) ? (response.data as { data?: unknown }).data : undefined,
           ),
         );
       },
       fail: (failure) => reject(new MerchantApiError(getNetworkMessage(failure.errMsg))),
     });
   });
+}
+
+/** 并发 401 共用同一次 Refresh 轮换，避免一次性 Refresh Token 被并发消费。 */
+function recoverMerchantCredentials(): Promise<{ accessToken: string; tenantId: string }> {
+  if (refreshPromise) return refreshPromise;
+  refreshPromise = rotateMerchantSession();
+  return refreshPromise.finally(() => {
+    refreshPromise = null;
+  });
+}
+
+async function rotateMerchantSession(): Promise<{ accessToken: string; tenantId: string }> {
+  const refreshToken = getMerchantRefreshToken();
+  if (!refreshToken) {
+    clearMerchantSession();
+    throw new MerchantApiError('登录状态已失效，请重新登录', 401);
+  }
+  try {
+    const session = await executeRequest<MerchantSessionResponse>(
+      {
+        path: '/merchant/auth/refresh',
+        method: 'POST',
+        data: { refreshToken },
+        credentials: {},
+        source: 'merchant-auth-refresh',
+        fallbackMessage: '登录状态已失效，请重新登录',
+      },
+      {},
+    );
+    saveMerchantTenantId(session.tenant.id);
+    saveMerchantSession(session.accessToken, session.refreshToken);
+    return { accessToken: session.accessToken, tenantId: session.tenant.id };
+  } catch (error: unknown) {
+    clearMerchantSession();
+    throw error;
+  }
 }
 
 /** 构建带认证的请求头；凭据缺失时跳过对应头（供 uni.uploadFile 等场景复用）。

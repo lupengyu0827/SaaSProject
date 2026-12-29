@@ -1,5 +1,5 @@
 /** 小程序认证 API 单元测试。 */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
 import { ensureCustomerAccessToken, refreshCustomerSession } from './auth.api';
 
@@ -8,7 +8,7 @@ const storage = new Map<string, string>();
 describe('miniapp auth api', () => {
   beforeEach(() => {
     storage.clear();
-    storage.set('saas.currentTenantId', 'tenant-1');
+    storage.set('saas.currentStoreCode', 's_0123456789abcdef');
   });
 
   it('shares one WeChat login across concurrent requests', async () => {
@@ -80,7 +80,66 @@ describe('miniapp auth api', () => {
     expect(storage.get('saas.accessToken')).toBe('access-2');
     expect(storage.get('saas.refreshToken')).toBe('refresh-2');
   });
+
+  it('submits the phone verification ticket together with the login code', async () => {
+    const { login, request } = createSuccessfulLoginMocks();
+    vi.stubGlobal('uni', createUniMock(login, request));
+
+    await ensureCustomerAccessToken('phone-ticket');
+
+    expect(request.mock.calls[0]?.[0]?.data).toEqual({
+      code: 'wx-code',
+      phoneCode: 'phone-ticket',
+    });
+  });
+
+  it('keeps the silent login payload free of phone fields', async () => {
+    const { login, request } = createSuccessfulLoginMocks();
+    vi.stubGlobal('uni', createUniMock(login, request));
+
+    await ensureCustomerAccessToken();
+
+    expect(request.mock.calls[0]?.[0]?.data).toEqual({ code: 'wx-code' });
+  });
+
+  it('does not let a silent in-flight login swallow an authorized phone ticket', async () => {
+    const { login, request } = createSuccessfulLoginMocks();
+    vi.stubGlobal('uni', createUniMock(login, request));
+
+    await Promise.all([ensureCustomerAccessToken(), ensureCustomerAccessToken('phone-ticket')]);
+
+    expect(login).toHaveBeenCalledTimes(2);
+    expect(request.mock.calls[1]?.[0]?.data).toEqual({
+      code: 'wx-code',
+      phoneCode: 'phone-ticket',
+    });
+  });
 });
+
+/** 构造一组「登录成功」的 uni mock，返回 login/request 以便断言实际请求体。 */
+function createSuccessfulLoginMocks(): {
+  login: Mock<(options: UniApp.LoginOptions) => void>;
+  request: Mock<(options: UniApp.RequestOptions) => UniApp.RequestTask>;
+} {
+  const login = vi.fn((options: UniApp.LoginOptions) => {
+    options.success?.({ code: 'wx-code', authResult: '', errMsg: 'login:ok' });
+  });
+  const request = vi.fn((options: UniApp.RequestOptions) => {
+    options.success?.({
+      data: {
+        code: 0,
+        message: 'ok',
+        data: { accessToken: 'access-1', refreshToken: 'refresh-1', expiresIn: 900 },
+        traceId: 'trace-1',
+      },
+      statusCode: 200,
+      header: {},
+      cookies: [],
+    });
+    return {} as UniApp.RequestTask;
+  });
+  return { login, request };
+}
 
 function createUniMock(
   login: ReturnType<typeof vi.fn>,

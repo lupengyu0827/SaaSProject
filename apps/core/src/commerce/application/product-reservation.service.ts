@@ -9,6 +9,7 @@ import type {
   ProductReservationListQuery,
   ProductReservationListResponse,
   ProductReservationResponse,
+  UpdateProductReservationRequest,
 } from '@saas/contracts';
 import { ProductReservationErrorCode } from '@saas/contracts';
 
@@ -63,6 +64,10 @@ export class ProductReservationService {
           where: { id: actorId, tenantId, status: 'active' },
           select: { displayName: true },
         });
+        const salesperson = input.salespersonId
+          ? await this.salesperson(tx, tenantId, input.salespersonId)
+          : null;
+        await this.assertReceiptMedia(tx, tenantId, input.receiptMediaIds);
         const reservation = await tx.productReservation.create({
           data: {
             tenantId,
@@ -80,6 +85,11 @@ export class ProductReservationService {
             depositDeclaredAmount: input.depositDeclaredAmount,
             depositStatus: input.depositStatus,
             expectedDealAt: input.expectedDealAt ? new Date(input.expectedDealAt) : null,
+            salespersonId: salesperson?.id,
+            salespersonName: salesperson?.displayName,
+            expectedDealAmount: input.expectedDealAmount,
+            deliveryAddress: input.deliveryAddress?.trim(),
+            receiptMediaIds: input.receiptMediaIds ?? [],
           },
           include: responseInclude,
         });
@@ -182,6 +192,52 @@ export class ProductReservationService {
           message: '锁单不存在',
         });
       return response(reservation);
+    });
+  }
+
+  update(
+    tenantId: string,
+    actorId: string,
+    id: string,
+    input: UpdateProductReservationRequest,
+  ): Promise<ProductReservationResponse> {
+    validateUpdate(input);
+    return this.prisma.$transaction(async (tx) => {
+      await this.tenant(tx, tenantId);
+      const current = await tx.productReservation.findFirst({ where: { id, tenantId } });
+      if (!current)
+        throw new NotFoundException({
+          code: ProductReservationErrorCode.RESERVATION_NOT_FOUND,
+          message: '锁单不存在',
+        });
+      if (current.status !== 'active')
+        throw conflict(ProductReservationErrorCode.VERSION_CONFLICT, '仅有效锁单允许修改');
+      const salesperson = input.salespersonId
+        ? await this.salesperson(tx, tenantId, input.salespersonId)
+        : undefined;
+      await this.assertReceiptMedia(tx, tenantId, input.receiptMediaIds);
+      const changed = await tx.productReservation.updateMany({
+        where: { id, tenantId, status: 'active', version: input.version },
+        data: {
+          salespersonId: salesperson?.id,
+          salespersonName: salesperson?.displayName,
+          depositDeclaredAmount: input.depositDeclaredAmount,
+          expectedDealAmount: input.expectedDealAmount,
+          deliveryAddress: input.deliveryAddress?.trim(),
+          receiptMediaIds: input.receiptMediaIds,
+          reason: input.reason?.trim(),
+          version: { increment: 1 },
+        },
+      });
+      if (changed.count !== 1)
+        throw conflict(ProductReservationErrorCode.VERSION_CONFLICT, '锁单版本已变化，请刷新重试');
+      await this.record(tx, tenantId, actorId, id, 'product.reservation.updated');
+      const updated = await tx.productReservation.findFirst({
+        where: { id, tenantId },
+        include: responseInclude,
+      });
+      if (!updated) throw new NotFoundException('锁单不存在');
+      return response(updated);
     });
   }
 
@@ -294,6 +350,46 @@ export class ProductReservationService {
     return calculateInventoryBalance(variantId, entries);
   }
 
+  private async salesperson(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    id: string,
+  ): Promise<{ id: string; displayName: string }> {
+    const employee = await tx.adminUser.findFirst({
+      where: { id, tenantId, status: 'active' },
+      select: { id: true, displayName: true },
+    });
+    if (!employee) throw new NotFoundException('销售人员不存在或不属于当前租户');
+    return employee;
+  }
+
+  private async assertReceiptMedia(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    ids?: string[],
+  ): Promise<void> {
+    if (ids === undefined) return;
+    const uniqueIds = [...new Set(ids)];
+    if (uniqueIds.length !== ids.length || ids.length > 9)
+      throw new ConflictException('凭证媒体不能重复且最多 9 张');
+    const count = await tx.mediaAsset.count({
+      where: {
+        id: { in: uniqueIds },
+        tenantId,
+        purpose: 'receipt',
+        status: { in: ['confirmed', 'attached'] },
+        mimeType: { in: ['image/jpeg', 'image/png', 'image/webp'] },
+        deletedAt: null,
+      },
+    });
+    if (count !== uniqueIds.length) throw new ConflictException('凭证媒体无效或不属于当前租户');
+    if (uniqueIds.length)
+      await tx.mediaAsset.updateMany({
+        where: { id: { in: uniqueIds }, tenantId },
+        data: { status: 'attached' },
+      });
+  }
+
   private tenant(tx: Prisma.TransactionClient, tenantId: string): Promise<number> {
     return tx.$executeRaw`SELECT set_config('app.current_tenant_id', ${tenantId}, true)`;
   }
@@ -356,6 +452,13 @@ function response(row: ReservationRow): ProductReservationResponse {
     depositDeclaredAmount: row.depositDeclaredAmount?.toFixed(2) ?? null,
     depositStatus: row.depositStatus as ProductReservationResponse['depositStatus'],
     expectedDealAt: row.expectedDealAt?.toISOString() ?? null,
+    salespersonId: row.salespersonId,
+    salespersonName: row.salespersonName,
+    expectedDealAmount: row.expectedDealAmount?.toFixed(2) ?? null,
+    deliveryAddress: row.deliveryAddress,
+    receiptMediaIds: Array.isArray(row.receiptMediaIds)
+      ? row.receiptMediaIds.filter((id): id is string => typeof id === 'string')
+      : [],
     convertedIntentId: row.convertedIntentId,
     convertedOrderId: row.convertedOrderId,
     canceledAt: row.canceledAt?.toISOString() ?? null,
@@ -389,10 +492,26 @@ function validateCreate(input: CreateProductReservationRequest): void {
     throw new ConflictException('锁单数量必须为正整数');
   if (input.depositDeclaredAmount !== undefined && !MONEY.test(input.depositDeclaredAmount))
     throw new ConflictException('定金金额格式无效');
+  if (input.expectedDealAmount !== undefined && !MONEY.test(input.expectedDealAmount))
+    throw new ConflictException('预计成交金额格式无效');
+  if (input.deliveryAddress && input.deliveryAddress.trim().length > 500)
+    throw new ConflictException('收货地址最多 500 个字符');
   if (input.reason && input.reason.trim().length > 200)
     throw new ConflictException('锁单备注最多 200 个字符');
   if (input.expiresAt && new Date(input.expiresAt).getTime() <= Date.now())
     throw new ConflictException('锁单到期时间必须晚于当前时间');
+}
+function validateUpdate(input: UpdateProductReservationRequest): void {
+  if (!Number.isSafeInteger(input.version) || input.version < 0)
+    throw new ConflictException('锁单版本无效');
+  if (input.depositDeclaredAmount !== undefined && !MONEY.test(input.depositDeclaredAmount))
+    throw new ConflictException('定金金额格式无效');
+  if (input.expectedDealAmount !== undefined && !MONEY.test(input.expectedDealAmount))
+    throw new ConflictException('预计成交金额格式无效');
+  if (input.deliveryAddress && input.deliveryAddress.trim().length > 500)
+    throw new ConflictException('收货地址最多 500 个字符');
+  if (input.reason && input.reason.trim().length > 200)
+    throw new ConflictException('锁单备注最多 200 个字符');
 }
 function conflict(code: number, message: string): ConflictException {
   return new ConflictException({ code, message });

@@ -1,6 +1,6 @@
 {
-  "description": "消费者微信小程序工程入口；先执行 pnpm --filter @saas/miniapp build。",
-  "miniprogramRoot": "dist/build/mp-weixin/",
+  "description": "消费者微信小程序本地开发入口；先执行 pnpm --filter @saas/miniapp dev。正式发布使用 dist/build/mp-weixin。",
+  "miniprogramRoot": "dist/dev/mp-weixin/",
   "compileType": "miniprogram",
   "appid": "wxd081057645c80fe1",
   "projectname": "SaaS Miniapp",

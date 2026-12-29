@@ -1,19 +1,31 @@
 /** 小程序运行时配置：集中管理环境配置与消费者会话存储。 */
-const TENANT_STORAGE_KEY = 'saas.currentTenantId';
 const ACCESS_TOKEN_STORAGE_KEY = 'saas.accessToken';
 const REFRESH_TOKEN_STORAGE_KEY = 'saas.refreshToken';
 const DEFAULT_API_BASE_URL = 'http://127.0.0.1:3000/api';
+const STORE_CODE_STORAGE_KEY = 'saas.currentStoreCode';
 
 /** 获取 API Gateway 基础地址。 */
 export function getApiBaseUrl(): string {
   return (import.meta.env.VITE_API_BASE_URL ?? DEFAULT_API_BASE_URL).replace(/\/$/, '');
 }
 
-/** 获取当前租户 ID。 */
-export function getCurrentTenantId(): string | null {
+/** 获取消费者当前公开店铺码；本地开发可由环境变量直接指定。 */
+export function getCurrentStoreCode(): string | null {
   return (
-    uni.getStorageSync<string>(TENANT_STORAGE_KEY) || import.meta.env.VITE_DEMO_TENANT_ID || null
+    uni.getStorageSync<string>(STORE_CODE_STORAGE_KEY) ||
+    import.meta.env.VITE_DEMO_STORE_CODE ||
+    null
   );
+}
+
+/** 切换当前公开店铺；店铺变化时必须清理旧租户消费者会话。 */
+export function switchCurrentStoreCode(storeCode: string): boolean {
+  if (!/^s_[a-f0-9]{16}$/.test(storeCode)) return false;
+  const current = getCurrentStoreCode();
+  if (current === storeCode) return true;
+  clearCustomerSession();
+  uni.setStorageSync(STORE_CODE_STORAGE_KEY, storeCode);
+  return true;
 }
 
 /** 获取当前 Access Token。 */

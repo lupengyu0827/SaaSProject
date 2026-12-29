@@ -91,9 +91,21 @@ export interface LogoutResponse {
   loggedOut: true;
 }
 
-/** 微信小程序登录请求，租户身份必须由 Header 提供。 */
+/** 微信小程序登录请求；租户由服务端根据公开 storeCode 解析。 */
+export const MINIAPP_DEVELOPMENT_MOCK_PHONE_CODE = 'dev-mock-phone-authorized';
+
 export interface MiniappLoginRequest {
+  /**
+   * `wx.login` 返回的临时登录凭证，用于换取 openid。
+   * 与 `phoneCode` 是两种不同的 code，不可混用。
+   */
   code: string;
+  /**
+   * 「手机号快速验证」组件回调返回的动态令牌，用于换取手机号。
+   * 可选：不传时仅建立 openid 会话（静默登录），
+   * 传入时在建立会话的同时把手机号绑定到该消费者。
+   */
+  phoneCode?: string;
 }
 
 /** 小程序消费者会话。 */

@@ -132,6 +132,18 @@
       }
     },
     {
+      "path": "pages/profile/contact-settings",
+      "style": { "navigationBarTitleText": "官方微信设置", "backgroundColor": "#FAF8F5" }
+    },
+    {
+      "path": "pages/intents/index",
+      "style": { "navigationBarTitleText": "购买意向", "backgroundColor": "#FAF8F5", "enablePullDownRefresh": true }
+    },
+    {
+      "path": "pages/sales/index",
+      "style": { "navigationBarTitleText": "销售单据", "backgroundColor": "#FAF8F5", "enablePullDownRefresh": true }
+    },
+    {
       "path": "pages/media/upload",
       "style": {
         "navigationBarTitleText": "商品图片上传",

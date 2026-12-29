@@ -6,6 +6,8 @@ import { ProductIntakeService } from '../src/commerce/application/product-intake
 import { InventoryService } from '../src/commerce/application/inventory.service.js';
 import { ProductService } from '../src/commerce/application/product.service.js';
 import { ProductReservationService } from '../src/commerce/application/product-reservation.service.js';
+import { ProductRestockService } from '../src/commerce/application/product-restock.service.js';
+import { PrismaMediaRepository } from '../src/media/infrastructure/prisma-media.repository.js';
 import { PrismaService } from '../src/shared/infrastructure/prisma/prisma.service.js';
 
 const runDatabaseE2e = process.env.RUN_DATABASE_E2E === 'true';
@@ -61,6 +63,7 @@ describe.runIf(runDatabaseE2e)('product intake database flow', () => {
       await tx.$executeRaw`SELECT set_config('app.current_tenant_id', ${tenantId}, true)`;
       await tx.productIntakeMedia.deleteMany({ where: { tenantId } });
       await tx.productReservation.deleteMany({ where: { tenantId } });
+      await tx.productRestock.deleteMany({ where: { tenantId } });
       await tx.productImage.deleteMany({ where: { tenantId } });
       await tx.productIntake.deleteMany({ where: { tenantId } });
       await tx.inventoryTransaction.deleteMany({ where: { tenantId } });
@@ -141,6 +144,7 @@ describe.runIf(runDatabaseE2e)('product intake database flow', () => {
       brandId,
       storageLocation: 'A-01-03',
       stockQuantity: 2,
+      salePrice: '12800.00',
       appraiserEmployeeId: actorId,
       recycledAt: new Date().toISOString(),
       warrantyCard: 'absent' as const,
@@ -165,6 +169,24 @@ describe.runIf(runDatabaseE2e)('product intake database flow', () => {
     await expect(
       new ProductService(prisma).getPublic(tenantId, stocked.productId),
     ).rejects.toMatchObject({ response: { code: 40401 } });
+    const stockedProduct = await new ProductService(prisma).get(tenantId, stocked.productId);
+    expect(stockedProduct.attributes).toMatchObject({ usageCondition: 'preowned' });
+    expect(stockedProduct.attributes.conditionGrade).toBeUndefined();
+    await expect(
+      new ProductService(prisma).relist(tenantId, actorId, stocked.productId, {
+        version: stockedProduct.version,
+        reason: '恢复销售',
+      }),
+    ).resolves.toMatchObject({ status: 'active' });
+
+    await expect(
+      service.create(tenantId, actorId, {
+        ...request,
+        idempotencyKey: `publish-zero-${suffix}`,
+        action: 'stock_and_publish',
+        salePrice: '0.00',
+      }),
+    ).rejects.toMatchObject({ response: { code: 40914 } });
 
     const activeMain = await createAsset(prisma, tenantId, actorId, 'image/jpeg');
     const detail = await createAsset(prisma, tenantId, actorId, 'image/webp');
@@ -175,6 +197,7 @@ describe.runIf(runDatabaseE2e)('product intake database flow', () => {
       idempotencyKey: `publish-${suffix}`,
       action: 'stock_and_publish',
       title: '入库并上架商品',
+      salePrice: '18800.00',
       productImageAssetIds: [activeMain],
       detailImageAssetIds: [detail],
       detailVideoAssetId: detailVideo,
@@ -217,6 +240,24 @@ describe.runIf(runDatabaseE2e)('product intake database flow', () => {
       storageLocation: 'B-02-01',
     });
     expect(movedProduct.storageLocation).toBe('B-02-01');
+    const nextAppraiser = await prisma.adminUser.create({
+      data: {
+        tenantId,
+        email: `appraiser-${suffix}@example.com`,
+        displayName: '复核鉴定员',
+        passwordHash: 'not-used',
+      },
+    });
+    const appraiserUpdated = await products.updateAppraiser(
+      tenantId,
+      actorId,
+      published.productId,
+      { version: movedProduct.version, appraiserEmployeeId: nextAppraiser.id },
+    );
+    expect(appraiserUpdated.intakeSummary?.appraiser).toEqual({
+      id: nextAppraiser.id,
+      displayName: '复核鉴定员',
+    });
 
     const reservations = new ProductReservationService(prisma);
     const reservationInput = {
@@ -240,6 +281,47 @@ describe.runIf(runDatabaseE2e)('product intake database flow', () => {
     expect((await reservations.create(tenantId, actorId, reservationInput)).id).toBe(
       reservation.id,
     );
+    const receiptSession = await prisma.mediaUploadSession.create({
+      data: {
+        tenantId,
+        actorId,
+        purpose: 'receipt',
+        objectKey: `${tenantId}/receipt/${suffix}.jpg`,
+        fileName: 'receipt.jpg',
+        mimeType: 'image/jpeg',
+        sizeBytes: 512,
+        status: 'confirmed',
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+    const receipt = await new PrismaMediaRepository(prisma).confirmUpload({
+      tenantId,
+      actorId,
+      session: {
+        ...receiptSession,
+        purpose: 'receipt',
+        mimeType: 'image/jpeg',
+      },
+      sizeBytes: 512,
+      sha256: 'b'.repeat(64),
+    });
+    expect(receipt.status).toBe('confirmed');
+    const updatedReservation = await reservations.update(tenantId, actorId, reservation.id, {
+      version: reservation.version,
+      salespersonId: actorId,
+      expectedDealAmount: '18800.00',
+      deliveryAddress: '上海市测试路 1 号',
+      receiptMediaIds: [receipt.id],
+      reason: '客户确认地址',
+    });
+    expect(updatedReservation).toMatchObject({
+      salespersonId: actorId,
+      salespersonName: '本店鉴定员',
+      expectedDealAmount: '18800.00',
+      deliveryAddress: '上海市测试路 1 号',
+      receiptMediaIds: [receipt.id],
+      version: reservation.version + 1,
+    });
     expect(await reservations.list(tenantId, actorId, {})).toMatchObject({
       total: 1,
       summary: { activeCount: 1, myActiveCount: 1, depositPendingCount: 0 },
@@ -254,7 +336,7 @@ describe.runIf(runDatabaseE2e)('product intake database flow', () => {
     });
     expect((await reservations.list(foreignTenantId, actorId, {})).total).toBe(0);
     const canceled = await reservations.cancel(tenantId, actorId, reservation.id, {
-      version: reservation.version,
+      version: updatedReservation.version,
       reason: '客户取消',
     });
     expect(canceled.status).toBe('canceled');
@@ -349,6 +431,86 @@ describe.runIf(runDatabaseE2e)('product intake database flow', () => {
       response: { code: 40911 },
     });
     expect(await prisma.product.count({ where: { tenantId, name: base.title } })).toBe(0);
+  });
+
+  it('re-stocks an existing product idempotently without replacing its first intake', async () => {
+    const asset = await createAsset(prisma, tenantId, actorId, 'image/jpeg');
+    const firstIntake = await service.create(tenantId, actorId, {
+      idempotencyKey: `restock-base-${suffix}`,
+      action: 'stock_and_publish',
+      title: '重新入库测试商品',
+      description: '首次入库档案必须保留',
+      condition: 'preowned',
+      categoryId,
+      brandId,
+      stockQuantity: 1,
+      salePrice: '16800.00',
+      appraiserEmployeeId: actorId,
+      recycledAt: new Date().toISOString(),
+      warrantyCard: 'absent',
+      productImageAssetIds: [asset],
+    });
+    const before = await new ProductService(prisma).get(tenantId, firstIntake.productId);
+    const input = {
+      idempotencyKey: `restock-${suffix}`,
+      version: before.version,
+      variantId: before.variants[0]!.id,
+      quantity: 2,
+      action: 'stock_only' as const,
+      storageLocation: 'R-02-08',
+      totalCostPrice: '20000.00',
+      appraiserEmployeeId: actorId,
+      reason: '退回后重新入库',
+    };
+    const restocks = new ProductRestockService(prisma);
+    const created = await restocks.create(tenantId, actorId, firstIntake.productId, input);
+    const retry = await restocks.create(tenantId, actorId, firstIntake.productId, input);
+
+    expect(retry.id).toBe(created.id);
+    expect(created).toMatchObject({
+      quantity: 2,
+      status: 'stocked',
+      stockQty: 3,
+      availableStockQty: 3,
+      productVersion: before.version + 1,
+      storageLocation: 'R-02-08',
+      totalCostPrice: '20000.00',
+    });
+    expect(await prisma.productIntake.count({ where: { productId: firstIntake.productId } })).toBe(1);
+    expect(await prisma.productRestock.count({ where: { productId: firstIntake.productId } })).toBe(1);
+    expect(
+      await prisma.inventoryTransaction.count({
+        where: { tenantId, referenceType: 'product_restock', referenceId: created.id },
+      }),
+    ).toBe(1);
+    expect(await new ProductService(prisma).get(tenantId, firstIntake.productId)).toMatchObject({
+      status: 'archived',
+      storageLocation: 'R-02-08',
+      version: before.version + 1,
+    });
+    expect(await new ProductService(prisma).listActivities(tenantId, firstIntake.productId)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: 'inventory_restocked',
+          summary: '本店鉴定员 为商品重新入库 2 件',
+        }),
+      ]),
+    );
+    await expect(
+      restocks.create(tenantId, actorId, firstIntake.productId, { ...input, quantity: 3 }),
+    ).rejects.toMatchObject({ response: { code: 40930 } });
+    await expect(
+      restocks.create(tenantId, actorId, firstIntake.productId, {
+        ...input,
+        idempotencyKey: `restock-stale-${suffix}`,
+      }),
+    ).rejects.toMatchObject({ response: { code: 40931 } });
+    await expect(
+      restocks.create(foreignTenantId, actorId, firstIntake.productId, {
+        ...input,
+        idempotencyKey: `restock-cross-${suffix}`,
+      }),
+    ).rejects.toThrow('商品不存在');
   });
 });
 

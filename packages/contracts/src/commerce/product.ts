@@ -144,10 +144,44 @@ export interface ProductListQuery {
   sortBy?: ProductSortField;
   sortOrder?: SortOrder;
   includeDeleted?: boolean;
+  /** 商品属性：自有/寄卖/质押/其它（attributes.ownershipType）。 */
+  ownership?: 'owned' | 'consigned' | 'pledged' | 'other';
+  /** 销售价区间（variants.price 聚合）。 */
+  minPrice?: string;
+  maxPrice?: string;
+  /** 成色：闲置未使用 / 二手（attributes.usageCondition）。 */
+  usageCondition?: 'unused' | 'preowned';
+  /** 锁单状态：存在有效(active)锁单 = locked。 */
+  reservedState?: 'unlocked' | 'locked';
+  /** 临时仓。 */
+  temporaryWarehouseId?: string;
+  /** 商品位置（Product.storageLocation 精确匹配）。 */
+  storageLocation?: string;
+  /** 适用人群（attributes.audience）。 */
+  audience?: string;
+  /** 回收时间区间（intake.recycledAt，ISO 8601）。 */
+  recycledStartAt?: string;
+  recycledEndAt?: string;
+  /** 回收人员（intake.recyclingEmployeeId 多选）。 */
+  recyclingEmployeeIds?: string[];
+  /** 回收类型（intake.recyclingTypeId）。 */
+  recyclingTypeId?: string;
+  /** 鉴定人员（intake.appraiserEmployeeId 多选）。 */
+  appraiserIds?: string[];
+  /** 商品保卡：with = 有，without = 无。 */
+  warrantyCard?: 'with' | 'without';
+  /** 关联公价：officialGuidePrice > 0 视为已关联。 */
+  officialPriceLinked?: boolean;
+  /** 多平台同步（预留）。 */
+  platformSync?: string[];
+  /** 送检状态（预留）。 */
+  inspectionStatus?: string;
 }
 
 export interface ProductImageResponse {
   id: string;
+  /** 绑定的媒体资产 ID；历史外链图片没有资产时为 null。 */
+  assetId: string | null;
   url: string;
   altText: string | null;
   sortOrder: number;
@@ -440,6 +474,7 @@ export type ProductActivityType =
   | 'price_changed'
   | 'inventory_locked'
   | 'inventory_unlocked'
+  | 'inventory_restocked'
   | 'reservation_created'
   | 'reservation_canceled'
   | 'published'

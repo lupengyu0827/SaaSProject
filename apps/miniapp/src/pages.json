@@ -33,13 +33,14 @@
       "path": "pages/auth/login",
       "style": {
         "navigationStyle": "custom",
-        "backgroundColor": "#080C14"
+        "backgroundColor": "#FAF8F5"
       }
     },
     {
       "path": "pages/product/detail",
       "style": {
-        "navigationBarTitleText": "藏品档案"
+        "navigationStyle": "custom",
+        "backgroundColor": "#FCF9F2"
       }
     },
     {
@@ -54,6 +55,14 @@
       "style": {
         "navigationStyle": "custom",
         "backgroundColor": "#FAF8F5"
+      }
+    },
+    {
+      "path": "pages/intents/index",
+      "style": {
+        "navigationBarTitleText": "我的购买意向",
+        "backgroundColor": "#FAF8F5",
+        "enablePullDownRefresh": true
       }
     }
   ],
@@ -77,15 +86,9 @@
       },
       {
         "pagePath": "pages/category/index",
-        "text": "分类",
+        "text": "选物",
         "iconPath": "static/tabbar/category.png",
         "selectedIconPath": "static/tabbar/category-active.png"
-      },
-      {
-        "pagePath": "pages/collection/index",
-        "text": "甄选",
-        "iconPath": "static/tabbar/curated.png",
-        "selectedIconPath": "static/tabbar/curated-active.png"
       },
       {
         "pagePath": "pages/cart/index",

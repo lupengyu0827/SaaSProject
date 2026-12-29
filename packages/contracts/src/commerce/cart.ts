@@ -1,12 +1,7 @@
-/**
- * 购物车契约。
- *
- * 注意：首期采用私域成交，购物车/在线订单链路当前仅做前端视觉还原，
- * 数据源与结算逻辑属后端主开发职责，本契约先落最小类型供前端编译，
- * 待 F05 联系购买链路准入后由后端补齐真实实现。
- */
+/** 购物车条目的实时可购买状态。 */
+export type CartItemAvailability = 'available' | 'unlisted' | 'sold' | 'out_of_stock';
 
-/** 购物车条目；金额一律字符串，前端不做浮点计算。 */
+/** 购物车条目；商品、价格和库存均由服务端按当前租户实时生成。 */
 export interface CartItemResponse {
   /** 购物车条目 ID。 */
   id: string;
@@ -26,12 +21,16 @@ export interface CartItemResponse {
   unitPrice: string;
   /** 划线价（原价），可选。 */
   originalPrice: string | null;
-  /** 数量。 */
-  quantity: number;
+  /** 首批仅支持一物一件，恒为 1。 */
+  quantity: 1;
   /** 是否被勾选参与结算。 */
   selected: boolean;
   /** 行小计 = unitPrice * quantity（后端计算，前端仅展示）。 */
   lineTotal: string;
+  availability: CartItemAvailability;
+  /** 加购后商家调价时为 true；当前价仍以 unitPrice 为准。 */
+  priceChanged: boolean;
+  addedAt: string;
 }
 
 /** 购物车汇总。 */
@@ -42,6 +41,7 @@ export interface CartSummaryResponse {
   selectedTotal: string;
   /** 是否全选。 */
   allSelected: boolean;
+  invalidSelectedCount: number;
 }
 
 /** 购物车读模型。 */
@@ -53,16 +53,36 @@ export interface CartResponse {
 /** 加入购物车请求。 */
 export interface AddCartItemRequest {
   variantId: string;
-  quantity: number;
+  quantity: 1;
 }
 
 /** 更新购物车条目数量请求。 */
 export interface UpdateCartItemRequest {
-  quantity: number;
+  quantity?: 1;
+  selected?: boolean;
 }
 
 /** 批量变更选中态请求。 */
 export interface UpdateCartSelectionRequest {
   /** 全量设置选中的条目 ID；空数组表示全不选。 */
   selectedItemIds: string[];
+}
+
+/** 幂等删除结果。 */
+export interface RemoveCartItemResponse {
+  removed: boolean;
+}
+
+/** 联系购买前的实时重算结果；本操作不锁库存、不创建订单。 */
+export interface RecalculateCartResponse extends CartResponse {
+  canProceed: boolean;
+  recalculatedAt: string;
+}
+
+/** 稳定购物车业务错误码。 */
+export enum CartErrorCode {
+  ITEM_NOT_FOUND = 40420,
+  PRODUCT_NOT_AVAILABLE = 40920,
+  INVALID_QUANTITY = 40921,
+  NO_VALID_SELECTION = 40922,
 }

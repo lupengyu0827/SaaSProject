@@ -9,6 +9,7 @@ import type {
   MediaAdminListResponse,
   MediaAssetResponse,
   MediaMimeType,
+  MediaPurpose,
   MediaUploadLimitsResponse,
   MediaUploadSessionResponse,
 } from '@saas/contracts';
@@ -25,6 +26,13 @@ import {
 } from './ports/media.repository.port.js';
 
 const ALLOWED_MIME_TYPES: MediaMimeType[] = ['image/jpeg', 'image/png', 'image/webp', 'video/mp4'];
+const ALLOWED_PURPOSES: MediaPurpose[] = [
+  'product',
+  'recycling',
+  'after_sale',
+  'store_branding',
+  'receipt',
+];
 const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024;
 const MAX_VIDEO_SIZE_BYTES = 100 * 1024 * 1024;
 const MAX_FILE_SIZE_BYTES = MAX_VIDEO_SIZE_BYTES;
@@ -146,6 +154,9 @@ export class MediaService {
   }
 
   private assertInput(input: CreateMediaUploadSessionRequest): void {
+    if (!ALLOWED_PURPOSES.includes(input.purpose)) {
+      throw mediaConflict(MediaErrorCode.UPLOAD_MISMATCH, '不支持该媒体用途');
+    }
     if (!ALLOWED_MIME_TYPES.includes(input.mimeType)) {
       throw mediaConflict(MediaErrorCode.UNSUPPORTED_MIME_TYPE, '不支持该图片格式');
     }

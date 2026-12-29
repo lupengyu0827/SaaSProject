@@ -29,6 +29,7 @@ import type {
   SaveProductDraftRequest,
   SortProductImagesRequest,
   UpdateProductRequest,
+  UpdateProductAppraiserRequest,
   UpdateProductVariantRequest,
 } from '@saas/contracts';
 import { ProductDraftErrorCode } from '@saas/contracts';
@@ -760,6 +761,42 @@ export class ProductService {
     });
   }
 
+  updateAppraiser(
+    tenantId: string,
+    actorId: string,
+    id: string,
+    input: UpdateProductAppraiserRequest,
+  ): Promise<ProductResponse> {
+    return this.prisma.$transaction(async (tx) => {
+      await this.tenant(tx, tenantId);
+      const product = await tx.product.findFirst({
+        where: { id, tenantId, deletedAt: null },
+        select: { version: true, intake: { select: { id: true } } },
+      });
+      if (!product?.intake) throw new NotFoundException('商品入库档案不存在');
+      if (product.version !== input.version) throw draftVersionConflict(product.version);
+      const employee = await tx.adminUser.findFirst({
+        where: { id: input.appraiserEmployeeId, tenantId, status: 'active' },
+        select: { id: true, displayName: true },
+      });
+      if (!employee) throw new NotFoundException('鉴定人员不存在或不属于当前租户');
+      await tx.productIntake.updateMany({
+        where: { id: product.intake.id, tenantId },
+        data: { appraiserEmployeeId: employee.id, appraiserName: employee.displayName },
+      });
+      const changed = await tx.product.updateMany({
+        where: { id, tenantId, version: input.version },
+        data: { updatedBy: actorId, version: { increment: 1 } },
+      });
+      if (changed.count !== 1) await this.throwDraftVersionConflict(tx, tenantId, id);
+      await this.recordWrite(tx, tenantId, actorId, 'product.appraiser.updated', id, {
+        appraiserEmployeeId: employee.id,
+        appraiserName: employee.displayName,
+      });
+      return this.response(tx, tenantId, id);
+    });
+  }
+
   batchUpdate(
     tenantId: string,
     actorId: string,
@@ -1317,6 +1354,7 @@ function variantResponse(row: ProductRow['variants'][number]): ProductVariantRes
 function imageResponse(row: ProductRow['images'][number]): ProductImageResponse {
   return {
     id: row.id,
+    assetId: row.mediaAssetId,
     url: row.url,
     altText: row.altText,
     sortOrder: row.sortOrder,
@@ -1480,7 +1518,7 @@ function publishIssues(product: ProductResponse): ProductPublishIssue[] {
   if (!product.variants.length || product.variants.every(({ price }) => Number(price) <= 0)) {
     issues.push({ field: 'price', message: '请填写大于 0 的销售价格' });
   }
-  if (!product.attributes.conditionGrade)
+  if (!product.attributes.conditionGrade && !product.attributes.usageCondition)
     issues.push({ field: 'conditionGrade', message: '请选择商品成色' });
   if (!product.images.length) issues.push({ field: 'images', message: '请至少绑定一张商品图片' });
   return issues;

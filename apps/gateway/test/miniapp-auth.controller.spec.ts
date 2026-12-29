@@ -1,4 +1,4 @@
-/** 消费者认证 Gateway 代理测试：可信租户、轮换上下文和会话身份透传。 */
+/** 消费者认证 Gateway 代理测试：可信店铺、轮换上下文和会话身份透传。 */
 import { BadRequestException } from '@nestjs/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -8,7 +8,7 @@ import type { SaasRequest } from '../src/pipeline/request-context.js';
 describe('MiniappAuthController', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('rejects refresh when the trusted tenant header is missing', () => {
+  it('rejects refresh when the public store header is missing', () => {
     expect(() =>
       new MiniappAuthController().refresh(request(), undefined, {
         refreshToken: 'current-refresh',
@@ -16,7 +16,7 @@ describe('MiniappAuthController', () => {
     ).toThrow(BadRequestException);
   });
 
-  it('forwards refresh with tenant and request context', async () => {
+  it('forwards refresh with storeCode and request context', async () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
       jsonResponse({
         accessToken: 'access',
@@ -27,15 +27,20 @@ describe('MiniappAuthController', () => {
     );
     vi.stubGlobal('fetch', fetchMock);
 
-    await new MiniappAuthController().refresh(request('request-a', 'test-agent'), 'tenant-a', {
-      refreshToken: 'current-refresh',
-    });
+    await new MiniappAuthController().refresh(
+      request('request-a', 'test-agent'),
+      's_0123456789abcdef',
+      {
+        refreshToken: 'current-refresh',
+      },
+    );
 
     const [url, init] = fetchMock.mock.calls[0] ?? [];
     const headers = new Headers(init?.headers);
     expect(url).toBe('http://localhost:3101/api/auth/miniapp/refresh');
     expect(init?.method).toBe('POST');
-    expect(headers.get('x-tenant-id')).toBe('tenant-a');
+    expect(headers.get('x-store-code')).toBe('s_0123456789abcdef');
+    expect(headers.get('x-tenant-id')).toBe('');
     expect(headers.get('x-request-id')).toBe('request-a');
     expect(headers.get('user-agent')).toBe('test-agent');
     expect(init?.body).toBe(JSON.stringify({ refreshToken: 'current-refresh' }));

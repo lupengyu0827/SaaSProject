@@ -1,5 +1,7 @@
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsDateString,
   IsIn,
   IsInt,
@@ -17,6 +19,7 @@ import type {
   CancelProductReservationRequest,
   CreateProductReservationRequest,
   ProductReservationListQuery,
+  UpdateProductReservationRequest,
 } from '@saas/contracts';
 
 export class CreateProductReservationDto implements CreateProductReservationRequest {
@@ -32,10 +35,25 @@ export class CreateProductReservationDto implements CreateProductReservationRequ
   @IsIn(['paid', 'unpaid'])
   depositStatus?: CreateProductReservationRequest['depositStatus'];
   @IsOptional() @IsDateString() expectedDealAt?: string;
+  @IsOptional() @IsUUID() salespersonId?: string;
+  @IsOptional() @IsString() @MaxLength(100) salespersonName?: string;
+  @IsOptional() @IsNumberString() expectedDealAmount?: string;
+  @IsOptional() @IsString() @MaxLength(500) deliveryAddress?: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(9) @IsUUID('4', { each: true }) receiptMediaIds?: string[];
 }
 export class CancelProductReservationDto implements CancelProductReservationRequest {
   @IsInt() @Min(0) version!: number;
   @IsString() @Length(1, 200) reason!: string;
+}
+export class UpdateProductReservationDto implements UpdateProductReservationRequest {
+  @IsInt() @Min(0) version!: number;
+  @IsOptional() @IsUUID() salespersonId?: string;
+  @IsOptional() @IsString() @MaxLength(100) salespersonName?: string;
+  @IsOptional() @IsNumberString() depositDeclaredAmount?: string;
+  @IsOptional() @IsNumberString() expectedDealAmount?: string;
+  @IsOptional() @IsString() @MaxLength(500) deliveryAddress?: string;
+  @IsOptional() @IsArray() @ArrayMaxSize(9) @IsUUID('4', { each: true }) receiptMediaIds?: string[];
+  @IsOptional() @IsString() @MaxLength(200) reason?: string;
 }
 export class ProductReservationListQueryDto implements ProductReservationListQuery {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;

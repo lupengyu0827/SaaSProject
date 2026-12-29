@@ -8,6 +8,7 @@ import {
   readRefreshToken,
   readTenantId,
 } from '../auth/session-storage';
+import { unwrapApiData } from './envelope';
 
 interface ApiRequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
@@ -24,6 +25,13 @@ export function requestApi<T>(path: string, options: ApiRequestOptions = {}): Pr
 
 export function requestAuthApi<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   return request<T>(`/admin/auth${path}`, options);
+}
+
+export function requestAdminTenantApi<T>(
+  path: string,
+  options: ApiRequestOptions = {},
+): Promise<T> {
+  return request<T>(`/admin/tenant${path}`, { authenticated: true, ...options });
 }
 
 export function requestMediaApi<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
@@ -84,7 +92,7 @@ async function parseResponse<T>(response: Response): Promise<T> {
   const payload = parsePayload(responseText);
   if (!response.ok) throw new Error(readErrorMessage(payload, response.status));
   if (payload === null) throw new Error('服务返回了空响应，请确认 Gateway 与 Core 已启动');
-  return payload as T;
+  return unwrapApiData(payload) as T;
 }
 
 function parsePayload(responseText: string): unknown {

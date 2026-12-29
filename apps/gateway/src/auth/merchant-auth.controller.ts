@@ -9,6 +9,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { AuthTokensResponse, LogoutResponse, MerchantSessionResponse } from '@saas/contracts';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { Public } from '../pipeline/pipeline.metadata.js';
 import type { SaasRequest } from '../pipeline/request-context.js';
@@ -17,9 +18,11 @@ import { MerchantLoginDto, RefreshSessionDto } from '../http/dto/auth.dto.js';
 type MerchantContextResponse = Omit<MerchantSessionResponse, keyof AuthTokensResponse>;
 
 @Controller('merchant/auth')
+@ApiTags('商家认证')
 export class MerchantAuthController {
   @Public()
   @Post('login')
+  @ApiOperation({ summary: '商家员工登录', description: '登录商家小程序并返回商家身份、租户及令牌。' })
   login(
     @Req() request: SaasRequest,
     @Body() input: MerchantLoginDto,
@@ -29,6 +32,7 @@ export class MerchantAuthController {
 
   @Public()
   @Post('refresh')
+  @ApiOperation({ summary: '刷新商家令牌', description: '轮换商家会话的一次性 Refresh Token。' })
   refresh(
     @Req() request: SaasRequest,
     @Body() input: RefreshSessionDto,
@@ -38,11 +42,13 @@ export class MerchantAuthController {
 
   @Public()
   @Post('logout')
+  @ApiOperation({ summary: '商家退出登录', description: '撤销当前商家 Refresh Token。' })
   logout(@Req() request: SaasRequest, @Body() input: RefreshSessionDto): Promise<LogoutResponse> {
     return this.forward('/logout', request, input);
   }
 
   @Get('session')
+  @ApiOperation({ summary: '查询商家会话', description: '返回当前商家员工和租户上下文，拒绝消费者令牌。' })
   session(@Req() request: SaasRequest): Promise<MerchantContextResponse> {
     if (
       !request.tenantId ||

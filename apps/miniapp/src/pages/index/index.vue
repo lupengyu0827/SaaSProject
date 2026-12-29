@@ -1,33 +1,64 @@
-<!-- 消费者浅色首页：按 Figma homepage-light 还原，并通过语义 Token 预留多主题。 -->
+<!--
+  消费者首页：按 L'ARCHIVE「Atelier Curated Luxury」设计规范还原（DESIGN.md + code.html）。
+  静态部分（主图文案、四个品类、信任条、页脚）照搬设计稿；商品区接公开商品接口。
+  顶栏只保留左侧 Logo + L'ARCHIVE/HOME 品牌字，右侧一律留空让位微信胶囊；
+  窄屏放不下品牌字时自动隐藏（胶囊不可被遮挡）。
+-->
 <script setup lang="ts">
 import { onLoad, onPullDownRefresh } from '@dcloudio/uni-app';
 import type { PublicProductResponse } from '@saas/contracts';
 import { computed, ref, shallowRef } from 'vue';
 
 import { listActiveProducts } from '../../api/modules/product.api';
-import HomeProductCard from '../../components/product/HomeProductCard.vue';
+import { addPublicProductToCart } from '../../api/modules/cart.api';
+import ArchiveFeaturedCard from '../../components/product/ArchiveFeaturedCard.vue';
+import ArchiveProductCard from '../../components/product/ArchiveProductCard.vue';
 import { useAppTheme } from '../../composables/use-app-theme';
 import { useSafeArea } from '../../composables/use-safe-area';
-import { formatCurrency, getLowestPrice, getPrimaryImage } from '../../utils/product-view';
 
 const PAGE_SIZE = 10;
 const { themeClass } = useAppTheme();
-const { statusBarHeight } = useSafeArea();
+const { statusBarHeight, screenWidth, capsuleWidth, capsuleRightGap } = useSafeArea();
+
 const products = shallowRef<PublicProductResponse[]>([]);
+const totalCount = ref(0);
 const isLoading = ref(false);
 const errorMessage = ref<string | null>(null);
-const categoryItems = [
-  { label: '戒指', icon: '/static/figma/home-light/ring.png' },
-  { label: '项链', icon: '/static/figma/home-light/jewel.png' },
-  { label: '耳饰', icon: '/static/figma/home-light/jewel.png' },
-  { label: '手链', icon: '/static/figma/home-light/jewel.png' },
-  { label: '腕表', icon: '/static/figma/home-light/watch.png' },
-  { label: '更多', icon: '/static/figma/home-light/layers.png' },
-] as const;
-const popularProducts = computed(() => products.value.slice(0, 2));
-const newProducts = computed(() => products.value.slice(2, 6));
 
-/** 加载当前租户公开商品，页面不使用 Figma 示例假数据替代业务结果。 */
+/**
+ * 顶栏右侧必须让出微信胶囊：胶囊左侧即顶栏内容右边界。
+ * 剩余宽度容不下「Logo + 品牌字」时隐藏品牌字（Logo 本身已含品牌名）。
+ */
+const topbarRightInset = computed(() => capsuleWidth + capsuleRightGap + 4);
+const showBrandText = computed(() => {
+  const brandTextWidth = 96 + 8 + 90;
+  return screenWidth - 40 - topbarRightInset.value >= brandTextWidth;
+});
+
+/** 设计稿的四个品类入口；点击按关键词进入甄选页浏览。 */
+const categories = [
+  { label: '经典手袋', caption: 'Bags', icon: '/static/archive/icons/shopping-bag.png' },
+  { label: '古董腕表', caption: 'Watches', icon: '/static/archive/icons/watch.png' },
+  { label: '中古珠宝', caption: 'Jewelry', icon: '/static/archive/icons/diamond.png' },
+  { label: '配饰箱包', caption: 'Travel', icon: '/static/archive/icons/luggage.png' },
+] as const;
+
+/** 设计稿的三条信任承诺，移动端竖排居中展示。 */
+const trustItems = [
+  { label: '100% 正品保障', icon: '/static/archive/icons/verified-user.png' },
+  { label: '顺丰保价特快空运', icon: '/static/archive/icons/local-shipping.png' },
+  { label: '一物一拍真实呈现', icon: '/static/archive/icons/photo-camera.png' },
+] as const;
+
+/** 「今日重器推荐」取列表首件；在库臻选取其后四件。 */
+const featuredProduct = computed(() => products.value[0] ?? null);
+const stockProducts = computed(() => products.value.slice(1, 5));
+const stateText = computed(() => {
+  if (errorMessage.value) return errorMessage.value;
+  return isLoading.value ? '正在整理臻品陈列…' : '暂无在售藏品';
+});
+
+/** 加载当前租户公开商品；页面不使用示例假数据替代业务结果。 */
 async function loadProducts(): Promise<void> {
   if (isLoading.value) return;
   isLoading.value = true;
@@ -35,6 +66,7 @@ async function loadProducts(): Promise<void> {
   try {
     const page = await listActiveProducts({ pageSize: PAGE_SIZE });
     products.value = page.list;
+    totalCount.value = page.total;
   } catch (error: unknown) {
     errorMessage.value = error instanceof Error ? error.message : '加载藏品失败，请稍后重试';
   } finally {
@@ -42,31 +74,41 @@ async function loadProducts(): Promise<void> {
   }
 }
 
-function handleOpenCollection(): void {
-  void uni.switchTab({ url: '/pages/collection/index' });
+function handleRetry(): void {
+  void loadProducts();
 }
-function handleOpenSearch(keyword?: string): void {
-  const url = keyword
-    ? `/pages/search/index?keyword=${encodeURIComponent(keyword)}`
-    : '/pages/search/index';
-  void uni.navigateTo({ url });
+function handleOpenCollection(): void {
+  void uni.navigateTo({ url: '/pages/collection/index' });
 }
 function handleSelectCategory(label: string): void {
-  if (label === '更多') return handleOpenCollection();
-  handleOpenSearch(label);
+  void uni.navigateTo({ url: `/pages/search/index?keyword=${encodeURIComponent(label)}` });
 }
 function handleOpenProduct(product: PublicProductResponse): void {
-  void uni.navigateTo({ url: `/pages/product/detail?id=${encodeURIComponent(product.id)}` });
+  openProductDetail(product.id);
 }
-function productImage(product: PublicProductResponse): string | null {
-  return getPrimaryImage(product);
+/** 重器位取列表首件，可能为空，单独走一次判空。 */
+function handleOpenFeatured(): void {
+  const product = featuredProduct.value;
+  if (product) openProductDetail(product.id);
 }
-function productPrice(product: PublicProductResponse): string {
-  const price = getLowestPrice(product);
-  return price ? formatCurrency(price) : '价格待询';
+function openProductDetail(productId: string): void {
+  void uni.navigateTo({ url: `/pages/product/detail?id=${encodeURIComponent(productId)}` });
+}
+function handleFavorite(): void {
+  void uni.showToast({ title: '收藏功能开发中', icon: 'none' });
+}
+async function handleAddToCart(product: PublicProductResponse): Promise<void> {
+  try {
+    await addPublicProductToCart(product);
+    void uni.showToast({ title: '已加入购物车', icon: 'success' });
+  } catch (error: unknown) {
+    void uni.showToast({ title: error instanceof Error ? error.message : '加购失败，请重试', icon: 'none' });
+  }
 }
 
-onLoad(() => void loadProducts());
+onLoad(() => {
+  void loadProducts();
+});
 onPullDownRefresh(async () => {
   await loadProducts();
   uni.stopPullDownRefresh();
@@ -75,87 +117,131 @@ onPullDownRefresh(async () => {
 
 <template>
   <view class="page" :class="themeClass">
-    <view class="status-bar" :style="{ height: `${statusBarHeight}px` }" />
-    <view class="homepage-header">
-      <view class="location-pill">
-        <image class="small-icon" src="/static/figma/home-light/map-pin.png" mode="aspectFit" />
-        <text>上海国金中心店⌄</text>
-      </view>
-      <text class="brand-name">HARRY WINSTON</text>
-      <image class="scan-icon" src="/static/figma/home-light/scan.png" mode="aspectFit" />
-    </view>
-
-    <view class="search-wrapper">
-      <view class="search-shell" @click="handleOpenSearch()">
-        <image class="search-icon" src="/static/figma/home-light/search.png" mode="aspectFit" />
-        <text class="search-placeholder">搜索 经典钻戒、绝美对戒、经典链饰...</text>
-      </view>
-    </view>
-
-    <view class="banner-section">
-      <view class="hero-banner">
-        <image class="hero-image" src="/static/figma/home-light/hero.png" mode="aspectFill" />
-        <view class="hero-overlay" />
-        <view class="banner-text">
-          <text class="banner-kicker">FALL COLLECTION</text>
-          <text class="banner-title">秋季雅致新作首发</text>
-          <text class="banner-copy">优雅流线，承载每一刻暖意。部分单品享尊贵刻字服务。</text>
+    <view class="topbar" :style="{ paddingRight: `${topbarRightInset}px` }">
+      <view class="status-bar" :style="{ height: `${statusBarHeight}px` }" />
+      <view class="topbar-row">
+        <view class="topbar-brand">
+          <image class="topbar-logo" src="/static/archive/logo.png" mode="aspectFit" />
+          <view v-if="showBrandText" class="topbar-lockup">
+            <text class="topbar-lockup-name">L'ARCHIVE</text>
+            <text class="topbar-lockup-sub">Home</text>
+          </view>
         </view>
-        <view class="explore-pill" @click="handleOpenCollection">立即探索</view>
       </view>
     </view>
 
-    <view class="categories-section">
+    <!-- 本周上新主图卡 -->
+    <view class="hero">
+      <view class="hero-card">
+        <view class="hero-media">
+          <image class="hero-image" src="/static/archive/hero.jpg" mode="aspectFill" />
+          <view class="hero-scrim" />
+          <text class="hero-badge">Volume 42 · In Stock</text>
+        </view>
+        <view class="hero-body">
+          <view class="hero-meta">
+            <text class="hero-kicker">Arrivals of the week</text>
+            <text class="hero-count">共 {{ totalCount }} 件孤品</text>
+          </view>
+          <text class="hero-title">本周上新 · 孤品现货</text>
+          <text class="hero-copy">精选 90 年代经典法国工坊皮具与瑞士古董腕表，状态经多重精密复检。</text>
+          <view class="hero-action-wrap">
+            <view class="hero-action" hover-class="hero-action--pressed" @click="handleOpenCollection">
+              <text class="hero-action-text">查看全部新入藏 ({{ totalCount }}件)</text>
+              <image
+                class="hero-action-icon"
+                src="/static/archive/icons/arrow-forward.png"
+                mode="aspectFit"
+              />
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 品类快捷入口 -->
+    <view class="categories">
       <view
-        v-for="category in categoryItems"
+        v-for="category in categories"
         :key="category.label"
-        class="category-item"
+        class="category"
+        hover-class="category--pressed"
         @click="handleSelectCategory(category.label)"
       >
         <view class="category-icon-shell">
           <image class="category-icon" :src="category.icon" mode="aspectFit" />
         </view>
-        <text>{{ category.label }}</text>
+        <text class="category-label">{{ category.label }}</text>
+        <text class="category-caption">{{ category.caption }}</text>
       </view>
     </view>
 
-    <view class="content-section">
-      <text class="section-title">热门推荐 · Popular Picks</text>
-      <view v-if="popularProducts.length" class="product-grid">
-        <HomeProductCard v-for="product in popularProducts" :key="product.id" :product="product" />
-      </view>
-      <view v-else class="state-panel">
-        <text>{{ isLoading ? '正在整理臻品陈列…' : (errorMessage ?? '暂无在售藏品') }}</text>
-        <text v-if="errorMessage" class="retry-action" @click="loadProducts">重新加载</text>
-      </view>
-    </view>
-
-    <view v-if="newProducts.length" class="new-arrivals">
-      <text class="section-title">新品速递 · Autumn Specials</text>
-      <scroll-view class="arrival-scroll" scroll-x enable-flex :show-scrollbar="false">
-        <view class="arrival-list">
-          <view
-            v-for="product in newProducts"
-            :key="product.id"
-            class="arrival-card"
-            @click="handleOpenProduct(product)"
-          >
-            <image
-              v-if="productImage(product)"
-              class="arrival-image"
-              :src="productImage(product) ?? ''"
-              mode="aspectFill"
-              lazy-load
-            />
-            <view v-else class="arrival-image arrival-placeholder">L</view>
-            <view class="arrival-copy">
-              <text class="arrival-name">{{ product.name }}</text>
-              <text class="arrival-price">{{ productPrice(product) }}</text>
-              <text class="arrival-action">查看详情⌄</text>
-            </view>
-          </view>
+    <!-- 今日重器推荐 -->
+    <view v-if="featuredProduct" class="section">
+      <view class="section-head">
+        <view class="section-title">
+          <view class="section-dot section-dot--secondary" />
+          <text class="section-title-text">今日重器推荐</text>
         </view>
-      </scroll-view>
+        <text class="section-aside">Masterpiece Vault</text>
+      </view>
+      <ArchiveFeaturedCard
+        :product="featuredProduct"
+        @open="handleOpenFeatured"
+        @favorite="handleFavorite"
+        @add="handleAddToCart(featuredProduct)"
+      />
+    </view>
+
+    <!-- 在库现货臻选 -->
+    <view v-if="stockProducts.length" class="section section--wide">
+      <view class="section-head">
+        <view class="section-title">
+          <view class="section-dot" />
+          <text class="section-title-text">在库现货臻选</text>
+        </view>
+        <view class="section-link" @click="handleOpenCollection">
+          <text class="section-link-text">全部 ({{ totalCount }})</text>
+          <image
+            class="section-link-icon"
+            src="/static/archive/icons/chevron-right.png"
+            mode="aspectFit"
+          />
+        </view>
+      </view>
+      <view class="product-grid">
+        <ArchiveProductCard
+          v-for="product in stockProducts"
+          :key="product.id"
+          :product="product"
+          @open="handleOpenProduct(product)"
+          @favorite="handleFavorite"
+          @add="handleAddToCart(product)"
+        />
+      </view>
+    </view>
+
+    <!-- 空态 / 错误态 -->
+    <view v-if="!featuredProduct" class="state">
+      <text class="state-text">{{ stateText }}</text>
+      <text v-if="errorMessage" class="state-action" @click="handleRetry">重新加载</text>
+    </view>
+
+    <!-- 信任承诺 -->
+    <view class="trust">
+      <view class="trust-panel">
+        <view v-for="item in trustItems" :key="item.label" class="trust-item">
+          <image class="trust-icon" :src="item.icon" mode="aspectFit" />
+          <text class="trust-text">{{ item.label }}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 品牌页脚 -->
+    <view class="footer">
+      <view class="footer-rule" />
+      <text class="footer-title">L'ARCHIVE CURATORIAL VAULT</text>
+      <text class="footer-caption">Paris · Geneva · Tokyo · Shanghai</text>
     </view>
   </view>
 </template>
@@ -164,150 +250,178 @@ onPullDownRefresh(async () => {
 @use '../../styles/tokens.scss' as *;
 .page {
   min-height: 100vh;
-  padding: 0 0 calc(48rpx + env(safe-area-inset-bottom));
-  color: var(--theme-text);
-  background: var(--theme-bg);
+  padding-bottom: 32rpx;
+  color: var(--archive-on-surface);
+  background: var(--archive-surface);
 }
 .status-bar {
   width: 100%;
 }
-.homepage-header {
+.topbar {
+  width: 100%;
+  background: var(--archive-surface);
+}
+.topbar-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 88rpx;
-  padding: 0 32rpx;
+  height: 128rpx;
+  padding-left: 40rpx;
 }
-.location-pill {
+.topbar-brand {
   display: flex;
-  align-items: center;
-  gap: 8rpx;
-  padding: 12rpx 20rpx;
-  border: 1rpx solid var(--theme-border);
-  border-radius: 999rpx;
-  color: var(--theme-text-secondary);
-  background: var(--theme-surface);
-  font-size: 22rpx;
-  white-space: nowrap;
-}
-.small-icon {
-  width: 24rpx;
-  height: 24rpx;
-}
-.brand-name {
-  color: var(--theme-accent);
-  font-family: $font-display;
-  font-size: 30rpx;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.scan-icon {
-  width: 40rpx;
-  height: 40rpx;
-}
-.search-wrapper {
-  padding: 8rpx 32rpx 24rpx;
-}
-.search-shell {
-  display: flex;
-  align-items: center;
-  height: 80rpx;
-  padding: 0 24rpx;
-  border: 1rpx solid var(--theme-border);
-  border-radius: 16rpx;
-  background: var(--theme-surface);
-}
-.search-icon {
-  width: 28rpx;
-  height: 28rpx;
-}
-.search-input {
+  flex: 1 1 auto;
   min-width: 0;
-  flex: 1;
-  height: 80rpx;
-  margin-left: 16rpx;
-  color: var(--theme-text);
-  font-size: 26rpx;
-}
-.search-placeholder {
-  color: var(--theme-text-muted);
-}
-.banner-section {
-  padding: 0 32rpx 32rpx;
-}
-.hero-banner {
-  position: relative;
-  height: 360rpx;
+  align-items: center;
+  gap: 16rpx;
   overflow: hidden;
-  border-radius: 32rpx;
+}
+.topbar-logo {
+  flex: none;
+  width: 192rpx;
+  height: 64rpx;
+}
+.topbar-lockup {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.topbar-lockup-name {
+  color: var(--archive-on-surface);
+  font-family: $font-display;
+  font-size: 34rpx;
+  line-height: 1;
+}
+.topbar-lockup-sub {
+  margin-top: 6rpx;
+  color: var(--archive-secondary);
+  font-size: 20rpx;
+  letter-spacing: 2rpx;
+  line-height: 1;
+  text-transform: uppercase;
+}
+/* ---- 主图卡 ---- */
+.hero {
+  padding: 0 40rpx 48rpx;
+}
+.hero-card {
+  overflow: hidden;
+  border-radius: 16rpx;
+  background: var(--archive-surface-container);
+}
+.hero-media {
+  position: relative;
+  width: 100%;
+  /* 4:3 主图 */
+  padding-bottom: 75%;
+  overflow: hidden;
 }
 .hero-image,
-.hero-overlay {
+.hero-scrim {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
   width: 100%;
   height: 100%;
 }
-.hero-overlay {
-  background: var(--theme-overlay);
+.hero-scrim {
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.8) 0%,
+    rgba(0, 0, 0, 0.2) 50%,
+    rgba(0, 0, 0, 0) 100%
+  );
 }
-.banner-text {
-  position: relative;
-  z-index: 1;
+.hero-badge {
+  position: absolute;
+  top: 24rpx;
+  left: 24rpx;
+  padding: 8rpx 20rpx;
+  border-radius: 4rpx;
+  color: var(--archive-primary);
+  background: var(--archive-glass-strong);
+  font-size: 20rpx;
+  letter-spacing: 3rpx;
+  text-transform: uppercase;
+}
+.hero-body {
   display: flex;
   flex-direction: column;
-  gap: 12rpx;
-  padding: 40rpx;
+  gap: 8rpx;
+  padding: 32rpx;
+  background: var(--archive-surface-container);
 }
-.banner-kicker,
-.banner-title,
-.banner-copy {
-  display: block;
-}
-.banner-kicker {
-  color: #f5ece1;
-  font-family: $font-display;
-  font-size: 28rpx;
-  font-weight: 700;
-}
-.banner-title {
-  color: #fff;
-  font-family: $font-display;
-  font-size: 44rpx;
-  font-weight: 700;
-}
-.banner-copy {
-  color: rgba(255, 255, 255, 0.82);
-  font-size: 22rpx;
-}
-.explore-pill {
-  position: absolute;
-  bottom: 40rpx;
-  left: 40rpx;
-  z-index: 1;
-  padding: 16rpx 28rpx;
-  border-radius: 999rpx;
-  color: #1c1917;
-  background: #fff;
-  font-size: 22rpx;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.categories-section {
+.hero-meta {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  padding: 0 32rpx 40rpx;
 }
-.category-item {
+.hero-kicker {
+  color: var(--archive-secondary);
+  font-size: 20rpx;
+  letter-spacing: 3rpx;
+  text-transform: uppercase;
+}
+.hero-count {
+  color: var(--archive-on-surface-variant);
+  font-size: 20rpx;
+}
+.hero-title {
+  color: var(--archive-on-surface);
+  font-family: $font-display;
+  font-size: 40rpx;
+  font-weight: 500;
+  letter-spacing: -1rpx;
+}
+.hero-copy {
+  color: var(--archive-on-surface-variant);
+  font-size: 26rpx;
+  line-height: 1.55;
+}
+.hero-action-wrap {
+  padding-top: 8rpx;
+}
+.hero-action {
   display: flex;
-  width: 92rpx;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  height: 88rpx;
+  border-radius: 16rpx;
+  background: var(--archive-primary);
+}
+.hero-action--pressed {
+  opacity: 0.9;
+}
+.hero-action-text {
+  color: var(--archive-on-primary);
+  font-size: 26rpx;
+  font-weight: 600;
+  letter-spacing: 1rpx;
+}
+.hero-action-icon {
+  width: 36rpx;
+  height: 36rpx;
+}
+
+/* ---- 品类入口 ---- */
+.categories {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8rpx;
+  padding: 0 40rpx 48rpx;
+}
+.category {
+  display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12rpx;
-  color: var(--theme-text);
-  font-size: 22rpx;
-  white-space: nowrap;
+  justify-content: center;
+  padding: 16rpx 8rpx;
+  border-radius: 16rpx;
+  background: var(--archive-surface-container-low);
+}
+.category--pressed {
+  background: var(--archive-surface-container);
 }
 .category-icon-shell {
   display: flex;
@@ -315,102 +429,152 @@ onPullDownRefresh(async () => {
   height: 80rpx;
   align-items: center;
   justify-content: center;
-  border: 1rpx solid var(--theme-border);
   border-radius: 50%;
-  background: var(--theme-surface);
+  background: var(--archive-surface-container-highest);
 }
 .category-icon {
   width: 40rpx;
   height: 40rpx;
 }
-.content-section,
-.new-arrivals {
-  padding: 0 32rpx 40rpx;
+.category-label {
+  margin-top: 12rpx;
+  color: var(--archive-on-surface);
+  font-size: 20rpx;
+  white-space: nowrap;
+}
+.category-caption {
+  color: var(--archive-on-surface-variant);
+  font-size: 18rpx;
+  white-space: nowrap;
+}
+
+/* ---- 区块通用 ---- */
+.section {
+  padding: 0 40rpx 64rpx;
+}
+.section--wide {
+  padding-bottom: 64rpx;
+}
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 16rpx;
 }
 .section-title {
-  display: block;
-  margin-bottom: 24rpx;
-  color: var(--theme-text);
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+.section-dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: var(--archive-primary);
+}
+.section-dot--secondary {
+  background: var(--archive-secondary);
+}
+.section-title-text {
+  color: var(--archive-on-surface);
   font-family: $font-display;
-  font-size: 32rpx;
-  font-weight: 700;
+  font-size: 34rpx;
+  font-weight: 500;
+}
+.section-aside {
+  color: var(--archive-secondary);
+  font-size: 20rpx;
+  letter-spacing: 3rpx;
+  text-transform: uppercase;
+}
+.section-link {
+  display: flex;
+  align-items: center;
+}
+.section-link-text {
+  color: var(--archive-on-surface-variant);
+  font-size: 20rpx;
+}
+.section-link-icon {
+  width: 28rpx;
+  height: 28rpx;
 }
 .product-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24rpx;
 }
-.state-panel {
+
+/* ---- 空态 ---- */
+.state {
   display: flex;
   min-height: 240rpx;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 20rpx;
-  color: var(--theme-text-secondary);
-  font-size: 24rpx;
+  padding: 0 40rpx 48rpx;
+  color: var(--archive-on-surface-variant);
+  font-size: 26rpx;
 }
-.retry-action {
-  color: var(--theme-accent);
+.state-action {
+  color: var(--archive-secondary);
   font-weight: 600;
 }
-.arrival-scroll {
-  width: calc(100% + 32rpx);
-  white-space: nowrap;
+
+/* ---- 信任条 ---- */
+.trust {
+  padding: 0 40rpx 48rpx;
 }
-.arrival-list {
+.trust-panel {
   display: flex;
-  gap: 24rpx;
-  padding-right: 32rpx;
-}
-.arrival-card {
-  display: flex;
-  width: 520rpx;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 24rpx;
-  padding: 24rpx;
-  border: 1rpx solid var(--theme-border);
-  border-radius: 24rpx;
-  background: var(--theme-surface);
-}
-.arrival-image {
-  display: flex;
-  width: 140rpx;
-  height: 140rpx;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  border-radius: 16rpx;
-  background: var(--theme-border-soft);
-}
-.arrival-placeholder {
-  color: var(--theme-accent);
-  font-family: $font-display;
-  font-size: 48rpx;
-}
-.arrival-copy {
-  display: flex;
-  min-width: 0;
-  flex: 1;
   flex-direction: column;
+  align-items: center;
+  gap: 16rpx;
+  padding: 24rpx 32rpx;
+  border-radius: 16rpx;
+  background: var(--archive-surface-container);
+}
+.trust-item {
+  display: flex;
+  align-items: center;
   gap: 8rpx;
 }
-.arrival-name {
-  overflow: hidden;
-  color: var(--theme-text);
-  font-size: 24rpx;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.trust-icon {
+  width: 40rpx;
+  height: 40rpx;
 }
-.arrival-price {
-  color: var(--theme-accent);
-  font-size: 24rpx;
-  font-weight: 700;
+.trust-text {
+  color: var(--archive-on-surface);
+  font-size: 22rpx;
+  letter-spacing: 1rpx;
 }
-.arrival-action {
-  color: var(--theme-text-secondary);
+
+/* ---- 页脚 ---- */
+.footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 40rpx 32rpx;
+  text-align: center;
+}
+.footer-rule {
+  width: 96rpx;
+  height: 4rpx;
+  margin-bottom: 16rpx;
+  background: var(--archive-surface-container-highest);
+}
+.footer-title {
+  color: var(--archive-on-surface-variant);
+  font-family: $font-display;
+  font-size: 28rpx;
+  font-weight: 400;
+}
+.footer-caption {
+  margin-top: 4rpx;
+  color: var(--archive-on-surface-variant);
   font-size: 20rpx;
+  letter-spacing: 3rpx;
+  text-transform: uppercase;
 }
 </style>

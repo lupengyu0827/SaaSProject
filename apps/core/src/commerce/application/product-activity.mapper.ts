@@ -15,7 +15,10 @@ export interface ProductActivitySource {
 const ACTION_TYPES: Readonly<Record<string, ProductActivityType>> = {
   'product.created': 'product_created',
   'product.stocked': 'product_created',
+  'product.restocked': 'inventory_restocked',
   'product.updated': 'product_updated',
+  'product.appraiser.updated': 'product_updated',
+  'product.reservation.updated': 'product_updated',
   'product.draft.saved': 'product_updated',
   'product.draft.media_bound': 'media_added',
   'product.reservation.created': 'reservation_created',
@@ -56,14 +59,24 @@ function activitySummary(source: ProductActivitySource, type: ProductActivityTyp
   const actor = source.actorName || (source.actorId ? '员工' : '系统');
   const reservation = source.reservationNo ? `（${source.reservationNo}）` : '';
   const quantity = source.quantity ? ` ${source.quantity} 件` : '';
+  const restockQuantity =
+    source.action === 'product.restocked' && typeof source.metadata?.quantity === 'number'
+      ? ` ${source.metadata.quantity} 件`
+      : '';
   const summaries: Record<ProductActivityType, string> = {
     product_created:
       source.action === 'product.stocked' ? `${actor} 完成商品入库` : `${actor} 创建了商品`,
-    product_updated: `${actor} 更新了商品资料`,
+    product_updated:
+      source.action === 'product.reservation.updated'
+        ? `${actor} 更新了锁单资料${reservation}`
+        : source.action === 'product.appraiser.updated'
+          ? `${actor} 修改了鉴定人员`
+          : `${actor} 更新了商品资料`,
     media_added: `${actor} 更新了商品图片或视频`,
     price_changed: `${actor} 调整了商品价格`,
     inventory_locked: `${actor} 锁定库存${quantity}${reservation}`,
     inventory_unlocked: `${actor} 释放库存${quantity}${reservation}`,
+    inventory_restocked: `${actor} 为商品重新入库${restockQuantity}`,
     reservation_created: `${actor} 创建锁单${reservation}`,
     reservation_canceled:
       source.action === 'product.reservation.expired'

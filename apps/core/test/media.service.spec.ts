@@ -16,6 +16,21 @@ const SESSION_ID = '33333333-3333-4333-8333-333333333333';
 const ASSET_ID = '44444444-4444-4444-8444-444444444444';
 
 describe('MediaService security boundaries', () => {
+  it('allows receipt upload sessions and scopes their object key', async () => {
+    const repository = repositoryMock();
+    const service = new MediaService(repository, storageMock());
+
+    await expect(
+      service.createSession(TENANT_ID, ACTOR_ID, {
+        purpose: 'receipt',
+        fileName: 'receipt.jpg',
+        mimeType: 'image/jpeg',
+        sizeBytes: 5,
+      }),
+    ).resolves.toMatchObject({ purpose: 'receipt', status: 'initiated' });
+    expect(vi.mocked(repository.createSession)).toHaveBeenCalledOnce();
+  });
+
   it('rejects a cross-tenant upload before writing storage', async () => {
     const repository = repositoryMock();
     const storage = storageMock();

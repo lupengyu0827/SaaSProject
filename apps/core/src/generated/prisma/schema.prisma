@@ -42,7 +42,12 @@ model Tenant {
   recyclingTypes         RecyclingType[]
   productIntakes         ProductIntake[]
   productIntakeMedia     ProductIntakeMedia[]
+  productRestocks        ProductRestock[]
   productReservations    ProductReservation[]
+  cartItems              CartItem[]
+  storeContactProfile    StoreContactProfile?
+  purchaseIntents        PurchaseIntent[]
+  privateSaleReceipts    PrivateSaleReceipt[]
 
   @@index([status])
   @@map("tenants")
@@ -67,20 +72,27 @@ model ProviderCallbackRoute {
 }
 
 model Customer {
-  id            String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId      String                   @map("tenant_id") @db.Uuid
-  wechatOpenId  String                   @map("wechat_open_id") @db.VarChar(64)
-  wechatUnionId String?                  @map("wechat_union_id") @db.VarChar(64)
-  displayName   String?                  @map("display_name") @db.VarChar(100)
-  avatarUrl     String?                  @map("avatar_url") @db.VarChar(500)
-  status        String                   @default("active") @db.VarChar(20)
-  createdAt     DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
-  tenant        Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  sessions      CustomerRefreshSession[]
+  id                  String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId            String                   @map("tenant_id") @db.Uuid
+  wechatOpenId        String                   @map("wechat_open_id") @db.VarChar(64)
+  wechatUnionId       String?                  @map("wechat_union_id") @db.VarChar(64)
+  displayName         String?                  @map("display_name") @db.VarChar(100)
+  avatarUrl           String?                  @map("avatar_url") @db.VarChar(500)
+  phoneNumber         String?                  @map("phone_number") @db.VarChar(32)
+  phoneCountryCode    String?                  @map("phone_country_code") @db.VarChar(8)
+  phoneBoundAt        DateTime?                @map("phone_bound_at") @db.Timestamptz(6)
+  status              String                   @default("active") @db.VarChar(20)
+  createdAt           DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant              Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  sessions            CustomerRefreshSession[]
+  cartItems           CartItem[]
+  purchaseIntents     PurchaseIntent[]
+  privateSaleReceipts PrivateSaleReceipt[]
 
   @@unique([tenantId, wechatOpenId])
   @@index([tenantId, status])
+  @@index([tenantId, phoneNumber])
   @@map("customers")
   @@schema("platform")
 }
@@ -100,19 +112,22 @@ model CustomerRefreshSession {
 }
 
 model AdminUser {
-  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId         String           @map("tenant_id") @db.Uuid
-  email            String           @db.VarChar(200)
-  displayName      String           @map("display_name") @db.VarChar(100)
-  status           String           @default("active") @db.VarChar(20)
-  passwordHash     String           @map("password_hash")
-  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
-  tenant           Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  userRoles        UserRole[]
-  sessions         RefreshSession[]
-  appraisedIntakes ProductIntake[]  @relation("ProductIntakeAppraiser")
-  recycledIntakes  ProductIntake[]  @relation("ProductIntakeRecycler")
+  id                    String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId              String               @map("tenant_id") @db.Uuid
+  email                 String               @db.VarChar(200)
+  displayName           String               @map("display_name") @db.VarChar(100)
+  status                String               @default("active") @db.VarChar(20)
+  passwordHash          String               @map("password_hash")
+  createdAt             DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant                Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userRoles             UserRole[]
+  sessions              RefreshSession[]
+  appraisedIntakes      ProductIntake[]      @relation("ProductIntakeAppraiser")
+  recycledIntakes       ProductIntake[]      @relation("ProductIntakeRecycler")
+  appraisedRestocks     ProductRestock[]     @relation("ProductRestockAppraiser")
+  recycledRestocks      ProductRestock[]     @relation("ProductRestockRecycler")
+  confirmedPrivateSales PrivateSaleReceipt[] @relation("PrivateSaleOperator")
 
   @@unique([tenantId, email])
   @@map("admin_users")
@@ -322,24 +337,25 @@ model MediaUploadSession {
 }
 
 model MediaAsset {
-  id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId           String              @map("tenant_id") @db.Uuid
-  uploadSessionId    String              @unique @map("upload_session_id") @db.Uuid
-  createdBy          String              @map("created_by") @db.Uuid
-  purpose            String              @db.VarChar(30)
-  objectKey          String              @unique @map("object_key") @db.VarChar(300)
-  mimeType           String              @map("mime_type") @db.VarChar(50)
-  sizeBytes          Int                 @map("size_bytes")
-  sha256             String              @db.VarChar(64)
-  status             String              @default("temporary") @db.VarChar(20)
-  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
-  deletedAt          DateTime?           @map("deleted_at") @db.Timestamptz(6)
-  purgedAt           DateTime?           @map("purged_at") @db.Timestamptz(6)
-  tenant             Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  uploadSession      MediaUploadSession  @relation(fields: [uploadSessionId], references: [id], onDelete: Restrict)
-  productImage       ProductImage?
-  productIntakeMedia ProductIntakeMedia?
+  id                  String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId            String               @map("tenant_id") @db.Uuid
+  uploadSessionId     String               @unique @map("upload_session_id") @db.Uuid
+  createdBy           String               @map("created_by") @db.Uuid
+  purpose             String               @db.VarChar(30)
+  objectKey           String               @unique @map("object_key") @db.VarChar(300)
+  mimeType            String               @map("mime_type") @db.VarChar(50)
+  sizeBytes           Int                  @map("size_bytes")
+  sha256              String               @db.VarChar(64)
+  status              String               @default("temporary") @db.VarChar(20)
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  deletedAt           DateTime?            @map("deleted_at") @db.Timestamptz(6)
+  purgedAt            DateTime?            @map("purged_at") @db.Timestamptz(6)
+  tenant              Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  uploadSession       MediaUploadSession   @relation(fields: [uploadSessionId], references: [id], onDelete: Restrict)
+  productImage        ProductImage?
+  productIntakeMedia  ProductIntakeMedia?
+  storeContactProfile StoreContactProfile?
 
   @@index([tenantId, status, createdAt])
   @@index([status, deletedAt, purgedAt])
@@ -468,15 +484,16 @@ model BrandModel {
 }
 
 model RecyclingType {
-  id        String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId  String          @map("tenant_id") @db.Uuid
-  name      String          @db.VarChar(50)
-  sortOrder Int             @default(0) @map("sort_order")
-  status    String          @default("active") @db.VarChar(20)
-  createdAt DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
-  tenant    Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  id        String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId  String           @map("tenant_id") @db.Uuid
+  name      String           @db.VarChar(50)
+  sortOrder Int              @default(0) @map("sort_order")
+  status    String           @default("active") @db.VarChar(20)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant    Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   intakes   ProductIntake[]
+  restocks  ProductRestock[]
 
   @@unique([tenantId, name])
   @@index([tenantId, status, sortOrder])
@@ -485,30 +502,34 @@ model RecyclingType {
 }
 
 model Product {
-  id              String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId        String               @map("tenant_id") @db.Uuid
-  categoryId      String?              @map("category_id") @db.Uuid
-  brandId         String?              @map("brand_id") @db.Uuid
-  code            String               @db.VarChar(50)
-  name            String               @db.VarChar(200)
-  description     String?
-  attributes      Json                 @default("{}")
-  seoSlug         String?              @map("seo_slug") @db.VarChar(200)
-  storageLocation String?              @map("storage_location") @db.VarChar(100)
-  status          String               @default("draft") @db.VarChar(20)
-  sortOrder       Int                  @default(0) @map("sort_order")
-  createdAt       DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
-  createdBy       String?              @map("created_by") @db.Uuid
-  updatedBy       String?              @map("updated_by") @db.Uuid
-  version         Int                  @default(0)
-  deletedAt       DateTime?            @map("deleted_at") @db.Timestamptz(6)
-  category        Category?            @relation(fields: [categoryId], references: [id])
-  brand           Brand?               @relation(fields: [brandId], references: [id])
-  variants        ProductVariant[]
-  images          ProductImage[]
-  intake          ProductIntake?
-  reservations    ProductReservation[]
+  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId           String               @map("tenant_id") @db.Uuid
+  categoryId         String?              @map("category_id") @db.Uuid
+  brandId            String?              @map("brand_id") @db.Uuid
+  code               String               @db.VarChar(50)
+  name               String               @db.VarChar(200)
+  description        String?
+  attributes         Json                 @default("{}")
+  seoSlug            String?              @map("seo_slug") @db.VarChar(200)
+  storageLocation    String?              @map("storage_location") @db.VarChar(100)
+  status             String               @default("draft") @db.VarChar(20)
+  sortOrder          Int                  @default(0) @map("sort_order")
+  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy          String?              @map("created_by") @db.Uuid
+  updatedBy          String?              @map("updated_by") @db.Uuid
+  version            Int                  @default(0)
+  deletedAt          DateTime?            @map("deleted_at") @db.Timestamptz(6)
+  category           Category?            @relation(fields: [categoryId], references: [id])
+  brand              Brand?               @relation(fields: [brandId], references: [id])
+  variants           ProductVariant[]
+  images             ProductImage[]
+  intake             ProductIntake?
+  reservations       ProductReservation[]
+  restocks           ProductRestock[]
+  cartItems          CartItem[]
+  purchaseIntents    PurchaseIntent[]
+  privateSaleReceipt PrivateSaleReceipt?
 
   @@unique([tenantId, code])
   @@unique([tenantId, seoSlug])
@@ -602,11 +623,54 @@ model ProductVariant {
   product               Product                @relation(fields: [productId], references: [id], onDelete: Cascade)
   inventoryTransactions InventoryTransaction[]
   reservations          ProductReservation[]
+  restocks              ProductRestock[]
   orderItems            OrderItem[]
+  cartItems             CartItem[]
+  purchaseIntents       PurchaseIntent[]
+  privateSaleReceipts   PrivateSaleReceipt[]
 
   @@unique([tenantId, sku])
   @@index([tenantId, productId, deletedAt])
   @@map("product_variants")
+  @@schema("commerce")
+}
+
+model ProductRestock {
+  id                    String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId              String         @map("tenant_id") @db.Uuid
+  productId             String         @map("product_id") @db.Uuid
+  variantId             String         @map("variant_id") @db.Uuid
+  idempotencyKey        String         @map("idempotency_key") @db.VarChar(100)
+  requestFingerprint    String         @map("request_fingerprint") @db.VarChar(64)
+  action                String         @db.VarChar(30)
+  quantity              Int
+  totalCostPrice        Decimal?       @map("total_cost_price") @db.Decimal(12, 2)
+  storageLocation       String?        @map("storage_location") @db.VarChar(100)
+  appraiserEmployeeId   String?        @map("appraiser_employee_id") @db.Uuid
+  appraiserName         String?        @map("appraiser_name") @db.VarChar(100)
+  recyclingTypeId       String?        @map("recycling_type_id") @db.Uuid
+  recyclingEmployeeId   String?        @map("recycling_employee_id") @db.Uuid
+  recyclingEmployeeName String?        @map("recycling_employee_name") @db.VarChar(100)
+  recyclingNotes        String?        @map("recycling_notes") @db.VarChar(250)
+  recycledAt            DateTime?      @map("recycled_at") @db.Timestamptz(6)
+  receiptMediaIds       Json           @default("[]") @map("receipt_media_ids")
+  reason                String?        @db.VarChar(200)
+  operatorId            String         @map("operator_id") @db.Uuid
+  operatorName          String?        @map("operator_name") @db.VarChar(100)
+  stockedAt             DateTime       @default(now()) @map("stocked_at") @db.Timestamptz(6)
+  createdAt             DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant                Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  product               Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant               ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  appraiser             AdminUser?     @relation("ProductRestockAppraiser", fields: [appraiserEmployeeId], references: [id], onDelete: SetNull)
+  recyclingEmployee     AdminUser?     @relation("ProductRestockRecycler", fields: [recyclingEmployeeId], references: [id], onDelete: SetNull)
+  recyclingType         RecyclingType? @relation(fields: [recyclingTypeId], references: [id], onDelete: SetNull)
+
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, productId, stockedAt])
+  @@index([tenantId, variantId, stockedAt])
+  @@map("product_restocks")
   @@schema("commerce")
 }
 
@@ -630,6 +694,119 @@ model ProductImage {
 
   @@index([tenantId, productId, deletedAt, sortOrder])
   @@map("product_images")
+  @@schema("commerce")
+}
+
+/// 消费者在单一租户内的持久化购物车；首批非标商品数量固定为 1。
+model CartItem {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId          String         @map("tenant_id") @db.Uuid
+  customerId        String         @map("customer_id") @db.Uuid
+  productId         String         @map("product_id") @db.Uuid
+  variantId         String         @map("variant_id") @db.Uuid
+  quantity          Int            @default(1)
+  selected          Boolean        @default(true)
+  unitPriceSnapshot Decimal        @map("unit_price_snapshot") @db.Decimal(12, 2)
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant            Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer          Customer       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  product           Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant           ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, customerId, variantId])
+  @@index([tenantId, customerId, updatedAt])
+  @@index([tenantId, productId])
+  @@map("cart_items")
+  @@schema("commerce")
+}
+
+/// 商家维护的可信联系资料；消费者只能经购买意向用例读取。
+model StoreContactProfile {
+  tenantId       String     @id @map("tenant_id") @db.Uuid
+  wechatId       String     @map("wechat_id") @db.VarChar(64)
+  qrMediaAssetId String     @unique @map("qr_media_asset_id") @db.Uuid
+  enabled        Boolean    @default(true)
+  updatedBy      String     @map("updated_by") @db.Uuid
+  createdAt      DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant         Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  qrMediaAsset   MediaAsset @relation(fields: [qrMediaAssetId], references: [id], onDelete: Restrict)
+
+  @@map("store_contact_profiles")
+  @@schema("commerce")
+}
+
+/// 消费者私域联系意向；不锁库存、不代表订单或付款。
+model PurchaseIntent {
+  id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId           String              @map("tenant_id") @db.Uuid
+  customerId         String              @map("customer_id") @db.Uuid
+  productId          String              @map("product_id") @db.Uuid
+  variantId          String              @map("variant_id") @db.Uuid
+  idempotencyKey     String              @map("idempotency_key") @db.VarChar(100)
+  dedupeWindowStart  DateTime            @map("dedupe_window_start") @db.Timestamptz(6)
+  source             String              @db.VarChar(30)
+  displayPrice       Decimal             @map("display_price") @db.Decimal(12, 2)
+  productName        String              @map("product_name") @db.VarChar(200)
+  productCode        String              @map("product_code") @db.VarChar(50)
+  status             String              @default("new") @db.VarChar(20)
+  duplicateHitCount  Int                 @default(0) @map("duplicate_hit_count")
+  statusHistory      Json                @default("[]") @map("status_history")
+  statusReason       String?             @map("status_reason") @db.VarChar(200)
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant             Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer           Customer            @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  product            Product             @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variant            ProductVariant      @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  privateSaleReceipt PrivateSaleReceipt?
+
+  @@unique([tenantId, customerId, variantId, dedupeWindowStart])
+  @@unique([tenantId, customerId, idempotencyKey, variantId])
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, productId])
+  @@map("purchase_intents")
+  @@schema("commerce")
+}
+
+/// 商家登记的线下成交凭证；不代表平台收款、担保或退款承诺。
+model PrivateSaleReceipt {
+  id                     String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId               String              @map("tenant_id") @db.Uuid
+  saleNo                 String              @map("sale_no") @db.VarChar(50)
+  idempotencyKey         String              @map("idempotency_key") @db.VarChar(100)
+  requestFingerprint     String              @map("request_fingerprint") @db.VarChar(64)
+  intentId               String              @unique @map("intent_id") @db.Uuid
+  reservationId          String?             @unique @map("reservation_id") @db.Uuid
+  productId              String              @unique @map("product_id") @db.Uuid
+  variantId              String              @map("variant_id") @db.Uuid
+  customerId             String              @map("customer_id") @db.Uuid
+  quantity               Int                 @default(1)
+  displayPrice           Decimal             @map("display_price") @db.Decimal(12, 2)
+  productSnapshot        Json                @map("product_snapshot")
+  consumerSnapshot       Json                @map("consumer_snapshot")
+  operatorId             String              @map("operator_id") @db.Uuid
+  operatorName           String              @map("operator_name") @db.VarChar(100)
+  inventoryTransactionId BigInt              @map("inventory_transaction_id")
+  closedOtherIntentCount Int                 @default(0) @map("closed_other_intent_count")
+  declaration            String              @db.VarChar(300)
+  note                   String?             @db.VarChar(200)
+  confirmedAt            DateTime            @default(now()) @map("confirmed_at") @db.Timestamptz(6)
+  createdAt              DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant                 Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  intent                 PurchaseIntent      @relation(fields: [intentId], references: [id], onDelete: Restrict)
+  reservation            ProductReservation? @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  product                Product             @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variant                ProductVariant      @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  customer               Customer            @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  operator               AdminUser           @relation("PrivateSaleOperator", fields: [operatorId], references: [id], onDelete: Restrict)
+
+  @@unique([tenantId, saleNo])
+  @@unique([tenantId, idempotencyKey])
+  @@index([tenantId, confirmedAt])
+  @@index([tenantId, operatorId, confirmedAt])
+  @@map("private_sale_receipts")
   @@schema("commerce")
 }
 
@@ -880,35 +1057,41 @@ model InventoryTransaction {
 }
 
 model ProductReservation {
-  id                    String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenantId              String         @map("tenant_id") @db.Uuid
-  reservationNo         String         @map("reservation_no") @db.VarChar(50)
-  idempotencyKey        String         @map("idempotency_key") @db.VarChar(100)
-  requestFingerprint    String         @map("request_fingerprint") @db.VarChar(64)
-  productId             String         @map("product_id") @db.Uuid
-  variantId             String         @map("variant_id") @db.Uuid
+  id                    String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenantId              String              @map("tenant_id") @db.Uuid
+  reservationNo         String              @map("reservation_no") @db.VarChar(50)
+  idempotencyKey        String              @map("idempotency_key") @db.VarChar(100)
+  requestFingerprint    String              @map("request_fingerprint") @db.VarChar(64)
+  productId             String              @map("product_id") @db.Uuid
+  variantId             String              @map("variant_id") @db.Uuid
   quantity              Int
-  status                String         @default("active") @db.VarChar(20)
-  lockedBy              String         @map("locked_by") @db.Uuid
-  lockedByName          String?        @map("locked_by_name") @db.VarChar(100)
-  lockedAt              DateTime       @default(now()) @map("locked_at") @db.Timestamptz(6)
-  expiresAt             DateTime?      @map("expires_at") @db.Timestamptz(6)
-  customerSnapshot      Json?          @map("customer_snapshot")
-  reason                String?        @db.VarChar(200)
-  depositDeclaredAmount Decimal?       @map("deposit_declared_amount") @db.Decimal(12, 2)
-  depositStatus         String?        @map("deposit_status") @db.VarChar(20)
-  expectedDealAt        DateTime?      @map("expected_deal_at") @db.Timestamptz(6)
-  convertedIntentId     String?        @map("converted_intent_id") @db.Uuid
-  convertedOrderId      String?        @map("converted_order_id") @db.Uuid
-  canceledAt            DateTime?      @map("canceled_at") @db.Timestamptz(6)
-  canceledBy            String?        @map("canceled_by") @db.Uuid
-  cancelReason          String?        @map("cancel_reason") @db.VarChar(200)
-  version               Int            @default(0)
-  createdAt             DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt             DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
-  tenant                Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  product               Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
-  variant               ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  status                String              @default("active") @db.VarChar(20)
+  lockedBy              String              @map("locked_by") @db.Uuid
+  lockedByName          String?             @map("locked_by_name") @db.VarChar(100)
+  lockedAt              DateTime            @default(now()) @map("locked_at") @db.Timestamptz(6)
+  expiresAt             DateTime?           @map("expires_at") @db.Timestamptz(6)
+  customerSnapshot      Json?               @map("customer_snapshot")
+  reason                String?             @db.VarChar(200)
+  depositDeclaredAmount Decimal?            @map("deposit_declared_amount") @db.Decimal(12, 2)
+  depositStatus         String?             @map("deposit_status") @db.VarChar(20)
+  expectedDealAt        DateTime?           @map("expected_deal_at") @db.Timestamptz(6)
+  salespersonId         String?             @map("salesperson_id") @db.Uuid
+  salespersonName       String?             @map("salesperson_name") @db.VarChar(100)
+  expectedDealAmount    Decimal?            @map("expected_deal_amount") @db.Decimal(12, 2)
+  deliveryAddress       String?             @map("delivery_address") @db.VarChar(500)
+  receiptMediaIds       Json                @default("[]") @map("receipt_media_ids")
+  convertedIntentId     String?             @map("converted_intent_id") @db.Uuid
+  convertedOrderId      String?             @map("converted_order_id") @db.Uuid
+  canceledAt            DateTime?           @map("canceled_at") @db.Timestamptz(6)
+  canceledBy            String?             @map("canceled_by") @db.Uuid
+  cancelReason          String?             @map("cancel_reason") @db.VarChar(200)
+  version               Int                 @default(0)
+  createdAt             DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant                Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  product               Product             @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variant               ProductVariant      @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  privateSaleReceipt    PrivateSaleReceipt?
 
   @@unique([tenantId, reservationNo])
   @@unique([tenantId, idempotencyKey])

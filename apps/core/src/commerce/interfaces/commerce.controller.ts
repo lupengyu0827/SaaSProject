@@ -8,6 +8,7 @@ import {
   Param,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import type {
@@ -87,6 +88,28 @@ import type {
   RecyclingTypeResponse,
   UpdateBrandModelRequest,
   UpdateBrandSeriesRequest,
+  UpdateProductAppraiserRequest,
+  CreateProductRestockRequest,
+  ProductRestockResponse,
+  AddCartItemRequest,
+  CartResponse,
+  RecalculateCartResponse,
+  RemoveCartItemResponse,
+  UpdateCartItemRequest,
+  UpdateCartSelectionRequest,
+  CreatePurchaseIntentRequest,
+  CreatePurchaseIntentResponse,
+  PurchaseIntentListQuery,
+  PurchaseIntentListResponse,
+  PurchaseIntentResponse,
+  StoreContactProfileResponse,
+  UpdatePurchaseIntentStatusRequest,
+  UpdateStoreContactProfileRequest,
+  CustomerPurchaseIntentListResponse,
+  ConfirmPrivateSaleRequest,
+  ConfirmPrivateSaleResponse,
+  PrivateSaleReceiptListQuery,
+  PrivateSaleReceiptListResponse,
 } from '@saas/contracts';
 import type {
   CancelProductReservationRequest,
@@ -94,6 +117,7 @@ import type {
   ProductReservationListQuery,
   ProductReservationListResponse,
   ProductReservationResponse,
+  UpdateProductReservationRequest,
 } from '@saas/contracts';
 
 import { CatalogService } from '../application/catalog.service.js';
@@ -106,6 +130,10 @@ import { ShipmentService } from '../application/shipment.service.js';
 import { RefundService } from '../application/refund.service.js';
 import { WebhookOperationsService } from '../application/webhook-operations.service.js';
 import { ProductIntakeService } from '../application/product-intake.service.js';
+import { ProductRestockService } from '../application/product-restock.service.js';
+import { CartService } from '../application/cart.service.js';
+import { PurchaseIntentService } from '../application/purchase-intent.service.js';
+import { PrivateSaleService } from '../application/private-sale.service.js';
 
 @Controller('internal/commerce')
 export class CommerceController {
@@ -130,7 +158,137 @@ export class CommerceController {
     private readonly productIntakes: ProductIntakeService,
     @Inject(ProductReservationService)
     private readonly reservations: ProductReservationService,
+    @Inject(ProductRestockService)
+    private readonly restocks: ProductRestockService,
+    @Inject(CartService)
+    private readonly cart: CartService,
+    @Inject(PurchaseIntentService)
+    private readonly purchaseIntents: PurchaseIntentService,
+    @Inject(PrivateSaleService)
+    private readonly privateSales: PrivateSaleService,
   ) {}
+
+  @Get('store-contact')
+  getStoreContact(
+    @Headers('x-tenant-id') tenantId: string,
+  ): Promise<StoreContactProfileResponse | null> {
+    return this.purchaseIntents.getContact(tenantId);
+  }
+
+  @Put('store-contact')
+  saveStoreContact(
+    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-actor-id') actorId: string,
+    @Body() input: UpdateStoreContactProfileRequest,
+  ): Promise<StoreContactProfileResponse> {
+    return this.purchaseIntents.saveContact(tenantId, actorId, input);
+  }
+
+  @Post('purchase-intents')
+  createPurchaseIntent(
+    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-actor-id') customerId: string,
+    @Body() input: CreatePurchaseIntentRequest,
+  ): Promise<CreatePurchaseIntentResponse> {
+    return this.purchaseIntents.create(tenantId, customerId, input);
+  }
+
+  @Get('purchase-intents/customer')
+  listCustomerPurchaseIntents(
+    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-actor-id') customerId: string,
+  ): Promise<CustomerPurchaseIntentListResponse> {
+    return this.purchaseIntents.listForCustomer(tenantId, customerId);
+  }
+
+  @Get('purchase-intents')
+  listPurchaseIntents(
+    @Headers('x-tenant-id') tenantId: string,
+    @Query() query: PurchaseIntentListQuery,
+  ): Promise<PurchaseIntentListResponse> {
+    return this.purchaseIntents.list(tenantId, query);
+  }
+
+  @Patch('purchase-intents/:id/status')
+  updatePurchaseIntentStatus(
+    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-actor-id') actorId: string,
+    @Param('id') id: string,
+    @Body() input: UpdatePurchaseIntentStatusRequest,
+  ): Promise<PurchaseIntentResponse> {
+    return this.purchaseIntents.updateStatus(tenantId, actorId, id, input);
+  }
+
+  @Post('purchase-intents/:id/confirm-sale')
+  confirmPrivateSale(
+    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-actor-id') actorId: string,
+    @Param('id') id: string,
+    @Body() input: ConfirmPrivateSaleRequest,
+  ): Promise<ConfirmPrivateSaleResponse> {
+    return this.privateSales.confirm(tenantId, actorId, id, input);
+  }
+
+  @Get('private-sales')
+  listPrivateSales(
+    @Headers('x-tenant-id') tenantId: string,
+    @Query() query: PrivateSaleReceiptListQuery,
+  ): Promise<PrivateSaleReceiptListResponse> {
+    return this.privateSales.list(tenantId, query);
+  }
+
+  @Get('cart')
+  getCart(
+    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-actor-id') customerId: string,
+  ): Promise<CartResponse> {
+    return this.cart.get(tenantId, customerId);
+  }
+
+  @Post('cart/items')
+  addCartItem(
+    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-actor-id') customerId: string,
+    @Body() input: AddCartItemRequest,
+  ): Promise<CartResponse> {
+    return this.cart.add(tenantId, customerId, input);
+  }
+
+  @Put('cart/items/:id')
+  updateCartItem(
+    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-actor-id') customerId: string,
+    @Param('id') id: string,
+    @Body() input: UpdateCartItemRequest,
+  ): Promise<CartResponse> {
+    return this.cart.update(tenantId, customerId, id, input);
+  }
+
+  @Delete('cart/items/:id')
+  removeCartItem(
+    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-actor-id') customerId: string,
+    @Param('id') id: string,
+  ): Promise<RemoveCartItemResponse> {
+    return this.cart.remove(tenantId, customerId, id);
+  }
+
+  @Put('cart/selection')
+  updateCartSelection(
+    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-actor-id') customerId: string,
+    @Body() input: UpdateCartSelectionRequest,
+  ): Promise<CartResponse> {
+    return this.cart.select(tenantId, customerId, input);
+  }
+
+  @Post('cart/recalculate')
+  recalculateCart(
+    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-actor-id') customerId: string,
+  ): Promise<RecalculateCartResponse> {
+    return this.cart.recalculate(tenantId, customerId);
+  }
 
   @Post('product-reservations')
   createReservation(
@@ -156,6 +314,16 @@ export class CommerceController {
     @Param('id') id: string,
   ): Promise<ProductReservationResponse> {
     return this.reservations.get(tenantId, id);
+  }
+
+  @Patch('product-reservations/:id')
+  updateReservation(
+    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-actor-id') actorId: string,
+    @Param('id') id: string,
+    @Body() input: UpdateProductReservationRequest,
+  ): Promise<ProductReservationResponse> {
+    return this.reservations.update(tenantId, actorId, id, input);
   }
 
   @Post('product-reservations/:id/cancel')
@@ -272,6 +440,16 @@ export class CommerceController {
     @Body() input: CreateProductIntakeRequest,
   ): Promise<ProductIntakeResponse> {
     return this.productIntakes.create(tenantId, actorId, input);
+  }
+
+  @Post('products/:id/restocks')
+  createProductRestock(
+    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-actor-id') actorId: string,
+    @Param('id') id: string,
+    @Body() input: CreateProductRestockRequest,
+  ): Promise<ProductRestockResponse> {
+    return this.restocks.create(tenantId, actorId, id, input);
   }
 
   /** 查询支付与退款回调死信。 */
@@ -495,6 +673,16 @@ export class CommerceController {
     @Param('id') id: string,
   ): Promise<ProductResponse> {
     return this.products.get(tenantId, id);
+  }
+
+  @Patch('products/:id/appraiser')
+  updateProductAppraiser(
+    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-actor-id') actorId: string,
+    @Param('id') id: string,
+    @Body() input: UpdateProductAppraiserRequest,
+  ): Promise<ProductResponse> {
+    return this.products.updateAppraiser(tenantId, actorId, id, input);
   }
 
   @Post('products/:id/unlist')

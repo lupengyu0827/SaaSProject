@@ -48,7 +48,18 @@ describe.runIf(runDatabaseE2e)('customer session database flow', () => {
   });
 
   it('rotates once, rejects cross-tenant use and revokes idempotently', async () => {
-    const customer = await repository.upsertWechatCustomer(tenantId, `openid-${tenantId}`);
+    const customer = await repository.upsertWechatCustomer(tenantId, {
+      openId: `openid-${tenantId}`,
+      phoneNumber: '13800138000',
+      phoneCountryCode: '86',
+    });
+    const persistedCustomer = await prisma.customer.findUnique({
+      where: { id: customer.id },
+      select: { phoneNumber: true, phoneCountryCode: true, phoneBoundAt: true },
+    });
+    expect(persistedCustomer?.phoneNumber).toBe('13800138000');
+    expect(persistedCustomer?.phoneCountryCode).toBe('86');
+    expect(persistedCustomer?.phoneBoundAt).toBeInstanceOf(Date);
     await repository.createRefreshSession(
       customer.id,
       currentTokenHash,

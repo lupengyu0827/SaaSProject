@@ -105,6 +105,7 @@ function createMockProduct(input: MockProductInput): PublicProductResponse {
     images: [
       {
         id: `${input.id}-image`,
+        assetId: null,
         url: input.image,
         altText: input.name,
         sortOrder: 0,
@@ -113,6 +114,7 @@ function createMockProduct(input: MockProductInput): PublicProductResponse {
         mimeType: 'image/jpeg',
       },
     ],
+    detailMedia: [],
     primaryImage: input.image,
     availableStockQty: 1,
     minimumPrice: input.price,

@@ -31,4 +31,11 @@ $u-light-color: #faf8f5;
 $u-border-color: #eae4dc;
 $u-bg-color: #faf8f5;
 
+/* 布局隔离：u-popup 根节点自带 flex:1（uview-plus 的 $u-popup-flex）。
+ * 当 u-popup 被放在 flex 容器里（例如页面根的 .page 纵向 flex），未打开的弹窗
+ * 也会参与主轴空间分配（flex-basis:0 + flex-grow:1），把列表和顶栏一起挤扁。
+ * 弹窗内容本身是 position:fixed 定位（u-popup 的 transitionStyle），并不依赖
+ * 父级 flex，因此这里改回 `none`：关闭时 height:0 不占位，打开时由内容决定。 */
+$u-popup-flex: none;
+
 @import 'uview-plus/theme.scss';

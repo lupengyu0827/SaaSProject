@@ -39,11 +39,23 @@ function handleOpenProduct(product: PublicProductResponse): void {
 }
 
 function handleExploreAll(): void {
-  uni.showToast({ title: '全部甄选待接入', icon: 'none' });
+  void uni.showToast({ title: '全部甄选待接入', icon: 'none' });
 }
 
 function handleRetry(): void {
   void loadProducts();
+}
+
+/**
+ * 甄选页已移出 tabBar（改为 navigateTo 进入）：自定义导航栏没有系统返回箭头，
+ * 页面自备返回按钮；若从分享/扫码直达而没有上一页，则回首页。
+ */
+function handleBack(): void {
+  if (getCurrentPages().length > 1) {
+    void uni.navigateBack();
+    return;
+  }
+  void uni.switchTab({ url: '/pages/index/index' });
 }
 
 onLoad(() => void loadProducts());
@@ -57,6 +69,9 @@ onPullDownRefresh(async () => {
   <view class="page" :class="themeClass">
     <view class="status-bar" :style="{ height: `${statusBarHeight}px` }" />
     <view class="curated-header">
+      <view class="header-back" hover-class="header-back--pressed" @click="handleBack">
+        <image class="header-back-icon" src="/static/archive/icons/chevron-right.png" mode="aspectFit" />
+      </view>
       <text class="brand-name">HARRY WINSTON</text>
       <text class="header-sub">THE CHOSEN COLLECTION · 殿堂甄选</text>
     </view>
@@ -128,6 +143,7 @@ onPullDownRefresh(async () => {
   width: 100%;
 }
 .curated-header {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -135,6 +151,26 @@ onPullDownRefresh(async () => {
   gap: 8rpx;
   height: 88rpx;
   padding: 0 32rpx;
+}
+/* 甄选页已不是 tabBar 页，改为 navigateTo 进入；自定义导航栏没有系统返回箭头，需自备。 */
+.header-back {
+  position: absolute;
+  top: 50%;
+  left: 24rpx;
+  display: flex;
+  width: 64rpx;
+  height: 64rpx;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%);
+}
+.header-back--pressed {
+  opacity: 0.6;
+}
+.header-back-icon {
+  width: 36rpx;
+  height: 36rpx;
+  transform: rotate(180deg);
 }
 .brand-name {
   color: var(--theme-accent);

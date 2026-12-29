@@ -9,16 +9,19 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { AdminSessionResponse, AuthTokensResponse, LogoutResponse } from '@saas/contracts';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { Public } from '../pipeline/pipeline.metadata.js';
 import type { SaasRequest } from '../pipeline/request-context.js';
 import { AdminLoginDto, RefreshSessionDto } from '../http/dto/auth.dto.js';
 
 @Controller('admin/auth')
+@ApiTags('PC 管理员认证')
 export class AdminAuthController {
   /** 管理员登录；租户由子域字段解析，不能由请求 Header 冒充。 */
   @Public()
   @Post('login')
+  @ApiOperation({ summary: '管理员登录', description: '使用租户子域、邮箱和密码登录 PC 管理端。' })
   login(@Req() request: SaasRequest, @Body() input: AdminLoginDto): Promise<AuthTokensResponse> {
     return this.forward('/login', request, input);
   }
@@ -26,6 +29,7 @@ export class AdminAuthController {
   /** 轮换一次性 Refresh Token。 */
   @Public()
   @Post('refresh')
+  @ApiOperation({ summary: '刷新管理员令牌', description: '使用一次性 Refresh Token 换取新访问令牌。' })
   refresh(
     @Req() request: SaasRequest,
     @Body() input: RefreshSessionDto,
@@ -36,12 +40,14 @@ export class AdminAuthController {
   /** 撤销当前 Refresh Token。 */
   @Public()
   @Post('logout')
+  @ApiOperation({ summary: '管理员退出登录', description: '撤销当前管理员 Refresh Token，重复调用保持幂等。' })
   logout(@Req() request: SaasRequest, @Body() input: RefreshSessionDto): Promise<LogoutResponse> {
     return this.forward('/logout', request, input);
   }
 
   /** 获取当前已认证管理员及租户上下文。 */
   @Get('session')
+  @ApiOperation({ summary: '查询管理员会话', description: '返回当前管理员身份和可信租户上下文。' })
   session(@Req() request: SaasRequest): Promise<AdminSessionResponse> {
     if (!request.tenantId || !request.actor || request.actor.type !== 'admin_user')
       throw new UnauthorizedException('Authentication context is unavailable');

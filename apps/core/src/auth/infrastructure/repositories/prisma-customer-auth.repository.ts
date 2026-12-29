@@ -1,31 +1,48 @@
 /** Prisma 消费者认证仓储实现。 */
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import type { Prisma } from '../../../generated/prisma/index.js';
 import { PrismaService } from '../../../shared/infrastructure/prisma/prisma.service.js';
 import type {
   CustomerAuthRepository,
   CustomerIdentityRecord,
+  CustomerLoginAuditContext,
   CustomerSessionAuditContext,
+  WechatCustomerIdentity,
 } from '../../domain/ports/customer-auth.repository.port.js';
 
 @Injectable()
 export class PrismaCustomerAuthRepository implements CustomerAuthRepository {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   /** 在租户边界内创建或读取微信消费者。 */
   async upsertWechatCustomer(
     tenantId: string,
-    openId: string,
-    unionId?: string,
+    identity: WechatCustomerIdentity,
   ): Promise<CustomerIdentityRecord> {
     const tenant = await this.prisma.tenant.findFirst({
       where: { id: tenantId, status: 'active' },
     });
     if (!tenant) throw new UnauthorizedException('Tenant is unavailable');
     return this.prisma.customer.upsert({
-      where: { tenantId_wechatOpenId: { tenantId, wechatOpenId: openId } },
-      update: { wechatUnionId: unionId },
-      create: { tenantId, wechatOpenId: openId, wechatUnionId: unionId },
+      where: { tenantId_wechatOpenId: { tenantId, wechatOpenId: identity.openId } },
+      update: {
+        wechatUnionId: identity.unionId,
+        ...(identity.phoneNumber
+          ? {
+              phoneNumber: identity.phoneNumber,
+              phoneCountryCode: identity.phoneCountryCode,
+              phoneBoundAt: new Date(),
+            }
+          : {}),
+      },
+      create: {
+        tenantId,
+        wechatOpenId: identity.openId,
+        wechatUnionId: identity.unionId,
+        phoneNumber: identity.phoneNumber,
+        phoneCountryCode: identity.phoneCountryCode,
+        phoneBoundAt: identity.phoneNumber ? new Date() : undefined,
+      },
       select: { id: true, tenantId: true, displayName: true },
     });
   }
@@ -40,7 +57,11 @@ export class PrismaCustomerAuthRepository implements CustomerAuthRepository {
   }
 
   /** 记录消费者登录审计，不记录 openId、code 或令牌。 */
-  async recordLogin(tenantId: string, customerId: string): Promise<void> {
+  async recordLogin(
+    tenantId: string,
+    customerId: string,
+    context: CustomerLoginAuditContext,
+  ): Promise<void> {
     await this.prisma.auditLog.create({
       data: {
         tenantId,
@@ -49,6 +70,9 @@ export class PrismaCustomerAuthRepository implements CustomerAuthRepository {
         action: 'login',
         resourceType: 'customer_session',
         resourceId: customerId,
+        requestId: context.requestId,
+        userAgent: context.userAgent,
+        diff: { phoneBound: context.phoneBound },
       },
     });
   }

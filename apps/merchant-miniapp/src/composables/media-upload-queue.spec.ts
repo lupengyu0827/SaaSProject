@@ -2,12 +2,18 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  mediaUploadQueueKey,
   restoreUploadQueue,
   selectRetryableItems,
   type UploadQueueItem,
 } from './media-upload-queue';
 
 describe('media upload queue', () => {
+  it('isolates persisted queues by draft', () => {
+    expect(mediaUploadQueueKey()).toBe('saas.merchant.mediaUploadQueue');
+    expect(mediaUploadQueueKey('draft-1')).toBe('saas.merchant.mediaUploadQueue:draft-1');
+  });
+
   it('restores interrupted uploading items as retryable failures', () => {
     const restored = restoreUploadQueue([
       item('uploading', 'interrupted'),

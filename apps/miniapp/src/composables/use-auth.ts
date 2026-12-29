@@ -1,5 +1,5 @@
 /** 小程序登录态守卫：供「我的」「购物车」等需登录页面在 onLoad 调用，未登录时 reLaunch 登录页并回执 redirect，回执页登录成功后自动返回。 */
-import { getAccessToken, getCurrentTenantId } from '../config/runtime';
+import { getAccessToken, getCurrentStoreCode } from '../config/runtime';
 
 const LOGIN_PATH = '/pages/auth/login';
 
@@ -15,9 +15,9 @@ function getCurrentRoute(): string {
   }
 }
 
-/** 同步判断当前是否同时持有消费者 Access Token 与租户上下文。 */
+/** 同步判断当前是否同时持有消费者 Access Token 与公开店铺上下文。 */
 export function isLoggedIn(): boolean {
-  return Boolean(getAccessToken() && getCurrentTenantId());
+  return Boolean(getAccessToken() && getCurrentStoreCode());
 }
 
 /**

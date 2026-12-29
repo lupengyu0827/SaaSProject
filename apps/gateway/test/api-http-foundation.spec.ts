@@ -34,6 +34,7 @@ import {
 } from '../src/http/dto/product-reservation-response.dto.js';
 import { CoreProxyService } from '../src/infrastructure/core-proxy.service.js';
 import { ApiProductActivities } from '../src/http/swagger/product-activity.swagger.js';
+import { CreateProductRestockDto } from '../src/http/dto/product-restock.dto.js';
 
 describe('Gateway API HTTP foundation', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -109,6 +110,29 @@ describe('Gateway API HTTP foundation', () => {
     expect(ApiProductActivities()).toBeTypeOf('function');
   });
 
+  it('validates the independent product restock request', async () => {
+    const valid = plainToInstance(CreateProductRestockDto, {
+      idempotencyKey: 'restock-request-01',
+      version: 2,
+      variantId: '53fc4551-59bd-43c2-a32f-88a4def84784',
+      quantity: 1,
+      action: 'stock_only',
+      totalCostPrice: '12800.00',
+      receiptMediaIds: [],
+    });
+    expect(await validate(valid)).toHaveLength(0);
+
+    const invalid = plainToInstance(CreateProductRestockDto, {
+      idempotencyKey: 'short',
+      version: -1,
+      variantId: 'not-a-uuid',
+      quantity: 0,
+      action: 'unknown',
+      totalCostPrice: '12.345',
+    });
+    expect(await validate(invalid)).toHaveLength(6);
+  });
+
   it('forwards the same request ID from Gateway to Core', async () => {
     const fetchMock = vi
       .fn<typeof fetch>()
@@ -125,6 +149,26 @@ describe('Gateway API HTTP foundation', () => {
     expect(url).toBeTypeOf('string');
     expect(url).toContain('/api/internal/commerce/products/product-1');
     expect(new Headers(init?.headers).get('x-request-id')).toBe('merchant-product-01');
+  });
+
+  it('reads tenant usage from the trusted Core platform endpoint', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          tenantId: 'tenant-1',
+          quotas: { products: 100 },
+          usage: { products: 8 },
+        }),
+        { status: 200 },
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await new CoreProxyService().tenantAccessState('tenant-1', 'usage-request-01');
+
+    const [url, init] = fetchMock.mock.calls[0] ?? [];
+    expect(url).toBe('http://localhost:3101/api/platform/tenants/tenant-1/access-state');
+    expect(new Headers(init?.headers).get('x-request-id')).toBe('usage-request-01');
   });
 
   it('preserves the stable product draft version conflict code and data', () => {

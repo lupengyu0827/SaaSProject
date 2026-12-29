@@ -1,5 +1,17 @@
 <script setup lang="ts">
-/** 应用根组件仅承载全局样式，页面生命周期由各入口页面管理。 */
+import { onLaunch, onShow } from '@dcloudio/uni-app';
+
+import { applyStoreContextFromLaunch } from './config/store-context';
+
+type AppOptions = { query?: Record<string, string | undefined> };
+
+/** 首次启动和已运行时再次从分享进入，都刷新可信公开店铺上下文。 */
+function restoreStoreContext(options?: AppOptions): void {
+  applyStoreContextFromLaunch(options?.query);
+}
+
+onLaunch(restoreStoreContext);
+onShow(restoreStoreContext);
 </script>
 
 <style lang="scss">

@@ -40,6 +40,7 @@ const TYPE_TEXT: Record<ProductActivityType, string> = {
   unlisted: '商品下架',
   relisted: '重新上架',
   sold: '商品售出',
+  inventory_restocked: '商品重新入库',
 };
 
 const TYPE_TAG: Record<ProductActivityType, 'important' | 'special'> = {
@@ -55,6 +56,7 @@ const TYPE_TAG: Record<ProductActivityType, 'important' | 'special'> = {
   unlisted: 'special',
   relisted: 'special',
   sold: 'important',
+  inventory_restocked: 'special',
 };
 
 const filteredActivities = computed<ProductActivityResponse[]>(() => {

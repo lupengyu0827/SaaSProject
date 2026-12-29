@@ -1,0 +1,553 @@
+<!doctype html>
+<html class="light" lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+      name="viewport"
+    />
+    <title>L'ARCHIVE · 首页 1:1 预览稿</title>
+    <!--
+      消费端小程序首页 · 视觉验收稿
+      设计源：stitch_minimalist_e_commerce_mini_program（code.html + DESIGN.md + screen.png）
+      说明：严格沿用 code.html 的 Tailwind 配置与 DESIGN.md 的令牌取值。
+            与小程序实现的差异（已按需求收敛）：
+            · 顶栏：仅左侧 Logo + L'ARCHIVE/HOME 锁定字，右侧留空（真机让位微信胶囊）
+            · 底部导航：仅 首页 / 分类 / 购物车 三项
+            源码中为空壳的地方（顶栏品牌锁定字、信任条中间项）按截图补全：
+            · 信任条补上「顺丰保价特快空运」
+            商品区用设计稿示例内容，仅用于视觉比对；小程序内实际接公开商品接口。
+    -->
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600&family=Noto+Serif:ital,wght@0,400;0,500;0,600;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+      rel="stylesheet"
+    />
+    <style>
+      @layer base {
+        html,
+        body {
+          width: 100vw;
+          margin: 0;
+          padding: 0;
+          min-height: 100vh;
+        }
+        body {
+          overscroll-behavior-y: none;
+          -webkit-tap-highlight-color: transparent;
+        }
+        .pb-safe {
+          padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        .pt-safe {
+          padding-top: env(safe-area-inset-top, 0px);
+        }
+        main > :first-child {
+          margin-top: 0 !important;
+        }
+        main > :last-child {
+          margin-bottom: 0 !important;
+        }
+      }
+      ::-webkit-scrollbar {
+        display: none;
+      }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script id="tailwind-config">
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              'surface-container-highest': '#e5e2db',
+              'surface-container-high': '#ebe8e1',
+              'on-error': '#ffffff',
+              'on-tertiary-fixed-variant': '#584323',
+              'secondary-container': '#fed39c',
+              'on-primary-container': '#858383',
+              'on-tertiary': '#ffffff',
+              'surface-container-low': '#f6f3ec',
+              outline: '#747878',
+              'inverse-primary': '#c8c6c5',
+              'on-surface': '#1c1c18',
+              'secondary-fixed': '#ffddb4',
+              'on-tertiary-fixed': '#281800',
+              'error-container': '#ffdad6',
+              'on-secondary': '#ffffff',
+              'on-primary': '#ffffff',
+              'outline-variant': '#c4c7c7',
+              'tertiary-fixed': '#fedeb2',
+              'primary-container': '#1c1b1b',
+              'primary-fixed-dim': '#c8c6c5',
+              'surface-container-lowest': '#ffffff',
+              background: '#fcf9f2',
+              'on-secondary-fixed': '#291800',
+              'secondary-fixed-dim': '#e9c08a',
+              'on-primary-fixed': '#1c1b1b',
+              surface: '#fcf9f2',
+              tertiary: '#000000',
+              'primary-fixed': '#e5e2e1',
+              'on-primary-fixed-variant': '#474646',
+              error: '#ba1a1a',
+              primary: '#000000',
+              'on-surface-variant': '#444748',
+              'on-error-container': '#93000a',
+              secondary: '#78592d',
+              'surface-dim': '#dcdad3',
+              'surface-container': '#f1eee7',
+              'tertiary-container': '#281800',
+              'on-background': '#1c1c18',
+              'inverse-surface': '#31312c',
+              'surface-bright': '#fcf9f2',
+              'tertiary-fixed-dim': '#e0c298',
+              'on-secondary-fixed-variant': '#5e4117',
+              'on-secondary-container': '#79592d',
+              'inverse-on-surface': '#f3f0e9',
+              'surface-tint': '#5f5e5e',
+              'surface-variant': '#e5e2db',
+              'on-tertiary-container': '#9a805b',
+            },
+            borderRadius: {
+              DEFAULT: '0.125rem',
+              lg: '0.25rem',
+              xl: '0.5rem',
+              full: '0.75rem',
+            },
+            spacing: {
+              'space-xs': '0.25rem',
+              'space-base': '1rem',
+              'space-sm': '0.5rem',
+              'space-md': '0.75rem',
+              'screen-edge': '1.25rem',
+              'space-2xs': '0.125rem',
+              'space-2xl': '3rem',
+              'gutter-grid': '0.75rem',
+              'space-xl': '2rem',
+              'space-lg': '1.5rem',
+            },
+            fontFamily: {
+              'body-lg': ['Manrope'],
+              'label-md': ['Manrope'],
+              'label-sm': ['Manrope'],
+              'headline-md': ['Noto Serif'],
+              'label-lg': ['Manrope'],
+              'headline-lg': ['Noto Serif'],
+              'body-sm': ['Manrope'],
+              'body-md': ['Manrope'],
+              display: ['Noto Serif'],
+              'headline-sm': ['Noto Serif'],
+              'price-display': ['Noto Serif'],
+            },
+            fontSize: {
+              'body-lg': ['15px', { lineHeight: '24px', letterSpacing: '0em', fontWeight: '400' }],
+              'label-md': ['11px', { lineHeight: '16px', letterSpacing: '0.08em', fontWeight: '600' }],
+              'label-sm': ['10px', { lineHeight: '14px', letterSpacing: '0.1em', fontWeight: '500' }],
+              'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '0em', fontWeight: '500' }],
+              'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.06em', fontWeight: '600' }],
+              'headline-lg': ['26px', { lineHeight: '34px', letterSpacing: '-0.01em', fontWeight: '400' }],
+              'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.02em', fontWeight: '400' }],
+              'body-md': ['13px', { lineHeight: '20px', letterSpacing: '0.01em', fontWeight: '400' }],
+              display: ['36px', { lineHeight: '44px', letterSpacing: '-0.02em', fontWeight: '400' }],
+              'headline-sm': ['17px', { lineHeight: '24px', letterSpacing: '0.01em', fontWeight: '500' }],
+              'price-display': ['24px', { lineHeight: '28px', letterSpacing: '0em', fontWeight: '500' }],
+            },
+          },
+        },
+      };
+    </script>
+  </head>
+  <body class="bg-surface text-on-surface antialiased selection:bg-secondary-fixed min-h-screen flex flex-col">
+    <!-- 顶栏：仅左＝品牌 Logo + L'ARCHIVE/HOME 锁定字；右侧留空让位微信胶囊 -->
+    <header class="fixed top-0 w-full z-50 pt-safe bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.03)] transition-all duration-300">
+      <div class="h-16 px-screen-edge flex items-center justify-start">
+        <div class="flex items-center gap-space-sm">
+          <img alt="L'ARCHIVE" class="h-8 w-auto object-contain" src="./assets/logo.png" />
+          <div class="flex flex-col leading-none">
+            <span class="font-headline-sm text-headline-sm leading-none text-on-surface">L'ARCHIVE</span>
+            <span class="font-label-sm text-label-sm tracking-widest text-secondary uppercase mt-0.5">Home</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 flex flex-col relative w-full pt-16 pb-20 bg-surface">
+      <div class="flex flex-col w-full">
+        <!-- Weekly Archival Drop Hero Spotlight -->
+        <section class="relative w-full px-screen-edge pb-space-lg">
+          <div class="relative w-full overflow-hidden rounded-lg bg-surface-container shadow-sm">
+            <div class="relative w-full aspect-[4/3] sm:aspect-[16/10] overflow-hidden">
+              <img
+                alt="L'Archive weekly vintage collection curation"
+                class="w-full h-full object-cover object-center"
+                src="./assets/hero.jpg"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-primary/80 via-primary/20 to-transparent"></div>
+              <div class="absolute top-3 left-3 bg-surface/90 backdrop-blur-md px-2.5 py-1 rounded-sm">
+                <span class="font-label-sm text-label-sm uppercase tracking-widest text-primary"
+                  >Volume 42 · In Stock</span
+                >
+              </div>
+            </div>
+            <div class="p-space-base bg-surface-container flex flex-col gap-space-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-label-sm text-label-sm tracking-widest text-secondary uppercase"
+                  >Arrivals of the week</span
+                >
+                <span class="font-label-sm text-label-sm text-on-surface-variant">共 18 件孤品</span>
+              </div>
+              <h2 class="font-headline-md text-headline-md text-on-surface tracking-tight">本周上新 · 孤品现货</h2>
+              <p class="font-body-md text-body-md text-on-surface-variant">
+                精选 90 年代经典法国工坊皮具与瑞士古董腕表，状态经多重精密复检。
+              </p>
+              <div class="pt-space-xs">
+                <button
+                  class="w-full h-11 bg-primary text-on-primary flex items-center justify-center gap-space-xs rounded-lg active:scale-[0.99] transition-transform"
+                >
+                  <span class="font-label-lg text-label-lg tracking-wider">查看全部新入藏 (18件)</span>
+                  <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Category Quick Filter Navigation -->
+        <section class="w-full px-screen-edge pb-space-lg">
+          <div class="grid grid-cols-4 gap-space-xs">
+            <button
+              class="flex flex-col items-center justify-center py-space-sm px-space-xs bg-surface-container-low hover:bg-surface-container rounded-lg transition-colors group"
+            >
+              <div
+                class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface group-hover:bg-primary group-hover:text-on-primary transition-colors"
+              >
+                <span class="material-symbols-outlined text-[20px]">shopping_bag</span>
+              </div>
+              <span class="mt-1.5 font-label-sm text-label-sm text-on-surface whitespace-nowrap">经典手袋</span>
+              <span class="font-label-sm text-[9px] text-on-surface-variant tracking-tighter scale-90">Bags</span>
+            </button>
+            <button
+              class="flex flex-col items-center justify-center py-space-sm px-space-xs bg-surface-container-low hover:bg-surface-container rounded-lg transition-colors group"
+            >
+              <div
+                class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface group-hover:bg-primary group-hover:text-on-primary transition-colors"
+              >
+                <span class="material-symbols-outlined text-[20px]">watch</span>
+              </div>
+              <span class="mt-1.5 font-label-sm text-label-sm text-on-surface whitespace-nowrap">古董腕表</span>
+              <span class="font-label-sm text-[9px] text-on-surface-variant tracking-tighter scale-90">Watches</span>
+            </button>
+            <button
+              class="flex flex-col items-center justify-center py-space-sm px-space-xs bg-surface-container-low hover:bg-surface-container rounded-lg transition-colors group"
+            >
+              <div
+                class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface group-hover:bg-primary group-hover:text-on-primary transition-colors"
+              >
+                <span class="material-symbols-outlined text-[20px]">diamond</span>
+              </div>
+              <span class="mt-1.5 font-label-sm text-label-sm text-on-surface whitespace-nowrap">中古珠宝</span>
+              <span class="font-label-sm text-[9px] text-on-surface-variant tracking-tighter scale-90">Jewelry</span>
+            </button>
+            <button
+              class="flex flex-col items-center justify-center py-space-sm px-space-xs bg-surface-container-low hover:bg-surface-container rounded-lg transition-colors group"
+            >
+              <div
+                class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center text-on-surface group-hover:bg-primary group-hover:text-on-primary transition-colors"
+              >
+                <span class="material-symbols-outlined text-[20px]">luggage</span>
+              </div>
+              <span class="mt-1.5 font-label-sm text-label-sm text-on-surface whitespace-nowrap">配饰箱包</span>
+              <span class="font-label-sm text-[9px] text-on-surface-variant tracking-tighter scale-90">Travel</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Featured Masterpiece Section (今日重器推荐) -->
+        <section class="w-full px-screen-edge pb-space-xl">
+          <div class="flex items-baseline justify-between mb-space-sm">
+            <div class="flex items-center gap-space-xs">
+              <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+              <h3 class="font-headline-sm text-headline-sm text-on-surface">今日重器推荐</h3>
+            </div>
+            <span class="font-label-sm text-label-sm text-secondary uppercase tracking-widest">Masterpiece Vault</span>
+          </div>
+          <div class="bg-surface-container-low rounded-lg overflow-hidden shadow-sm flex flex-col">
+            <div class="relative w-full aspect-square bg-surface-container-high overflow-hidden">
+              <img
+                class="w-full h-full object-cover object-center"
+                alt="Hermès Birkin 30 Epsom Gold"
+                src="./assets/featured-birkin.jpg"
+              />
+              <div class="absolute top-3 left-3 flex flex-wrap gap-1">
+                <span class="bg-surface/90 backdrop-blur-sm text-primary font-label-sm text-label-sm px-2 py-0.5 rounded-sm">
+                  98新 近全新
+                </span>
+                <span
+                  class="bg-surface/90 backdrop-blur-sm text-on-surface-variant font-label-sm text-label-sm px-2 py-0.5 rounded-sm"
+                >
+                  2004年 · H刻
+                </span>
+              </div>
+              <button
+                aria-label="收藏商品"
+                class="absolute top-3 right-3 w-8 h-8 rounded-full bg-surface/80 backdrop-blur-md flex items-center justify-center text-on-surface active:text-error transition-colors"
+              >
+                <span class="material-symbols-outlined text-[18px]">favorite</span>
+              </button>
+            </div>
+            <div class="p-space-base flex flex-col gap-space-sm">
+              <div class="flex flex-col">
+                <div class="flex items-center justify-between">
+                  <span class="font-label-md text-label-md text-secondary tracking-widest uppercase">HERMÈS PARIS</span>
+                  <span class="font-label-sm text-label-sm text-on-surface-variant">一物一码认证</span>
+                </div>
+                <h4 class="font-headline-sm text-headline-sm text-on-surface mt-0.5">
+                  Birkin 30 Epsom Gold 金扣手提包
+                </h4>
+                <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
+                  成色上乘，四角饱满无磨损，经典金棕色搭配沉稳镀金锁具，含全套锁匙与防尘袋。
+                </p>
+              </div>
+              <div class="flex items-baseline gap-space-xs pt-space-xs">
+                <span class="font-price-display text-price-display text-primary">¥98,000</span>
+                <span class="font-label-sm text-label-sm text-on-surface-variant line-through">公价参考 ¥126,000</span>
+              </div>
+              <div class="grid grid-cols-5 gap-space-xs pt-space-xs">
+                <button
+                  class="col-span-4 h-12 bg-primary text-on-primary font-label-lg text-label-lg rounded-lg flex items-center justify-center gap-space-xs active:opacity-90 transition-opacity"
+                >
+                  <span class="material-symbols-outlined text-[20px]">verified</span>
+                  <span>立即购买 · 孤品拍下立发</span>
+                </button>
+                <button
+                  aria-label="加入购物车"
+                  class="col-span-1 h-12 bg-surface-container-high text-on-surface rounded-lg flex items-center justify-center active:scale-95 transition-all"
+                >
+                  <span class="material-symbols-outlined text-[22px]">keyboard_double_arrow_left</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Curated In-Stock Grid (在库现货臻选) -->
+        <section class="w-full px-screen-edge pb-space-xl">
+          <div class="flex items-baseline justify-between mb-space-sm">
+            <div class="flex items-center gap-space-xs">
+              <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+              <h3 class="font-headline-sm text-headline-sm text-on-surface">在库现货臻选</h3>
+            </div>
+            <a class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-0.5" href="#">
+              <span>全部 (42)</span>
+              <span class="material-symbols-outlined text-[14px]">chevron_right</span>
+            </a>
+          </div>
+          <div class="grid grid-cols-2 gap-gutter-grid">
+            <!-- Item 1: Chanel Classic Flap -->
+            <div class="flex flex-col bg-surface-container-low rounded-lg overflow-hidden group">
+              <div class="relative w-full aspect-square bg-surface-container-high overflow-hidden">
+                <img
+                  class="w-full h-full object-cover"
+                  alt="Chanel Classic Flap 25"
+                  src="./assets/p1-chanel.jpg"
+                />
+                <div class="absolute top-2 left-2 bg-surface/90 backdrop-blur-sm text-primary font-label-sm text-[9px] px-1.5 py-0.5 rounded-sm">
+                  95新 · 1993年
+                </div>
+                <button
+                  aria-label="Quick save"
+                  class="absolute top-2 right-2 w-7 h-7 rounded-full bg-surface/75 backdrop-blur-sm flex items-center justify-center text-on-surface active:text-error transition-colors"
+                >
+                  <span class="material-symbols-outlined text-[15px]">favorite</span>
+                </button>
+              </div>
+              <div class="p-space-sm flex flex-col flex-1 justify-between gap-space-xs">
+                <div>
+                  <span class="font-label-sm text-[10px] text-secondary tracking-wider uppercase block">CHANEL</span>
+                  <h4 class="font-body-md text-body-md text-on-surface line-clamp-1 font-medium mt-0.5">
+                    Classic Flap 25 黑金羊皮
+                  </h4>
+                </div>
+                <div class="flex items-center justify-between mt-1">
+                  <span class="font-headline-sm text-headline-sm text-primary">¥39,800</span>
+                  <button
+                    aria-label="添加到购物车"
+                    class="w-8 h-8 rounded-full bg-surface-container-highest text-on-surface flex items-center justify-center active:bg-primary active:text-on-primary transition-colors"
+                  >
+                    <span class="material-symbols-outlined text-[18px]">check</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <!-- Item 2: Cartier Tank Solo -->
+            <div class="flex flex-col bg-surface-container-low rounded-lg overflow-hidden group">
+              <div class="relative w-full aspect-square bg-surface-container-high overflow-hidden">
+                <img
+                  class="w-full h-full object-cover"
+                  alt="Cartier Tank Solo"
+                  src="./assets/p2-cartier.jpg"
+                />
+                <div class="absolute top-2 left-2 bg-surface/90 backdrop-blur-sm text-primary font-label-sm text-[9px] px-1.5 py-0.5 rounded-sm">
+                  98新 · 2001年
+                </div>
+                <button
+                  aria-label="Quick save"
+                  class="absolute top-2 right-2 w-7 h-7 rounded-full bg-surface/75 backdrop-blur-sm flex items-center justify-center text-on-surface active:text-error transition-colors"
+                >
+                  <span class="material-symbols-outlined text-[15px]">favorite</span>
+                </button>
+              </div>
+              <div class="p-space-sm flex flex-col flex-1 justify-between gap-space-xs">
+                <div>
+                  <span class="font-label-sm text-[10px] text-secondary tracking-wider uppercase block">CARTIER</span>
+                  <h4 class="font-body-md text-body-md text-on-surface line-clamp-1 font-medium mt-0.5">
+                    Tank Solo 18K黄金石英腕表
+                  </h4>
+                </div>
+                <div class="flex items-center justify-between mt-1">
+                  <span class="font-headline-sm text-headline-sm text-primary">¥32,000</span>
+                  <button
+                    aria-label="添加到购物车"
+                    class="w-8 h-8 rounded-full bg-surface-container-highest text-on-surface flex items-center justify-center active:bg-primary active:text-on-primary transition-colors"
+                  >
+                    <span class="material-symbols-outlined text-[18px]">shopping_bag</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <!-- Item 3: Louis Vuitton Speedy 25 -->
+            <div class="flex flex-col bg-surface-container-low rounded-lg overflow-hidden group">
+              <div class="relative w-full aspect-square bg-surface-container-high overflow-hidden">
+                <img class="w-full h-full object-cover" alt="Louis Vuitton Speedy 25" src="./assets/p3-lv.jpg" />
+                <div class="absolute top-2 left-2 bg-surface/90 backdrop-blur-sm text-primary font-label-sm text-[9px] px-1.5 py-0.5 rounded-sm">
+                  92新 · 1996年
+                </div>
+                <button
+                  aria-label="Quick save"
+                  class="absolute top-2 right-2 w-7 h-7 rounded-full bg-surface/75 backdrop-blur-sm flex items-center justify-center text-on-surface active:text-error transition-colors"
+                >
+                  <span class="material-symbols-outlined text-[15px]">favorite</span>
+                </button>
+              </div>
+              <div class="p-space-sm flex flex-col flex-1 justify-between gap-space-xs">
+                <div>
+                  <span class="font-label-sm text-[10px] text-secondary tracking-wider uppercase block"
+                    >LOUIS VUITTON</span
+                  >
+                  <h4 class="font-body-md text-body-md text-on-surface line-clamp-1 font-medium mt-0.5">
+                    Speedy 25 老花波士顿包
+                  </h4>
+                </div>
+                <div class="flex items-center justify-between mt-1">
+                  <span class="font-headline-sm text-headline-sm text-primary">¥9,800</span>
+                  <button
+                    aria-label="添加到购物车"
+                    class="w-8 h-8 rounded-full bg-surface-container-highest text-on-surface flex items-center justify-center active:bg-primary active:text-on-primary transition-colors"
+                  >
+                    <span class="material-symbols-outlined text-[18px]">check</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <!-- Item 4: Rolex Datejust 36 -->
+            <div class="flex flex-col bg-surface-container-low rounded-lg overflow-hidden group">
+              <div class="relative w-full aspect-square bg-surface-container-high overflow-hidden">
+                <img class="w-full h-full object-cover" alt="Rolex Datejust 36" src="./assets/p4-rolex.jpg" />
+                <div class="absolute top-2 left-2 bg-surface/90 backdrop-blur-sm text-primary font-label-sm text-[9px] px-1.5 py-0.5 rounded-sm">
+                  98新 · 1989年
+                </div>
+                <button
+                  aria-label="Quick save"
+                  class="absolute top-2 right-2 w-7 h-7 rounded-full bg-surface/75 backdrop-blur-sm flex items-center justify-center text-on-surface active:text-error transition-colors"
+                >
+                  <span class="material-symbols-outlined text-[15px]">favorite</span>
+                </button>
+              </div>
+              <div class="p-space-sm flex flex-col flex-1 justify-between gap-space-xs">
+                <div>
+                  <span class="font-label-sm text-[10px] text-secondary tracking-wider uppercase block">ROLEX</span>
+                  <h4 class="font-body-md text-body-md text-on-surface line-clamp-1 font-medium mt-0.5">
+                    Datejust 36 间金五珠链
+                  </h4>
+                </div>
+                <div class="flex items-center justify-between mt-1">
+                  <span class="font-headline-sm text-headline-sm text-primary">¥46,000</span>
+                  <button
+                    aria-label="添加到购物车"
+                    class="w-8 h-8 rounded-full bg-surface-container-highest text-on-surface flex items-center justify-center active:bg-primary active:text-on-primary transition-colors"
+                  >
+                    <span class="material-symbols-outlined text-[18px]">shopping_bag</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Forensic Trust & Service Guarantee Strip -->
+        <section class="w-full px-screen-edge pb-space-lg">
+          <div
+            class="w-full bg-surface-container py-space-md px-space-base rounded-lg flex flex-col sm:flex-row items-center justify-between gap-space-sm text-center sm:text-left"
+          >
+            <div class="flex items-center gap-space-xs">
+              <span class="material-symbols-outlined text-secondary text-[20px]">verified_user</span>
+              <span class="font-label-md text-label-md text-on-surface">100% 正品保障</span>
+            </div>
+            <div class="hidden sm:block w-1 h-1 rounded-full bg-outline-variant"></div>
+            <div class="flex items-center gap-space-xs">
+              <span class="material-symbols-outlined text-secondary text-[20px]">local_shipping</span>
+              <span class="font-label-md text-label-md text-on-surface">顺丰保价特快空运</span>
+            </div>
+            <div class="hidden sm:block w-1 h-1 rounded-full bg-outline-variant"></div>
+            <div class="flex items-center gap-space-xs">
+              <span class="material-symbols-outlined text-secondary text-[20px]">photo_camera</span>
+              <span class="font-label-md text-label-md text-on-surface">一物一拍真实呈现</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Curatorial Archive Footer Note -->
+        <footer class="w-full px-screen-edge pb-space-base flex flex-col items-center justify-center text-center">
+          <div class="w-12 h-0.5 bg-surface-container-highest mb-space-sm"></div>
+          <p class="font-headline-sm text-sm text-on-surface-variant font-normal">L'ARCHIVE CURATORIAL VAULT</p>
+          <p class="font-label-sm text-[10px] text-on-surface-variant tracking-widest uppercase mt-0.5">
+            Paris · Geneva · Tokyo · Shanghai
+          </p>
+        </footer>
+      </div>
+    </main>
+
+    <!-- 底部导航（小程序内为原生 tabBar，此处用于对齐设计图） -->
+    <nav class="fixed bottom-0 inset-x-0 z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-2px_12px_rgba(0,0,0,0.04)]">
+      <div class="flex justify-around items-center h-16 px-screen-edge">
+        <a
+          aria-current="page"
+          class="flex flex-col items-center justify-center min-w-[56px] h-12 transition-colors text-primary font-bold"
+          href="#"
+        >
+          <span class="material-symbols-outlined text-[22px]">roofing</span>
+          <span class="font-label-md text-label-md tracking-wider mt-space-2xs">首页</span>
+        </a>
+        <a
+          class="flex flex-col items-center justify-center min-w-[56px] h-12 text-on-surface-variant transition-colors"
+          href="#"
+        >
+          <span class="material-symbols-outlined text-[22px]">view_carousel</span>
+          <span class="font-label-md text-label-md tracking-wider mt-space-2xs">分类</span>
+        </a>
+        <a
+          class="flex flex-col items-center justify-center min-w-[56px] h-12 text-on-surface-variant transition-colors"
+          href="#"
+        >
+          <span class="material-symbols-outlined text-[22px]">shopping_bag</span>
+          <span class="font-label-md text-label-md tracking-wider mt-space-2xs">购物车</span>
+        </a>
+      </div>
+    </nav>
+  </body>
+</html>

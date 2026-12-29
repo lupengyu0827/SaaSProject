@@ -11,7 +11,7 @@ function getJwtSecret(): string {
 
 @Injectable()
 export class AuthTokenVerifier {
-  verify(authorization: string | undefined, expectedTenantId: string): AccessTokenClaims {
+  verify(authorization: string | undefined, expectedTenantId?: string): AccessTokenClaims {
     if (!authorization?.startsWith('Bearer '))
       throw new UnauthorizedException('Authentication required');
     try {
@@ -23,7 +23,8 @@ export class AuthTokenVerifier {
       const claims: Record<string, unknown> = decoded;
       if (
         typeof decoded.sub !== 'string' ||
-        claims.tenantId !== expectedTenantId ||
+        typeof claims.tenantId !== 'string' ||
+        (expectedTenantId !== undefined && claims.tenantId !== expectedTenantId) ||
         !isActorType(claims.actorType) ||
         claims.tokenType !== 'access'
       ) {
@@ -31,7 +32,7 @@ export class AuthTokenVerifier {
       }
       return {
         sub: decoded.sub,
-        tenantId: expectedTenantId,
+        tenantId: claims.tenantId,
         actorType: claims.actorType,
         tokenType: 'access',
       };

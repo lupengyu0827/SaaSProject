@@ -1,0 +1,110 @@
+import { Body, Controller, Get, Inject, Patch, Post, Put, Param, Query, Req, UnauthorizedException } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import type {
+  CreatePurchaseIntentResponse,
+  PurchaseIntentListResponse,
+  PurchaseIntentResponse,
+  StoreContactProfileResponse,
+  CustomerPurchaseIntentListResponse,
+  ConfirmPrivateSaleResponse,
+  PrivateSaleReceiptListResponse,
+} from '@saas/contracts';
+
+import { CoreProxyService } from '../infrastructure/core-proxy.service.js';
+import { RequireFeature, RequirePermission } from '../pipeline/pipeline.metadata.js';
+import type { SaasRequest } from '../pipeline/request-context.js';
+import {
+  CreatePurchaseIntentDto,
+  PurchaseIntentListQueryDto,
+  UpdatePurchaseIntentStatusDto,
+  UpdateStoreContactProfileDto,
+  ConfirmPrivateSaleDto,
+} from '../http/dto/purchase-intent.dto.js';
+
+@Controller('miniapp/purchase-intents')
+@ApiTags('消费者购买意向')
+@RequireFeature('products.basic')
+export class MiniappPurchaseIntentController {
+  constructor(@Inject(CoreProxyService) private readonly core: CoreProxyService) {}
+
+  @Post()
+  @ApiOperation({ summary: '创建联系购买意向', description: '从实时校验后的选中购物车创建；不锁库存、不创建支付订单。' })
+  create(@Req() req: SaasRequest, @Body() input: CreatePurchaseIntentDto): Promise<CreatePurchaseIntentResponse> {
+    return this.core.request('/purchase-intents', customerContext(req), { method: 'POST', body: input });
+  }
+
+  @Get()
+  @ApiOperation({ summary: '查询本人购买意向', description: '只返回当前消费者在可信租户内的意向与成交/关闭状态。' })
+  listMine(@Req() req: SaasRequest): Promise<CustomerPurchaseIntentListResponse> {
+    return this.core.request('/purchase-intents/customer', customerContext(req));
+  }
+}
+
+@Controller('commerce')
+@ApiTags('购买意向与门店联系资料')
+@RequireFeature('products.basic')
+export class MerchantPurchaseIntentController {
+  constructor(@Inject(CoreProxyService) private readonly core: CoreProxyService) {}
+
+  @Get('store-contact')
+  @RequirePermission('products.read')
+  getContact(@Req() req: SaasRequest): Promise<StoreContactProfileResponse | null> {
+    return this.core.request('/store-contact', merchantContext(req));
+  }
+
+  @Put('store-contact')
+  @RequirePermission('products.write')
+  saveContact(@Req() req: SaasRequest, @Body() input: UpdateStoreContactProfileDto): Promise<StoreContactProfileResponse> {
+    return this.core.request('/store-contact', merchantContext(req), { method: 'PUT', body: input });
+  }
+
+  @Get('purchase-intents')
+  @RequirePermission('products.read')
+  list(@Req() req: SaasRequest, @Query() query: PurchaseIntentListQueryDto): Promise<PurchaseIntentListResponse> {
+    const params = new URLSearchParams();
+    if (query.status) params.set('status', query.status);
+    if (query.page) params.set('page', String(query.page));
+    if (query.pageSize) params.set('pageSize', String(query.pageSize));
+    const suffix = params.size ? `?${params.toString()}` : '';
+    return this.core.request(`/purchase-intents${suffix}`, merchantContext(req));
+  }
+
+  @Patch('purchase-intents/:id/status')
+  @RequirePermission('products.write')
+  updateStatus(
+    @Req() req: SaasRequest,
+    @Param('id') id: string,
+    @Body() input: UpdatePurchaseIntentStatusDto,
+  ): Promise<PurchaseIntentResponse> {
+    return this.core.request(`/purchase-intents/${encodeURIComponent(id)}/status`, merchantContext(req), { method: 'PATCH', body: input });
+  }
+
+  @Post('purchase-intents/:id/confirm-sale')
+  @RequirePermission('products.write')
+  @ApiOperation({ summary: '确认私域成交', description: '原子完成意向成交、锁单转换、库存出库、商品已售、其他意向关闭和销售单据。' })
+  confirmSale(
+    @Req() req: SaasRequest,
+    @Param('id') id: string,
+    @Body() input: ConfirmPrivateSaleDto,
+  ): Promise<ConfirmPrivateSaleResponse> {
+    return this.core.request(`/purchase-intents/${encodeURIComponent(id)}/confirm-sale`, merchantContext(req), { method: 'POST', body: input });
+  }
+
+  @Get('private-sales')
+  @RequirePermission('products.read')
+  listPrivateSales(@Req() req: SaasRequest): Promise<PrivateSaleReceiptListResponse> {
+    return this.core.request('/private-sales?page=1&pageSize=100', merchantContext(req));
+  }
+}
+
+interface CoreContext { tenantId: string; actorId: string; requestId: string }
+
+function customerContext(req: SaasRequest): CoreContext {
+  if (!req.tenantId || !req.actor || req.actor.type !== 'customer') throw new UnauthorizedException('Customer authentication context is unavailable');
+  return { tenantId: req.tenantId, actorId: req.actor.id, requestId: req.requestId ?? 'gateway-intent' };
+}
+
+function merchantContext(req: SaasRequest): CoreContext {
+  if (!req.tenantId || !req.actor || req.actor.type === 'customer') throw new UnauthorizedException('Merchant authentication context is unavailable');
+  return { tenantId: req.tenantId, actorId: req.actor.id, requestId: req.requestId ?? 'gateway-intent' };
+}

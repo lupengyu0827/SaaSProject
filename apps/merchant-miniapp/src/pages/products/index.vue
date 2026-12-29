@@ -7,12 +7,16 @@ import { ref, shallowRef } from 'vue';
 import { createProductDraft, listProducts } from '../../api/modules/product.api';
 import StatePanel from '../../components/common/StatePanel.vue';
 import { useAppTheme } from '../../composables/use-app-theme';
+import { STATUS_TEXT } from '../../constants/product-display';
+import { useMerchantSessionStore } from '../../stores/use-merchant-session-store';
 
 const { themeClass } = useAppTheme();
+const sessionStore = useMerchantSessionStore();
 const statuses: Array<{ label: string; value: ProductStatus }> = [
   { label: '草稿', value: 'draft' },
   { label: '在售', value: 'active' },
   { label: '下架', value: 'archived' },
+  { label: '已售', value: 'sold' },
 ];
 const activeStatus = ref<ProductStatus>('draft');
 const products = shallowRef<ProductResponse[]>([]);
@@ -85,7 +89,11 @@ onPullDownRefresh(async () => {
       </view>
     </scroll-view>
 
-    <view class="create-btn" @click="handleCreate">
+    <view
+      v-if="sessionStore.hasPermission('products.write')"
+      class="create-btn"
+      @click="handleCreate"
+    >
       <image class="create-icon" src="/static/merchant/plus.svg" mode="aspectFit" />
       <text>新建商品草稿</text>
     </view>
@@ -121,11 +129,17 @@ onPullDownRefresh(async () => {
         @click="handleOpen(product)"
       >
         <view class="product-main">
+          <text class="product-status" :class="`product-status--${product.status}`">
+            {{ STATUS_TEXT[product.status] }}
+          </text>
           <text class="product-name">{{ product.name || '未命名草稿' }}</text>
           <text class="product-code">{{ product.code }}</text>
         </view>
         <view class="product-side">
           <text class="price">¥ {{ product.minimumPrice }}</text>
+          <text class="stock" :class="{ 'stock--empty': product.availableStockQty <= 0 }">
+            {{ product.availableStockQty > 0 ? `可售 ${product.availableStockQty}` : '库存为 0' }}
+          </text>
           <text class="version">v{{ product.version }}</text>
         </view>
       </view>
@@ -231,6 +245,21 @@ onPullDownRefresh(async () => {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.product-status {
+  align-self: flex-start;
+  padding: 4rpx 12rpx;
+  border-radius: 8rpx;
+  color: var(--theme-text-secondary);
+  background: var(--theme-bg-muted);
+  font-size: 20rpx;
+}
+.product-status--active {
+  color: var(--theme-success);
+  background: var(--theme-accent-soft);
+}
+.product-status--sold {
+  color: var(--theme-text-muted);
+}
 .product-code {
   color: var(--theme-text-muted);
   font-family: $font-mono;
@@ -252,5 +281,13 @@ onPullDownRefresh(async () => {
   color: var(--theme-text-muted);
   font-family: $font-mono;
   font-size: 20rpx;
+}
+.stock {
+  color: var(--theme-text-secondary);
+  font-family: $font-mono;
+  font-size: 20rpx;
+}
+.stock--empty {
+  color: var(--theme-danger);
 }
 </style>

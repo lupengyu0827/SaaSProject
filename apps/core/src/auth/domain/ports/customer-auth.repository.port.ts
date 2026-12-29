@@ -5,18 +5,30 @@ export interface CustomerIdentityRecord {
   tenantId: string;
   displayName: string | null;
 }
+export interface WechatCustomerIdentity {
+  openId: string;
+  unionId?: string;
+  phoneNumber?: string;
+  phoneCountryCode?: string;
+}
 export interface CustomerSessionAuditContext {
   requestId?: string;
   userAgent?: string;
 }
+export interface CustomerLoginAuditContext extends CustomerSessionAuditContext {
+  phoneBound: boolean;
+}
 export interface CustomerAuthRepository {
   upsertWechatCustomer(
     tenantId: string,
-    openId: string,
-    unionId?: string,
+    identity: WechatCustomerIdentity,
   ): Promise<CustomerIdentityRecord>;
   createRefreshSession(customerId: string, tokenHash: string, expiresAt: Date): Promise<void>;
-  recordLogin(tenantId: string, customerId: string): Promise<void>;
+  recordLogin(
+    tenantId: string,
+    customerId: string,
+    context: CustomerLoginAuditContext,
+  ): Promise<void>;
   rotateRefreshSession(
     tenantId: string,
     currentTokenHash: string,

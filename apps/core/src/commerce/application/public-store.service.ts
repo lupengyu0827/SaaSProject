@@ -24,7 +24,7 @@ export class PublicStoreService {
       name: store.name,
       logoUrl: store.logoUrl,
       theme: { key: store.themeKey },
-      sharePath: `/pages/store/index?storeCode=${encodeURIComponent(store.storeCode)}`,
+      sharePath: `/pages/index/index?storeCode=${encodeURIComponent(store.storeCode)}`,
     };
   }
 
@@ -46,20 +46,45 @@ export class PublicStoreService {
     return {
       storeCode: store.storeCode,
       product,
-      sharePath: `/pages/products/detail?storeCode=${encodeURIComponent(store.storeCode)}&productId=${encodeURIComponent(product.id)}`,
+      sharePath: `/pages/product/detail?id=${encodeURIComponent(product.id)}&storeCode=${encodeURIComponent(store.storeCode)}`,
     };
   }
 }
 
-function rewriteMedia<T extends { detailMedia: Array<{ assetId: string; url: string }> }>(
+function rewriteMedia<T extends {
+  detailMedia: Array<{ assetId: string; url: string }>;
+  images?: Array<{ mediaAssetId?: string | null; url: string }>;
+  primaryImage?: string | null;
+}>(
   product: T,
   storeCode: string,
 ): T {
+  const sourceImages = product.images ?? [];
+  const images = sourceImages.map((image) => {
+    const assetId = image.mediaAssetId ?? mediaAssetIdFromUrl(image.url);
+    return { ...image, url: assetId ? publicMediaUrl(storeCode, assetId) : image.url };
+  });
+  const originalPrimary = sourceImages.find((image) => image.url === product.primaryImage);
+  const primaryAssetId =
+    originalPrimary?.mediaAssetId ??
+    mediaAssetIdFromUrl(originalPrimary?.url ?? product.primaryImage ?? null);
   return {
     ...product,
+    ...(product.images ? { images } : {}),
+    primaryImage: primaryAssetId
+      ? publicMediaUrl(storeCode, primaryAssetId)
+      : product.primaryImage,
     detailMedia: product.detailMedia.map((media) => ({
       ...media,
-      url: `/api/public/stores/${encodeURIComponent(storeCode)}/media/${encodeURIComponent(media.assetId)}/content`,
+      url: publicMediaUrl(storeCode, media.assetId),
     })),
   };
+}
+
+function publicMediaUrl(storeCode: string, assetId: string): string {
+  return `/api/public/stores/${encodeURIComponent(storeCode)}/media/${encodeURIComponent(assetId)}/content`;
+}
+
+function mediaAssetIdFromUrl(url: string | null): string | null {
+  return url?.match(/\/assets\/([0-9a-f-]{36})\/content(?:\?|$)/i)?.[1] ?? null;
 }

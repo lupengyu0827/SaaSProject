@@ -3,6 +3,8 @@ import { UnauthorizedException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 
 import { AdminAuthController } from '../src/auth/admin-auth.controller.js';
+import { AdminTenantController } from '../src/auth/admin-tenant.controller.js';
+import { CoreProxyService } from '../src/infrastructure/core-proxy.service.js';
 import { MerchantAuthController } from '../src/auth/merchant-auth.controller.js';
 import { MiniappAuthController } from '../src/auth/miniapp-auth.controller.js';
 import type { SaasRequest } from '../src/pipeline/request-context.js';
@@ -25,6 +27,14 @@ describe('authentication role boundaries', () => {
     expect(() => new AdminAuthController().session(createRequest('merchant_owner'))).toThrow(
       UnauthorizedException,
     );
+  });
+
+  it('rejects a merchant token from the PC tenant usage endpoint', () => {
+    expect(() =>
+      new AdminTenantController(new CoreProxyService()).accessState(
+        createRequest('merchant_owner'),
+      ),
+    ).toThrow(UnauthorizedException);
   });
 
   it('rejects a merchant token from the customer session endpoint', () => {

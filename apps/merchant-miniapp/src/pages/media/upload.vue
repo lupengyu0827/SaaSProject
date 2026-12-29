@@ -1,7 +1,8 @@
 <!-- 手机媒体上传页：持久化队列、进度、取消和失败项重试，视觉与消费者端对齐。 -->
 <script setup lang="ts">
 import type { MediaMimeType } from '@saas/contracts';
-import { computed, onMounted, ref } from 'vue';
+import { onLoad } from '@dcloudio/uni-app';
+import { computed, ref } from 'vue';
 
 import {
   confirmMediaUpload,
@@ -9,6 +10,7 @@ import {
   uploadMediaFile,
 } from '../../api/modules/media.api';
 import {
+  mediaUploadQueueKey,
   restoreUploadQueue,
   selectRetryableItems,
   type UploadQueueItem,
@@ -16,9 +18,9 @@ import {
 import { useAppTheme } from '../../composables/use-app-theme';
 
 const { themeClass } = useAppTheme();
-const STORAGE_KEY = 'saas.merchant.mediaUploadQueue';
 const MAX_QUEUE_FILES = 20;
 const queue = ref<UploadQueueItem[]>([]);
+const draftId = ref('');
 interface ChosenMediaResult {
   tempFiles: Array<{ tempFilePath: string; size: number }>;
 }
@@ -145,11 +147,12 @@ function createItem(filePath: string, sizeBytes: number): UploadQueueItem {
     sizeBytes,
     status: 'pending',
     progress: 0,
+    draftId: draftId.value || undefined,
   };
 }
 
 function persistQueue(): void {
-  uni.setStorageSync(STORAGE_KEY, queue.value);
+  uni.setStorageSync(mediaUploadQueueKey(draftId.value), queue.value);
 }
 
 /** 状态图标路径映射。 */
@@ -168,8 +171,9 @@ function statusIcon(status: UploadQueueItem['status']): string | null {
   }
 }
 
-onMounted(() => {
-  queue.value = restoreUploadQueue(uni.getStorageSync<unknown>(STORAGE_KEY));
+onLoad((query) => {
+  draftId.value = typeof query?.draftId === 'string' ? query.draftId : '';
+  queue.value = restoreUploadQueue(uni.getStorageSync<unknown>(mediaUploadQueueKey(draftId.value)));
 });
 </script>
 

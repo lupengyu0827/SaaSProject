@@ -44,8 +44,9 @@ describe('AuthTokenVerifier', () => {
       secret,
       { subject: 'customer-a', issuer: 'saas-core', audience: 'saas-gateway', expiresIn: 60 },
     );
-    expect(new AuthTokenVerifier().verify(`Bearer ${token}`, 'tenant-a')).toMatchObject({
+    expect(new AuthTokenVerifier().verify(`Bearer ${token}`)).toMatchObject({
       sub: 'customer-a',
+      tenantId: 'tenant-a',
       actorType: 'customer',
     });
   });

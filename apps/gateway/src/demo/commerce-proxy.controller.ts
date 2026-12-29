@@ -16,6 +16,7 @@ import {
   ApiCreatedResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
+  ApiOperation,
   ApiParam,
   ApiQuery,
   ApiTags,
@@ -75,6 +76,7 @@ import type {
   ProductReservationListResponse,
   ProductReservationResponse,
   ProductActivityResponse,
+  UpdateProductAppraiserRequest,
   ProductPublishValidationResponse,
   PublishProductDraftResponse,
   DeleteProductDraftResponse,
@@ -86,6 +88,7 @@ import type {
   IntakeBrandResponse,
   ProductIntakeResponse,
   RecyclingTypeResponse,
+  ProductRestockResponse,
 } from '@saas/contracts';
 
 import { CoreProxyService } from '../infrastructure/core-proxy.service.js';
@@ -99,6 +102,7 @@ import {
   CancelProductReservationDto,
   CreateProductReservationDto,
   ProductReservationListQueryDto,
+  UpdateProductReservationDto,
 } from '../http/dto/product-reservation.dto.js';
 import { ApiProductActivities } from '../http/swagger/product-activity.swagger.js';
 import {
@@ -127,6 +131,7 @@ import {
   UpdateBrandModelDto,
   UpdateBrandSeriesDto,
 } from '../http/dto/product-intake.dto.js';
+import { CreateProductRestockDto } from '../http/dto/product-restock.dto.js';
 
 @Controller('commerce')
 @ApiTags('商品与入库')
@@ -137,12 +142,14 @@ export class CommerceProxyController {
   constructor(@Inject(CoreProxyService) private readonly core: CoreProxyService) {}
 
   @Get('intake-options/categories')
+  @ApiOperation({ summary: '查询入库分类', description: '返回当前租户可用于商品入库的启用分类。' })
   @RequirePermission('products.read')
   intakeCategories(@Req() req: SaasRequest): Promise<IntakeCategoryResponse[]> {
     return this.core.request('/intake-options/categories', this.context(req));
   }
 
   @Get('intake-options/brands')
+  @ApiOperation({ summary: '查询入库品牌', description: '按分类或关键词查询当前租户启用品牌。' })
   @RequirePermission('products.read')
   @ApiQuery({ name: 'categoryId', required: false, type: String, format: 'uuid' })
   @ApiQuery({ name: 'keyword', required: false, type: String, maxLength: 100 })
@@ -155,6 +162,7 @@ export class CommerceProxyController {
   }
 
   @Get('intake-options/brand-directory')
+  @ApiOperation({ summary: '查询品牌通讯录', description: '按 A-Z 分组返回品牌目录，支持分类和关键词过滤。' })
   @RequirePermission('products.read')
   @ApiQuery({ name: 'categoryId', required: false, type: String, format: 'uuid' })
   @ApiQuery({ name: 'keyword', required: false, type: String, maxLength: 100 })
@@ -198,18 +206,21 @@ export class CommerceProxyController {
   }
 
   @Get('intake-options/employees')
+  @ApiOperation({ summary: '查询入库员工', description: '返回可选择为鉴定或回收人员的当前租户员工。' })
   @RequirePermission('products.read')
   intakeEmployees(@Req() req: SaasRequest): Promise<IntakeEmployeeResponse[]> {
     return this.core.request('/intake-options/employees', this.context(req));
   }
 
   @Get('intake-options/recycling-types')
+  @ApiOperation({ summary: '查询回收类型', description: '返回当前租户启用的回收来源类型。' })
   @RequirePermission('products.read')
   intakeRecyclingTypes(@Req() req: SaasRequest): Promise<RecyclingTypeResponse[]> {
     return this.core.request('/intake-options/recycling-types', this.context(req));
   }
 
   @Get('intake-options/brands/:brandId/series')
+  @ApiOperation({ summary: '查询品牌系列', description: '返回指定品牌下启用的商品系列。' })
   @RequirePermission('products.read')
   listBrandSeries(
     @Req() req: SaasRequest,
@@ -219,6 +230,7 @@ export class CommerceProxyController {
   }
 
   @Post('intake-options/brands/:brandId/series')
+  @ApiOperation({ summary: '新增品牌系列', description: '在当前租户指定品牌下创建商品系列。' })
   @RequirePermission('products.write')
   @ApiBody({ type: CreateBrandSeriesDto })
   createBrandSeries(
@@ -233,6 +245,7 @@ export class CommerceProxyController {
   }
 
   @Patch('intake-options/brands/:brandId/series/:id')
+  @ApiOperation({ summary: '修改品牌系列', description: '使用乐观锁修改系列名称或启用状态。' })
   @RequirePermission('products.write')
   @ApiBody({ type: UpdateBrandSeriesDto })
   updateBrandSeries(
@@ -248,6 +261,7 @@ export class CommerceProxyController {
   }
 
   @Get('intake-options/brands/:brandId/models')
+  @ApiOperation({ summary: '查询品牌型号', description: '查询指定品牌型号，可按系列过滤。' })
   @RequirePermission('products.read')
   @ApiParam({ name: 'brandId', type: String, format: 'uuid' })
   @ApiQuery({ name: 'seriesId', required: false, type: String, format: 'uuid' })
@@ -264,6 +278,7 @@ export class CommerceProxyController {
   }
 
   @Get('intake-options/brands/:brandId/series/:seriesId/models')
+  @ApiOperation({ summary: '查询系列型号', description: '返回指定品牌与系列下启用的商品型号。' })
   @RequirePermission('products.read')
   @ApiParam({ name: 'brandId', type: String, format: 'uuid' })
   @ApiParam({ name: 'seriesId', type: String, format: 'uuid' })
@@ -279,6 +294,7 @@ export class CommerceProxyController {
   }
 
   @Post('intake-options/brands/:brandId/models')
+  @ApiOperation({ summary: '新增品牌型号', description: '在指定品牌下创建型号及默认材质、公价信息。' })
   @RequirePermission('products.write')
   @ApiBody({ type: CreateBrandModelDto })
   createBrandModel(
@@ -293,6 +309,7 @@ export class CommerceProxyController {
   }
 
   @Patch('intake-options/brands/:brandId/models/:id')
+  @ApiOperation({ summary: '修改品牌型号', description: '使用乐观锁修改型号资料或启用状态。' })
   @RequirePermission('products.write')
   @ApiBody({ type: UpdateBrandModelDto })
   updateBrandModel(
@@ -308,6 +325,7 @@ export class CommerceProxyController {
   }
 
   @Post('product-intakes')
+  @ApiOperation({ summary: '首次商品入库', description: '创建新商品、首次入库档案、默认 SKU、媒体绑定和初始库存。' })
   @RequirePermission('products.write')
   @ApiBody({ type: CreateProductIntakeDto })
   @ApiCreatedResponse({
@@ -395,6 +413,10 @@ export class CommerceProxyController {
       },
     },
   })
+  @ApiConflictResponse({
+    description:
+      '入库冲突：40910 幂等键冲突；40911 关联数据无效；40912 媒体无效；40913 附件无效；40914 入库并上架缺少有效销售价格',
+  })
   createProductIntake(
     @Req() req: SaasRequest,
     @Body() input: CreateProductIntakeDto,
@@ -405,8 +427,71 @@ export class CommerceProxyController {
     });
   }
 
+  @Post('products/:id/restocks')
+  @ApiOperation({ summary: '已有商品重新入库', description: '为已有商品创建独立重新入库单并增加指定 SKU 库存，不覆盖首次入库档案。' })
+  @RequirePermission('products.write')
+  @ApiParam({ name: 'id', type: String, format: 'uuid', description: '已有商品 ID' })
+  @ApiBody({ type: CreateProductRestockDto })
+  @ApiCreatedResponse({
+    description: '重新入库成功；返回本次入库单和更新后的库存余额',
+    schema: {
+      type: 'object',
+      properties: {
+        code: { type: 'number', example: 0 },
+        message: { type: 'string', example: 'ok' },
+        traceId: { type: 'string', description: '端到端请求流水号' },
+        data: {
+          type: 'object',
+          required: [
+            'id',
+            'productId',
+            'variantId',
+            'quantity',
+            'action',
+            'status',
+            'stockQty',
+            'availableStockQty',
+            'productVersion',
+            'stockedAt',
+            'operator',
+          ],
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+            productId: { type: 'string', format: 'uuid' },
+            variantId: { type: 'string', format: 'uuid' },
+            quantity: { type: 'integer' },
+            action: { type: 'string', enum: ['stock_only', 'stock_and_publish'] },
+            status: { type: 'string', enum: ['stocked', 'published'] },
+            totalCostPrice: { type: 'string', nullable: true },
+            storageLocation: { type: 'string', nullable: true },
+            stockQty: { type: 'integer' },
+            availableStockQty: { type: 'integer' },
+            productVersion: { type: 'integer', description: '操作后的商品版本' },
+            stockedAt: { type: 'string', format: 'date-time' },
+            operator: { type: 'object' },
+          },
+        },
+      },
+    },
+  })
+  @ApiNotFoundResponse({ description: '商品、SKU、员工或回收类型不存在/不属于当前租户' })
+  @ApiConflictResponse({
+    description: '40930 幂等键冲突；40931 版本冲突；40932 商品状态不允许；40934 凭证无效',
+  })
+  createProductRestock(
+    @Req() req: SaasRequest,
+    @Param('id') id: string,
+    @Body() input: CreateProductRestockDto,
+  ): Promise<ProductRestockResponse> {
+    return this.core.request(`/products/${id}/restocks`, this.context(req), {
+      method: 'POST',
+      body: input,
+    });
+  }
+
   /** 查询租户支付与退款回调死信。 */
   @Get('webhook-dead-letters')
+  @ApiOperation({ summary: '查询回调死信', description: '查询当前租户支付和退款回调处理失败记录。' })
   @RequireFeature('orders.basic')
   @RequirePermission('webhooks.replay')
   listWebhookDeadLetters(@Req() req: SaasRequest): Promise<WebhookDeadLetterResponse[]> {
@@ -415,6 +500,7 @@ export class CommerceProxyController {
 
   /** 人工重放死信；Core 会再次执行租户校验并记录审计。 */
   @Post('webhook-dead-letters/:kind/:id/replay')
+  @ApiOperation({ summary: '重放回调死信', description: '人工重新执行指定支付或退款回调死信。' })
   @RequireFeature('orders.basic')
   @RequirePermission('webhooks.replay')
   replayWebhookDeadLetter(
@@ -428,6 +514,7 @@ export class CommerceProxyController {
   }
 
   @Post('categories')
+  @ApiOperation({ summary: '创建商品分类', description: '创建当前租户商品分类，可指定父分类和排序。' })
   @RequirePermission('products.write')
   category(
     @Req() req: SaasRequest,
@@ -437,6 +524,7 @@ export class CommerceProxyController {
   }
 
   @Get('categories')
+  @ApiOperation({ summary: '查询商品分类', description: '查询当前租户分类目录及关联商品数量。' })
   @RequirePermission('products.read')
   categories(
     @Req() req: SaasRequest,
@@ -447,6 +535,7 @@ export class CommerceProxyController {
   }
 
   @Delete('categories/:id')
+  @ApiOperation({ summary: '删除商品分类', description: '软删除未被有效业务数据阻止的商品分类。' })
   @RequirePermission('products.write')
   deleteCategory(
     @Req() req: SaasRequest,
@@ -456,6 +545,7 @@ export class CommerceProxyController {
   }
 
   @Post('categories/:id/restore')
+  @ApiOperation({ summary: '恢复商品分类', description: '恢复当前租户已软删除的商品分类。' })
   @RequirePermission('products.write')
   restoreCategory(
     @Req() req: SaasRequest,
@@ -465,6 +555,7 @@ export class CommerceProxyController {
   }
 
   @Patch('categories/:id')
+  @ApiOperation({ summary: '修改商品分类', description: '使用乐观锁修改分类名称、父级、排序和状态。' })
   @RequirePermission('products.write')
   updateCategory(
     @Req() req: SaasRequest,
@@ -478,12 +569,14 @@ export class CommerceProxyController {
   }
 
   @Post('brands')
+  @ApiOperation({ summary: '创建商品品牌', description: '创建当前租户商品品牌及可选 Logo。' })
   @RequirePermission('products.write')
   brand(@Req() req: SaasRequest, @Body() input: CreateBrandRequest): Promise<BrandResponse> {
     return this.core.request('/brands', this.context(req), { method: 'POST', body: input });
   }
 
   @Get('brands')
+  @ApiOperation({ summary: '查询商品品牌', description: '查询当前租户品牌目录及关联商品数量。' })
   @RequirePermission('products.read')
   brands(@Req() req: SaasRequest, @Query() query: CatalogListQuery): Promise<BrandResponse[]> {
     const suffix = query.includeDeleted ? '?includeDeleted=true' : '';
@@ -491,6 +584,7 @@ export class CommerceProxyController {
   }
 
   @Delete('brands/:id')
+  @ApiOperation({ summary: '删除商品品牌', description: '软删除指定商品品牌。' })
   @RequirePermission('products.write')
   deleteBrand(
     @Req() req: SaasRequest,
@@ -500,6 +594,7 @@ export class CommerceProxyController {
   }
 
   @Post('brands/:id/restore')
+  @ApiOperation({ summary: '恢复商品品牌', description: '恢复当前租户已软删除的商品品牌。' })
   @RequirePermission('products.write')
   restoreBrand(
     @Req() req: SaasRequest,
@@ -509,6 +604,7 @@ export class CommerceProxyController {
   }
 
   @Patch('brands/:id')
+  @ApiOperation({ summary: '修改商品品牌', description: '使用乐观锁修改品牌名称、Logo 和状态。' })
   @RequirePermission('products.write')
   updateBrand(
     @Req() req: SaasRequest,
@@ -522,12 +618,14 @@ export class CommerceProxyController {
   }
 
   @Post('products')
+  @ApiOperation({ summary: '创建商品', description: '直接创建商品及一个或多个 SKU；常规入库优先使用首次入库接口。' })
   @RequirePermission('products.write')
   create(@Req() req: SaasRequest, @Body() input: CreateProductRequest): Promise<ProductResponse> {
     return this.core.request('/products', this.context(req), { method: 'POST', body: input });
   }
 
   @Post('product-drafts')
+  @ApiOperation({ summary: '创建商品草稿', description: '创建可恢复编辑的商品草稿，不进入消费者公开列表。' })
   @RequirePermission('products.write')
   createProductDraft(
     @Req() req: SaasRequest,
@@ -537,6 +635,7 @@ export class CommerceProxyController {
   }
 
   @Get('product-drafts')
+  @ApiOperation({ summary: '分页查询商品草稿', description: '查询当前租户未删除的商品草稿。' })
   @RequirePermission('products.read')
   listProductDrafts(
     @Req() req: SaasRequest,
@@ -551,6 +650,7 @@ export class CommerceProxyController {
   }
 
   @Get('product-drafts/:id')
+  @ApiOperation({ summary: '查询商品草稿详情', description: '返回指定草稿的商品资料、SKU 和已绑定媒体。' })
   @RequirePermission('products.read')
   @ApiOkResponse(merchantProductResponseOptions)
   getProductDraft(@Req() req: SaasRequest, @Param('id') id: string): Promise<ProductResponse> {
@@ -558,6 +658,7 @@ export class CommerceProxyController {
   }
 
   @Delete('product-drafts/:id')
+  @ApiOperation({ summary: '删除商品草稿', description: '使用乐观锁软删除草稿并解除临时媒体占用。' })
   @RequirePermission('products.write')
   deleteProductDraft(
     @Req() req: SaasRequest,
@@ -571,6 +672,7 @@ export class CommerceProxyController {
   }
 
   @Post('product-drafts/:id/duplicate')
+  @ApiOperation({ summary: '复制商品草稿', description: '复制指定草稿内容并生成新的独立草稿。' })
   @RequirePermission('products.write')
   duplicateProductDraft(
     @Req() req: SaasRequest,
@@ -584,6 +686,7 @@ export class CommerceProxyController {
   }
 
   @Patch('product-drafts/:id')
+  @ApiOperation({ summary: '保存商品草稿', description: '使用乐观锁增量保存草稿业务字段。' })
   @RequirePermission('products.write')
   saveProductDraft(
     @Req() req: SaasRequest,
@@ -597,6 +700,7 @@ export class CommerceProxyController {
   }
 
   @Patch('product-drafts/:id/media')
+  @ApiOperation({ summary: '绑定草稿媒体', description: '将当前租户已确认媒体绑定到指定商品草稿。' })
   @RequirePermission('products.write')
   bindProductDraftMedia(
     @Req() req: SaasRequest,
@@ -610,6 +714,7 @@ export class CommerceProxyController {
   }
 
   @Get('product-drafts/:id/publish-validation')
+  @ApiOperation({ summary: '校验草稿发布条件', description: '返回草稿发布前缺失字段和媒体校验结果，不修改数据。' })
   @RequirePermission('products.read')
   validateProductDraft(
     @Req() req: SaasRequest,
@@ -619,6 +724,7 @@ export class CommerceProxyController {
   }
 
   @Post('product-drafts/:id/publish')
+  @ApiOperation({ summary: '发布商品草稿', description: '校验并将草稿原子发布为消费者可见商品。' })
   @RequirePermission('products.write')
   publishProductDraft(
     @Req() req: SaasRequest,
@@ -632,6 +738,7 @@ export class CommerceProxyController {
   }
 
   @Post('products/batch')
+  @ApiOperation({ summary: '批量操作商品', description: '批量上架、下架、归档或恢复当前租户商品。' })
   @RequirePermission('products.write')
   batchProducts(
     @Req() req: SaasRequest,
@@ -641,6 +748,7 @@ export class CommerceProxyController {
   }
 
   @Get('products')
+  @ApiOperation({ summary: '分页查询商家商品', description: '按状态、库存、分类、品牌和关键词查询商家商品读模型。' })
   list(@Req() req: SaasRequest, @Query() query: ProductListQuery): Promise<ProductPageResponse> {
     const search = new URLSearchParams();
     for (const [key, value] of Object.entries(query))
@@ -650,6 +758,7 @@ export class CommerceProxyController {
 
   /** 消费者商品目录；Core 仅返回公开字段白名单。 */
   @Get('public/products')
+  @ApiOperation({ summary: '查询当前租户公开商品', description: '兼容接口：只返回当前可信租户内消费者可见的在售商品。' })
   listPublicProducts(
     @Req() req: SaasRequest,
     @Query() query: PublicProductListQuery,
@@ -662,6 +771,7 @@ export class CommerceProxyController {
   }
 
   @Get('public/products/:id')
+  @ApiOperation({ summary: '查询当前租户公开商品详情', description: '兼容接口：返回指定在售商品的消费者字段白名单。' })
   getPublicProduct(
     @Req() req: SaasRequest,
     @Param('id') id: string,
@@ -670,12 +780,40 @@ export class CommerceProxyController {
   }
 
   @Get('products/:id')
+  @ApiOperation({ summary: '查询商家商品详情', description: '返回商品、库存、库位、入库快照和商家可见全部详情媒体。' })
   @ApiOkResponse(merchantProductResponseOptions)
   get(@Req() req: SaasRequest, @Param('id') id: string): Promise<ProductResponse> {
     return this.core.request(`/products/${id}`, this.context(req));
   }
 
+  @Patch('products/:id/appraiser')
+  @ApiOperation({ summary: '修改商品鉴定人员', description: '使用商品版本修改首次入库档案中的鉴定人员快照并记录活动。' })
+  @RequirePermission('products.write')
+  @ApiParam({ name: 'id', type: String, format: 'uuid', description: '商品 ID' })
+  @ApiOkResponse(merchantProductResponseOptions)
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['appraiserEmployeeId', 'version'],
+      properties: {
+        appraiserEmployeeId: { type: 'string', format: 'uuid' },
+        version: { type: 'integer', minimum: 0 },
+      },
+    },
+  })
+  updateProductAppraiser(
+    @Req() req: SaasRequest,
+    @Param('id') id: string,
+    @Body() input: UpdateProductAppraiserRequest,
+  ): Promise<ProductResponse> {
+    return this.core.request(`/products/${id}/appraiser`, this.context(req), {
+      method: 'PATCH',
+      body: input,
+    });
+  }
+
   @Post('product-reservations')
+  @ApiOperation({ summary: '创建人工锁单', description: '创建锁单记录并在同一事务内预留指定 SKU 库存。' })
   @RequirePermission('inventory.write')
   @ApiCreatedResponse(productReservationResponseOptions)
   @ApiNotFoundResponse({ description: '40410 商品不存在；40411 商品规格不存在' })
@@ -699,6 +837,14 @@ export class CommerceProxyController {
         },
         depositStatus: { type: 'string', enum: ['paid', 'unpaid'] },
         expectedDealAt: { type: 'string', format: 'date-time' },
+        salespersonId: { type: 'string', format: 'uuid' },
+        expectedDealAmount: { type: 'string', example: '12800.00' },
+        deliveryAddress: { type: 'string', maxLength: 500 },
+        receiptMediaIds: {
+          type: 'array',
+          maxItems: 9,
+          items: { type: 'string', format: 'uuid' },
+        },
       },
     },
   })
@@ -713,6 +859,7 @@ export class CommerceProxyController {
   }
 
   @Get('product-reservations')
+  @ApiOperation({ summary: '分页查询锁单记录', description: '按人员、定金状态、商品和时间范围查询锁单，并返回聚合计数。' })
   @RequirePermission('inventory.read')
   @ApiQuery({ name: 'page', required: false, type: Number, minimum: 1, example: 1 })
   @ApiQuery({
@@ -758,6 +905,7 @@ export class CommerceProxyController {
   }
 
   @Get('product-reservations/:id')
+  @ApiOperation({ summary: '查询锁单详情', description: '返回指定锁单的客户、销售、定金、发货资料和凭证。' })
   @RequirePermission('inventory.read')
   @ApiParam({ name: 'id', type: String, format: 'uuid', description: '锁单记录 ID' })
   @ApiOkResponse(productReservationResponseOptions)
@@ -769,7 +917,45 @@ export class CommerceProxyController {
     return this.core.request(`/product-reservations/${id}`, this.context(req));
   }
 
+  @Patch('product-reservations/:id')
+  @ApiOperation({ summary: '修改锁单资料', description: '使用乐观锁修改销售、定金、地址、凭证和备注，不改变锁定数量。' })
+  @RequirePermission('inventory.write')
+  @ApiParam({ name: 'id', type: String, format: 'uuid', description: '锁单记录 ID' })
+  @ApiOkResponse(productReservationResponseOptions)
+  @ApiNotFoundResponse({ description: '锁单、销售人员或凭证媒体不存在/不属于当前租户' })
+  @ApiConflictResponse(productReservationConflictOptions)
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['version'],
+      properties: {
+        version: { type: 'integer', minimum: 0 },
+        salespersonId: { type: 'string', format: 'uuid' },
+        depositDeclaredAmount: { type: 'string', example: '500.00' },
+        expectedDealAmount: { type: 'string', example: '12800.00' },
+        deliveryAddress: { type: 'string', maxLength: 500 },
+        receiptMediaIds: {
+          type: 'array',
+          maxItems: 9,
+          items: { type: 'string', format: 'uuid' },
+        },
+        reason: { type: 'string', maxLength: 200 },
+      },
+    },
+  })
+  updateProductReservation(
+    @Req() req: SaasRequest,
+    @Param('id') id: string,
+    @Body() input: UpdateProductReservationDto,
+  ): Promise<ProductReservationResponse> {
+    return this.core.request(`/product-reservations/${id}`, this.context(req), {
+      method: 'PATCH',
+      body: input,
+    });
+  }
+
   @Post('product-reservations/:id/cancel')
+  @ApiOperation({ summary: '取消人工锁单', description: '取消有效锁单并在同一事务内释放预留库存。' })
   @RequirePermission('inventory.write')
   @ApiParam({ name: 'id', type: String, format: 'uuid', description: '锁单记录 ID' })
   @ApiOkResponse(productReservationResponseOptions)
@@ -797,6 +983,7 @@ export class CommerceProxyController {
   }
 
   @Post('products/:id/unlist')
+  @ApiOperation({ summary: '下架商品', description: '使用乐观锁将当前在售商品下架，并记录生命周期事件。' })
   @RequirePermission('products.write')
   unlistProduct(
     @Req() req: SaasRequest,
@@ -810,6 +997,7 @@ export class CommerceProxyController {
   }
 
   @Post('products/:id/relist')
+  @ApiOperation({ summary: '重新上架商品', description: '使用乐观锁将库存充足的已下架商品重新上架。' })
   @RequirePermission('products.write')
   relistProduct(
     @Req() req: SaasRequest,
@@ -823,6 +1011,7 @@ export class CommerceProxyController {
   }
 
   @Get('products/:id/lifecycle-events')
+  @ApiOperation({ summary: '查询商品生命周期', description: '查询商品发布、下架、重新上架和售出事件。' })
   @RequirePermission('products.read')
   listProductLifecycleEvents(
     @Req() req: SaasRequest,
@@ -832,6 +1021,7 @@ export class CommerceProxyController {
   }
 
   @Get('products/:id/activities')
+  @ApiOperation({ summary: '查询商品经营活动', description: '聚合商品、库存和锁单审计，由后端生成可直接展示的中文摘要。' })
   @RequirePermission('products.read')
   @ApiProductActivities()
   listProductActivities(
@@ -842,6 +1032,7 @@ export class CommerceProxyController {
   }
 
   @Patch('products/:id')
+  @ApiOperation({ summary: '修改商品资料', description: '使用乐观锁修改商品基础资料、价格属性或内部库位。' })
   @RequirePermission('products.write')
   @ApiBody({
     schema: {
@@ -871,6 +1062,7 @@ export class CommerceProxyController {
   }
 
   @Post('products/:id/variants')
+  @ApiOperation({ summary: '新增商品 SKU', description: '为指定商品新增规格、价格、成本及可选初始库存。' })
   @RequirePermission('products.write')
   addVariant(
     @Req() req: SaasRequest,
@@ -884,6 +1076,7 @@ export class CommerceProxyController {
   }
 
   @Patch('variants/:id')
+  @ApiOperation({ summary: '修改商品 SKU', description: '使用乐观锁修改 SKU 规格、价格、成本或重量。' })
   @RequirePermission('products.write')
   updateVariant(
     @Req() req: SaasRequest,
@@ -897,12 +1090,14 @@ export class CommerceProxyController {
   }
 
   @Delete('variants/:id')
+  @ApiOperation({ summary: '删除商品 SKU', description: '删除没有库存和业务占用的商品 SKU。' })
   @RequirePermission('products.write')
   deleteVariant(@Req() req: SaasRequest, @Param('id') id: string): Promise<{ deleted: true }> {
     return this.core.request(`/variants/${id}`, this.context(req), { method: 'DELETE' });
   }
 
   @Post('products/:id/images')
+  @ApiOperation({ summary: '新增商品图片', description: '为指定商品新增一张图片记录。' })
   @RequirePermission('products.write')
   addProductImage(
     @Req() req: SaasRequest,
@@ -916,6 +1111,7 @@ export class CommerceProxyController {
   }
 
   @Patch('products/:id/images/sort')
+  @ApiOperation({ summary: '调整商品图片顺序', description: '批量调整商品图片顺序并指定主图。' })
   @RequirePermission('products.write')
   sortProductImages(
     @Req() req: SaasRequest,
@@ -929,6 +1125,7 @@ export class CommerceProxyController {
   }
 
   @Delete('products/:productId/images/:imageId')
+  @ApiOperation({ summary: '删除商品图片', description: '软删除指定商品图片并校验商品归属。' })
   @RequirePermission('products.write')
   deleteProductImage(
     @Req() req: SaasRequest,
@@ -941,6 +1138,7 @@ export class CommerceProxyController {
   }
 
   @Get('inventory/:variantId')
+  @ApiOperation({ summary: '查询 SKU 库存余额', description: '返回在库、已锁和可用库存余额。' })
   @RequirePermission('inventory.read')
   inventory(
     @Req() req: SaasRequest,
@@ -950,6 +1148,7 @@ export class CommerceProxyController {
   }
 
   @Post('inventory/:operation')
+  @ApiOperation({ summary: '执行库存命令', description: '执行入库、调整、锁定、解锁、出库或退款库存流水。' })
   @RequirePermission('inventory.write')
   inventoryCommand(
     @Req() req: SaasRequest,
@@ -963,6 +1162,7 @@ export class CommerceProxyController {
   }
 
   @Post('orders')
+  @ApiOperation({ summary: '创建订单', description: '幂等创建订单并冻结订单明细价格快照。' })
   @RequireFeature('orders.basic')
   @RequirePermission('orders.write')
   createOrder(@Req() req: SaasRequest, @Body() input: CreateOrderRequest): Promise<OrderResponse> {
@@ -970,6 +1170,7 @@ export class CommerceProxyController {
   }
 
   @Get('orders')
+  @ApiOperation({ summary: '分页查询订单', description: '按状态和时间查询当前租户订单。' })
   @RequireFeature('orders.basic')
   @RequirePermission('orders.read')
   listOrders(@Req() req: SaasRequest, @Query() query: OrderListQuery): Promise<OrderPageResponse> {
@@ -980,6 +1181,7 @@ export class CommerceProxyController {
   }
 
   @Get('orders/:id')
+  @ApiOperation({ summary: '查询订单详情', description: '返回订单、明细、支付、物流和退款关联数据。' })
   @RequireFeature('orders.basic')
   @RequirePermission('orders.read')
   getOrder(@Req() req: SaasRequest, @Param('id') id: string): Promise<OrderResponse> {
@@ -987,6 +1189,7 @@ export class CommerceProxyController {
   }
 
   @Post('orders/:id/cancel')
+  @ApiOperation({ summary: '取消订单', description: '取消符合状态条件的订单并释放相关库存。' })
   @RequireFeature('orders.basic')
   @RequirePermission('orders.write')
   cancelOrder(
@@ -1002,6 +1205,7 @@ export class CommerceProxyController {
 
   /** 创建订单物流单；Gateway 负责套餐、权限、配额和用量管道。 */
   @Post('orders/:id/shipments')
+  @ApiOperation({ summary: '创建订单发货记录', description: '为已支付订单登记承运商、运单号和发货明细。' })
   @RequireFeature('orders.basic')
   @RequirePermission('shipments.write')
   createShipment(
@@ -1017,6 +1221,7 @@ export class CommerceProxyController {
 
   /** 查询订单物流单。 */
   @Get('orders/:id/shipments')
+  @ApiOperation({ summary: '查询订单物流', description: '返回指定订单的全部发货和物流记录。' })
   @RequireFeature('orders.basic')
   @RequirePermission('shipments.read')
   listShipments(@Req() req: SaasRequest, @Param('id') id: string): Promise<ShipmentResponse[]> {
@@ -1025,6 +1230,7 @@ export class CommerceProxyController {
 
   /** 提交退款申请。 */
   @Post('orders/:id/refunds')
+  @ApiOperation({ summary: '创建退款申请', description: '针对指定订单创建退款申请及退款明细。' })
   @RequireFeature('orders.basic')
   @RequirePermission('refunds.write')
   createRefund(
@@ -1040,6 +1246,7 @@ export class CommerceProxyController {
 
   /** 查询退款申请。 */
   @Get('orders/:id/refunds')
+  @ApiOperation({ summary: '查询订单退款', description: '返回指定订单的全部退款记录。' })
   @RequireFeature('orders.basic')
   @RequirePermission('refunds.read')
   listRefunds(@Req() req: SaasRequest, @Param('id') id: string): Promise<RefundResponse[]> {
@@ -1048,6 +1255,7 @@ export class CommerceProxyController {
 
   /** 审核退款申请。 */
   @Post('refunds/:id/review')
+  @ApiOperation({ summary: '审核退款', description: '批准或拒绝待审核退款申请。' })
   @RequireFeature('orders.basic')
   @RequirePermission('refunds.review')
   reviewRefund(
@@ -1063,6 +1271,7 @@ export class CommerceProxyController {
 
   /** 通过原支付渠道执行审核通过的退款。 */
   @Post('refunds/:id/execute')
+  @ApiOperation({ summary: '执行退款', description: '向支付渠道发起已批准退款。' })
   @RequireFeature('orders.basic')
   @RequirePermission('refunds.execute')
   executeRefund(@Req() req: SaasRequest, @Param('id') id: string): Promise<RefundResponse> {
@@ -1071,6 +1280,7 @@ export class CommerceProxyController {
 
   /** 管理端模拟渠道确认；生产渠道回调需先经过专用验签入口。 */
   @Post('refunds/:id/confirm')
+  @ApiOperation({ summary: '确认退款结果', description: '人工确认退款成功或失败结果并推进退款状态。' })
   @RequireFeature('orders.basic')
   @RequirePermission('refunds.confirm')
   confirmRefund(
@@ -1085,6 +1295,7 @@ export class CommerceProxyController {
   }
 
   @Post('orders/expire')
+  @ApiOperation({ summary: '处理过期订单', description: '批量关闭超过支付期限的待支付订单。' })
   @RequireFeature('orders.basic')
   @RequirePermission('orders.write')
   expireOrders(
@@ -1098,6 +1309,7 @@ export class CommerceProxyController {
   }
 
   @Post('payments')
+  @ApiOperation({ summary: '创建支付记录', description: '为订单幂等创建指定渠道的支付记录。' })
   @RequireFeature('orders.basic')
   @RequirePermission('payments.write')
   createPayment(
@@ -1108,6 +1320,7 @@ export class CommerceProxyController {
   }
 
   @Get('payments/:id')
+  @ApiOperation({ summary: '查询支付详情', description: '返回指定支付记录及渠道状态。' })
   @RequireFeature('orders.basic')
   @RequirePermission('payments.read')
   getPayment(@Req() req: SaasRequest, @Param('id') id: string): Promise<PaymentResponse> {
@@ -1115,6 +1328,7 @@ export class CommerceProxyController {
   }
 
   @Post('payments/:id/checkout')
+  @ApiOperation({ summary: '创建支付参数', description: '向支付渠道创建支付并返回客户端拉起支付所需参数。' })
   @RequireFeature('orders.basic')
   @RequirePermission('payments.write')
   createPaymentCheckout(
@@ -1129,6 +1343,7 @@ export class CommerceProxyController {
   }
 
   @Post('payments/:id/confirm')
+  @ApiOperation({ summary: '确认支付结果', description: '人工确认模拟或线下支付结果；正式渠道通常由回调推进。' })
   @RequireFeature('orders.basic')
   @RequirePermission('payments.write')
   confirmPayment(

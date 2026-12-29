@@ -30,6 +30,16 @@ import { PublicStoreService } from './application/public-store.service.js';
 import { PublicStoreController } from './interfaces/public-store.controller.js';
 import { ProductReservationService } from './application/product-reservation.service.js';
 import { ProductReservationExpirationScheduler } from './infrastructure/product-reservation-expiration.scheduler.js';
+import { ProductRestockService } from './application/product-restock.service.js';
+import { CartService } from './application/cart.service.js';
+import { CART_REPOSITORY } from './domain/ports/cart.repository.port.js';
+import { PrismaCartRepository } from './infrastructure/prisma-cart.repository.js';
+import { PurchaseIntentService } from './application/purchase-intent.service.js';
+import { PURCHASE_INTENT_REPOSITORY } from './domain/ports/purchase-intent.repository.port.js';
+import { PrismaPurchaseIntentRepository } from './infrastructure/prisma-purchase-intent.repository.js';
+import { PrivateSaleService } from './application/private-sale.service.js';
+import { PRIVATE_SALE_REPOSITORY } from './domain/ports/private-sale.repository.port.js';
+import { PrismaPrivateSaleRepository } from './infrastructure/prisma-private-sale.repository.js';
 
 @Module({
   imports: [TenantModule],
@@ -61,6 +71,16 @@ import { ProductReservationExpirationScheduler } from './infrastructure/product-
     PublicStoreService,
     ProductReservationService,
     ProductReservationExpirationScheduler,
+    ProductRestockService,
+    CartService,
+    PrismaCartRepository,
+    { provide: CART_REPOSITORY, useExisting: PrismaCartRepository },
+    PurchaseIntentService,
+    PrismaPurchaseIntentRepository,
+    { provide: PURCHASE_INTENT_REPOSITORY, useExisting: PrismaPurchaseIntentRepository },
+    PrivateSaleService,
+    PrismaPrivateSaleRepository,
+    { provide: PRIVATE_SALE_REPOSITORY, useExisting: PrismaPrivateSaleRepository },
   ],
 })
 export class CommerceModule {}

@@ -8,9 +8,10 @@ import { listCategories, listProducts, unlistProduct } from '../../api/modules/p
 import StatePanel from '../../components/common/StatePanel.vue';
 import { CONDITION_GRADE_TEXT } from '../../constants/product-display';
 import { useAppTheme } from '../../composables/use-app-theme';
-import { absoluteMediaUrl } from '../../utils/media-url';
+import { useMediaResolver } from '../../composables/use-media-resolver';
 
 const { themeClass } = useAppTheme();
+const { resolve: resolveMedia, fallback: fallbackMedia, srcOf } = useMediaResolver();
 const PAGE_SIZE = 20;
 
 interface SortOption {
@@ -71,6 +72,7 @@ async function loadProducts(reset: boolean): Promise<void> {
     });
     total.value = result.total;
     products.value = reset ? result.list : [...products.value, ...result.list];
+    void resolveMedia(result.list.map((product) => rawPrimaryImage(product)));
     if (!reset) page.value += 1;
   } catch (error: unknown) {
     errorMessage.value = error instanceof Error ? error.message : '加载在售商品失败';
@@ -95,8 +97,16 @@ function handleSelectSort(option: SortOption): void {
   void loadProducts(true);
 }
 
+function rawPrimaryImage(product: ProductResponse): string {
+  return product.primaryImage ?? product.images[0]?.url ?? '';
+}
+
 function primaryImage(product: ProductResponse): string {
-  return absoluteMediaUrl(product.primaryImage ?? product.images[0]?.url ?? '');
+  return srcOf(rawPrimaryImage(product));
+}
+
+function onImageError(product: ProductResponse): void {
+  void fallbackMedia(rawPrimaryImage(product));
 }
 
 function conditionText(product: ProductResponse): string {
@@ -225,7 +235,13 @@ onReachBottom(() => void loadProducts(false));
         class="product-card"
         @click="handleOpen(product)"
       >
-        <image class="thumb" :src="primaryImage(product)" mode="aspectFill" lazy-load />
+        <image
+          class="thumb"
+          :src="primaryImage(product)"
+          mode="aspectFill"
+          lazy-load
+          @error="onImageError(product)"
+        />
         <view class="info">
           <view class="name-row">
             <text class="name">{{ product.name }}</text>

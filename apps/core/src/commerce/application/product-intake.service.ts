@@ -320,6 +320,7 @@ export class ProductIntakeService {
             brandId: input.brandId,
             attributes: {
               usageCondition: input.condition,
+              conditionGrade: input.condition === 'unused' ? 'new' : undefined,
               material: input.material?.trim() ?? model?.defaultMaterial ?? undefined,
               size: input.size?.trim(),
               customTips: input.customTips?.trim(),
@@ -505,6 +506,11 @@ function validateInput(input: CreateProductIntakeRequest): void {
   if ((input.storageLocation?.trim().length ?? 0) > 100)
     throw new ConflictException('商品库位最多 100 个字符');
   for (const field of MONEY_FIELDS) assertOptionalMoney(input[field], field);
+  if (input.action === 'stock_and_publish' && Number(input.salePrice ?? '0') <= 0)
+    throw intakeConflict(
+      ProductIntakeErrorCode.INVALID_PUBLISH_DATA,
+      '入库并上架时销售价格必须大于 0',
+    );
   if (input.warrantyCard === 'absent' && input.warrantyCardYear !== undefined)
     throw new ConflictException('无保卡时不能填写保卡年份');
   const year = new Date().getFullYear();

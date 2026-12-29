@@ -58,6 +58,12 @@ export const router = createRouter({
             (await import('../views/operations/MediaOperations.vue')).default,
         },
         {
+          path: 'operations/purchase-intents',
+          name: 'purchase-intents',
+          component: async (): Promise<Component> =>
+            (await import('../views/operations/PurchaseIntentOperations.vue')).default,
+        },
+        {
           path: 'members',
           name: 'members',
           component: async (): Promise<Component> =>

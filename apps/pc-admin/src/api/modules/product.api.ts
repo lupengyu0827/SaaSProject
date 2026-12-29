@@ -22,10 +22,13 @@ import type {
   BatchUpdateProductsResponse,
   CreateProductImageRequest,
   ProductImageResponse,
+  ProductActivityResponse,
+  ProductLifecycleEventResponse,
+  TenantAccessState,
   SortProductImagesRequest,
 } from '@saas/contracts';
 
-import { requestApi } from '../client';
+import { requestAdminTenantApi, requestApi } from '../client';
 
 function queryString(query: ProductListQuery): string {
   const params = new URLSearchParams();
@@ -37,11 +40,20 @@ function queryString(query: ProductListQuery): string {
 }
 
 export const productApi = {
+  accessState(): Promise<TenantAccessState> {
+    return requestAdminTenantApi<TenantAccessState>('/access-state');
+  },
   list(query: ProductListQuery = {}): Promise<ProductPageResponse> {
     return requestApi<ProductPageResponse>(`/products${queryString(query)}`);
   },
   get(id: string): Promise<ProductResponse> {
     return requestApi<ProductResponse>(`/products/${id}`);
+  },
+  lifecycle(id: string): Promise<ProductLifecycleEventResponse[]> {
+    return requestApi<ProductLifecycleEventResponse[]>(`/products/${id}/lifecycle-events`);
+  },
+  activities(id: string): Promise<ProductActivityResponse[]> {
+    return requestApi<ProductActivityResponse[]>(`/products/${id}/activities`);
   },
   create(input: CreateProductRequest): Promise<ProductResponse> {
     return requestApi<ProductResponse>('/products', { method: 'POST', body: input });
@@ -50,19 +62,32 @@ export const productApi = {
     return requestApi<ProductResponse>(`/products/${id}`, { method: 'PATCH', body: input });
   },
   batch(input: BatchUpdateProductsRequest): Promise<BatchUpdateProductsResponse> {
-    return requestApi<BatchUpdateProductsResponse>('/products/batch', { method: 'POST', body: input });
+    return requestApi<BatchUpdateProductsResponse>('/products/batch', {
+      method: 'POST',
+      body: input,
+    });
   },
   addImage(productId: string, input: CreateProductImageRequest): Promise<ProductImageResponse> {
-    return requestApi<ProductImageResponse>(`/products/${productId}/images`, { method: 'POST', body: input });
+    return requestApi<ProductImageResponse>(`/products/${productId}/images`, {
+      method: 'POST',
+      body: input,
+    });
   },
   sortImages(productId: string, input: SortProductImagesRequest): Promise<{ sorted: true }> {
-    return requestApi<{ sorted: true }>(`/products/${productId}/images/sort`, { method: 'PATCH', body: input });
+    return requestApi<{ sorted: true }>(`/products/${productId}/images/sort`, {
+      method: 'PATCH',
+      body: input,
+    });
   },
   deleteImage(productId: string, imageId: string): Promise<{ deleted: true }> {
-    return requestApi<{ deleted: true }>(`/products/${productId}/images/${imageId}`, { method: 'DELETE' });
+    return requestApi<{ deleted: true }>(`/products/${productId}/images/${imageId}`, {
+      method: 'DELETE',
+    });
   },
   categories(includeDeleted = false): Promise<CategoryResponse[]> {
-    return requestApi<CategoryResponse[]>(`/categories${includeDeleted ? '?includeDeleted=true' : ''}`);
+    return requestApi<CategoryResponse[]>(
+      `/categories${includeDeleted ? '?includeDeleted=true' : ''}`,
+    );
   },
   createCategory(input: CreateCategoryRequest): Promise<CategoryResponse> {
     return requestApi<CategoryResponse>('/categories', {
@@ -112,7 +137,11 @@ export const productApi = {
   inventory(variantId: string): Promise<InventoryBalanceResponse> {
     return requestApi<InventoryBalanceResponse>(`/inventory/${variantId}`);
   },
-  adjustInventory(variantId: string, quantity: number, reason: string): Promise<InventoryTransactionResponse> {
+  adjustInventory(
+    variantId: string,
+    quantity: number,
+    reason: string,
+  ): Promise<InventoryTransactionResponse> {
     return requestApi<InventoryTransactionResponse>('/inventory/adjustment', {
       method: 'POST',
       body: {

@@ -11,6 +11,12 @@ const QUEUE_STATUSES: UploadQueueStatus[] = [
   'failed',
   'canceled',
 ];
+const BASE_STORAGE_KEY = 'saas.merchant.mediaUploadQueue';
+
+/** 草稿上传队列使用独立缓存；资料页上传继续使用原全局队列。 */
+export function mediaUploadQueueKey(draftId?: string): string {
+  return draftId ? `${BASE_STORAGE_KEY}:${draftId}` : BASE_STORAGE_KEY;
+}
 
 export interface UploadQueueItem {
   id: string;
@@ -21,6 +27,8 @@ export interface UploadQueueItem {
   status: UploadQueueStatus;
   progress: number;
   assetId?: string;
+  /** 从商品草稿进入上传页时记录归属，避免不同草稿复用全局队列时串图。 */
+  draftId?: string;
   errorMessage?: string;
 }
 
@@ -51,7 +59,8 @@ function isUploadQueueItem(value: unknown): value is UploadQueueItem {
     value.sizeBytes > 0 &&
     QUEUE_STATUSES.includes(value.status as UploadQueueStatus) &&
     typeof value.progress === 'number' &&
-    Number.isFinite(value.progress)
+    Number.isFinite(value.progress) &&
+    (value.draftId === undefined || typeof value.draftId === 'string')
   );
 }
 

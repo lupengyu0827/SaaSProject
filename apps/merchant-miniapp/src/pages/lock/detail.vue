@@ -18,17 +18,19 @@ import { onLoad } from '@dcloudio/uni-app';
 import { getProduct } from '../../api/modules/product.api';
 import { confirmMediaUpload, createMediaUploadSession, uploadMediaFile } from '../../api/modules/media.api';
 import {
-  cancelProductReservation,
   getProductReservation,
   updateProductReservation,
 } from '../../api/modules/reservation.api';
 import EmployeePicker from '../../components/common/EmployeePicker.vue';
 import StatePanel from '../../components/common/StatePanel.vue';
 import { useAppTheme } from '../../composables/use-app-theme';
-import { absoluteMediaUrl } from '../../utils/media-url';
+import { useMediaResolver } from '../../composables/use-media-resolver';
+import { absoluteMediaUrl, inferMimeType } from '../../utils/media-url';
 import { formatLocalDateTime } from '../../utils/datetime';
 
 const { themeClass } = useAppTheme();
+/** 私有媒体下载兜底（新上传资产为私有路径，<image> 无法带鉴权头）。 */
+const { resolve: resolveMedia, fallback: onMediaError, srcOf } = useMediaResolver();
 
 const RESERVATION_TEXT: Record<ProductReservationStatus, string> = {
   active: '锁定中',
@@ -49,37 +51,24 @@ const reservationId = ref('');
 /** 销售价是否可见（图 3 显示/隐藏）。 */
 const priceVisible = ref(true);
 
-/** 商品图：优先商品详情图，回退锁单快照主图。 */
+/** 商品图：优先商品详情图，回退锁单快照主图（原始路径，渲染走 srcOf）。 */
 const galleryImages = computed<string[]>(() => {
   const detail = productDetail.value;
   if (detail?.images.length) {
     return detail.images
       .slice()
       .sort((a, b) => (a.isPrimary === b.isPrimary ? a.sortOrder - b.sortOrder : a.isPrimary ? -1 : 1))
-      .map((image) => absoluteMediaUrl(image.url))
+      .map((image) => image.url)
       .filter(Boolean);
   }
   const primary = item.value?.product?.primaryImage;
-  return primary ? [absoluteMediaUrl(primary)] : [];
+  return primary ? [primary] : [];
 });
 
-/** 凭证图片 URL（assetId → 媒体内容地址）。 */
+/** 凭证图片 URL（assetId → 媒体内容地址，原始路径）。 */
 const receiptImages = computed<string[]>(() =>
-  (item.value?.receiptMediaIds ?? []).map((id) => absoluteMediaUrl(`/api/media/assets/${id}/content`)),
+  (item.value?.receiptMediaIds ?? []).map((id) => `/api/media/assets/${id}/content`),
 );
-
-const receiptImagesFull = computed(() =>
-  (item.value?.receiptMediaIds ?? []).map((id) => ({
-    id,
-    url: absoluteMediaUrl(`/api/media/assets/${id}/content`),
-  })),
-);
-
-const canCancel = computed(
-  () => item.value?.status === 'active' && !canceling.value,
-);
-
-const canceling = ref(false);
 
 /** 修改弹窗状态（图 5，预填当前值）。 */
 const editSheet = reactive<{
@@ -113,12 +102,12 @@ function copyText(text: string): void {
 
 /** 预览商品图。 */
 function previewGallery(current: number): void {
-  void uni.previewImage({ urls: galleryImages.value, current });
+  void uni.previewImage({ urls: galleryImages.value.map((url) => absoluteMediaUrl(url)), current });
 }
 
 /** 预览凭证图。 */
 function previewReceipt(current: number): void {
-  void uni.previewImage({ urls: receiptImages.value, current });
+  void uni.previewImage({ urls: receiptImages.value.map((url) => absoluteMediaUrl(url)), current });
 }
 
 function openEditSheet(): void {
@@ -144,25 +133,28 @@ async function uploadEditReceipts(filePaths: string[]): Promise<void> {
     for (const filePath of filePaths) {
       if (editSheet.receiptMediaIds.length >= RECEIPT_LIMIT) break;
       try {
-        const info = await new Promise<{ size: number; name: string; type: 'image/jpeg' | 'image/png' | 'image/webp' }>((resolve) => {
+        const info = await new Promise<{ size: number; name: string }>((resolve) => {
           uni.getFileInfo({
             filePath,
-            success: (res) =>
-              resolve({ size: res.size ?? 0, name: filePath.split('/').pop() ?? 'receipt.jpg', type: 'image/jpeg' }),
-            fail: () => resolve({ size: 0, name: 'receipt.jpg', type: 'image/jpeg' }),
+            success: (res) => resolve({ size: res.size ?? 0, name: filePath.split('/').pop() ?? 'receipt.jpg' }),
+            fail: () => resolve({ size: 0, name: 'receipt.jpg' }),
           });
         });
         const session = await createMediaUploadSession({
           purpose: 'receipt',
           fileName: info.name,
-          mimeType: info.type,
+          mimeType: inferMimeType(filePath),
           sizeBytes: info.size,
         });
         await uploadMediaFile(session, filePath, () => undefined).result;
         const asset = await confirmMediaUpload(session.id);
         editSheet.receiptMediaIds.push(asset.id);
-      } catch {
-        void uni.showToast({ title: '凭证图片上传失败', icon: 'none' });
+        void resolveMedia([asset.url]);
+      } catch (error: unknown) {
+        void uni.showToast({
+          title: error instanceof Error ? error.message : '凭证图片上传失败',
+          icon: 'none',
+        });
       }
     }
   } finally {
@@ -239,41 +231,12 @@ function openOrder(): void {
 function openProductDetail(): void {
   const current = item.value;
   if (!current) return;
-  void uni.navigateTo({ url: `/pages/products/detail?id=${encodeURIComponent(current.productId)}` });
-}
-
-function cancelReservation(): void {
-  const current = item.value;
-  if (!current || current.status !== 'active') return;
-  uni.showModal({
-    title: '取消锁单',
-    editable: true,
-    placeholderText: '请输入取消原因（1-200 字）',
-    success: async (res) => {
-      if (!res.confirm) return;
-      const reason = (res.content ?? '').trim();
-      if (!reason) {
-        void uni.showToast({ title: '请填写取消原因', icon: 'none' });
-        return;
-      }
-      canceling.value = true;
-      try {
-        const updated = await cancelProductReservation(current.id, {
-          version: current.version,
-          reason,
-        });
-        item.value = updated;
-        void uni.showToast({ title: '已取消锁单', icon: 'success' });
-      } catch (error: unknown) {
-        void uni.showToast({
-          title: error instanceof Error ? error.message : '取消失败，请重试',
-          icon: 'none',
-        });
-      } finally {
-        canceling.value = false;
-      }
-    },
-  });
+  const params = [
+    `id=${encodeURIComponent(current.productId)}`,
+    `reservationId=${encodeURIComponent(current.id)}`,
+    `version=${encodeURIComponent(String(current.version))}`,
+  ].join('&');
+  void uni.navigateTo({ url: `/pages/products/detail?${params}` });
 }
 
 async function loadDetail(id: string): Promise<void> {
@@ -300,6 +263,7 @@ async function loadDetail(id: string): Promise<void> {
       productDetail.value = null;
     }
   }
+  void resolveMedia([...galleryImages.value, ...receiptImages.value]);
   loading.value = false;
 }
 
@@ -331,19 +295,22 @@ onLoad((query) => {
     />
     <template v-else>
       <scroll-view class="body" scroll-y>
-        <!-- 商品图（横向滚动缩略图，图 3） -->
-        <scroll-view v-if="galleryImages.length" class="gallery-scroll" scroll-x :show-scrollbar="false">
-          <view class="gallery-row">
+        <!-- 商品图（九宫格展示，图 3） -->
+        <view v-if="galleryImages.length" class="gallery-grid">
+          <view
+            v-for="(image, index) in galleryImages"
+            :key="`${image}-${index}`"
+            class="gallery-cell"
+            @click="previewGallery(index)"
+          >
             <image
-              v-for="(image, index) in galleryImages"
-              :key="`${image}-${index}`"
-              class="gallery-thumb"
-              :src="image"
+              class="gallery-cell-image"
+              :src="srcOf(image)"
               mode="aspectFill"
-              @click="uni.previewImage({ urls: galleryImages, current: index })"
+              @error="onMediaError(image)"
             />
           </view>
-        </scroll-view>
+        </view>
 
         <!-- 商品信息 -->
         <view class="card">
@@ -378,9 +345,10 @@ onLoad((query) => {
                 v-for="(image, index) in receiptImages"
                 :key="index"
                 class="receipt-thumb"
-                :src="image"
+                :src="srcOf(image)"
                 mode="aspectFill"
-                @click="uni.previewImage({ urls: receiptImages, current: index })"
+                @click="previewReceipt(index)"
+                @error="onMediaError(image)"
               />
             </view>
             <text v-else class="record-value">—</text>
@@ -434,10 +402,6 @@ onLoad((query) => {
             <text class="record-value">{{ item.cancelReason || (item.status === 'converted' ? '已转为成交' : '') }}</text>
           </view>
         </view>
-
-        <view v-if="canCancel" class="inline-cancel">
-          <text class="inline-cancel-btn" @click="cancelReservation">取消锁单</text>
-        </view>
       </scroll-view>
 
       <!-- 底部操作：修改 / 开单（图 3/4） -->
@@ -447,8 +411,8 @@ onLoad((query) => {
       </view>
 
       <!-- 修改锁单弹窗（图 5） -->
-      <view v-if="editSheet.show" class="sheet-mask" @click.self="editSheet.show = false">
-        <view class="sheet">
+      <view v-if="editSheet.show" class="sheet-mask" @click="editSheet.show = false">
+        <view class="sheet" @click.stop>
           <view class="sheet-head">
             <text class="sheet-title">修改锁单商品</text>
             <text class="sheet-done" @click="editSheet.show = false">×</text>
@@ -492,7 +456,7 @@ onLoad((query) => {
                   :key="assetId"
                   class="receipt-item"
                 >
-                  <image class="receipt-image" :src="absoluteMediaUrl(`/api/media/assets/${assetId}/content`)" mode="aspectFill" />
+                  <image class="receipt-image" :src="srcOf(`/api/media/assets/${assetId}/content`)" mode="aspectFill" @error="onMediaError(`/api/media/assets/${assetId}/content`)" />
                   <text class="receipt-remove" @click="removeEditReceipt(index)">×</text>
                 </view>
                 <view v-if="editSheet.receiptMediaIds.length < RECEIPT_LIMIT" class="receipt-add" @click="chooseEditReceipts">
@@ -593,21 +557,31 @@ onLoad((query) => {
   padding: 8rpx 32rpx 32rpx;
   box-sizing: border-box;
 }
-.gallery-scroll {
-  width: 100%;
-  white-space: nowrap;
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8rpx;
+  padding: 8rpx;
   margin-bottom: 20rpx;
+  border: 1rpx solid var(--theme-border);
+  border-radius: $radius-card;
+  background: var(--theme-surface);
 }
-.gallery-row {
-  display: inline-flex;
-  gap: 12rpx;
-  padding: 20rpx 0;
-}
-.gallery-thumb {
-  width: 320rpx;
-  height: 320rpx;
-  border-radius: 16rpx;
+.gallery-cell {
+  position: relative;
+  width: 100%;
+  height: 0;
+  padding-top: 100%;
+  overflow: hidden;
+  border-radius: 8rpx;
   background: var(--theme-accent-soft);
+}
+.gallery-cell-image {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
 }
 .card {
   margin-bottom: 20rpx;
@@ -726,18 +700,6 @@ onLoad((query) => {
   height: 120rpx;
   border-radius: 10rpx;
   background: var(--theme-bg);
-}
-.inline-cancel {
-  padding: 8rpx 0 24rpx;
-  text-align: center;
-}
-.inline-cancel-btn {
-  display: inline-block;
-  padding: 12rpx 40rpx;
-  border: 1rpx solid rgba(180, 83, 9, 0.45);
-  border-radius: 999rpx;
-  color: #b45309;
-  font-size: 24rpx;
 }
 .footer {
   display: flex;

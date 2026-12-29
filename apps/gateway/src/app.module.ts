@@ -17,12 +17,15 @@ import { CommerceProxyController } from './demo/commerce-proxy.controller.js';
 import { CacheInvalidationController } from './pipeline/cache-invalidation.controller.js';
 import { MiniappAuthController } from './auth/miniapp-auth.controller.js';
 import { AdminAuthController } from './auth/admin-auth.controller.js';
+import { AdminTenantController } from './auth/admin-tenant.controller.js';
 import { MerchantAuthController } from './auth/merchant-auth.controller.js';
 import { MediaProxyController } from './media/media-proxy.controller.js';
 import { ApiExceptionFilter } from './http/api-exception.filter.js';
 import { ApiResponseInterceptor } from './http/api-response.interceptor.js';
 import { RequestLoggingMiddleware } from './http/request-logging.middleware.js';
 import { PublicStoreController } from './public-store/public-store.controller.js';
+import { MiniappCartController } from './cart/miniapp-cart.controller.js';
+import { MerchantPurchaseIntentController, MiniappPurchaseIntentController } from './purchase-intent/purchase-intent.controller.js';
 
 @Module({
   controllers: [
@@ -32,9 +35,13 @@ import { PublicStoreController } from './public-store/public-store.controller.js
     CommerceProxyController,
     MiniappAuthController,
     AdminAuthController,
+    AdminTenantController,
     MerchantAuthController,
     MediaProxyController,
     PublicStoreController,
+    MiniappCartController,
+    MiniappPurchaseIntentController,
+    MerchantPurchaseIntentController,
   ],
   providers: [
     RedisService,

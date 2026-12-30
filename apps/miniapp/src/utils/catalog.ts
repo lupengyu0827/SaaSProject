@@ -47,7 +47,7 @@ export function useStoreName(): Ref<string> {
     if (!code) return;
     try {
       const store = await getPublicStore(code);
-      if (code === getCurrentStoreCode() && store.name) name.value = store.name;
+      if (code === getCurrentStoreCode() && store.name) name.value = store.open===false?store.name+' · 休息中':store.name;
     } catch {
       name.value = '精选好物';
     }

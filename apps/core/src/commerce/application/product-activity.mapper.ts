@@ -30,6 +30,7 @@ const ACTION_TYPES: Readonly<Record<string, ProductActivityType>> = {
   'product.unlisted': 'unlisted',
   'product.relisted': 'relisted',
   'product.sold': 'sold',
+  'product.price.changed': 'price_changed',
 };
 
 /** 将内部审计/库存记录映射为稳定、可直接展示的商品经营活动。 */

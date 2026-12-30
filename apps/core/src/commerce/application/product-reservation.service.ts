@@ -43,8 +43,9 @@ export class ProductReservationService {
           return response(existing);
         }
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${tenantId}:${input.variantId}`}, 0))`;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${tenantId}:${input.productId}:private-sale`}, 0))`;
         const product = await tx.product.findFirst({
-          where: { id: input.productId, tenantId, deletedAt: null },
+          where: { id: input.productId, tenantId, deletedAt: null, status: { not: 'sold' } },
           include: { variants: { where: { id: input.variantId, deletedAt: null } } },
         });
         if (!product)
@@ -122,6 +123,7 @@ export class ProductReservationService {
     return this.prisma.$transaction(async (tx) => {
       await this.tenant(tx, tenantId);
       const where: Prisma.ProductReservationWhereInput = {
+        productId: query.productId,
         tenantId,
         status: query.status && query.status !== 'all' ? query.status : undefined,
         depositStatus: query.depositStatus,

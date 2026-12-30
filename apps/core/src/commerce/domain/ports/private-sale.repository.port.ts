@@ -1,3 +1,4 @@
+import type { PosSaleRequest } from '@saas/contracts';
 import type {
   ConfirmPrivateSaleRequest,
   ConfirmPrivateSaleResponse,
@@ -19,8 +20,8 @@ export interface PrivateSaleRepository {
   confirm(
     tenantId: string,
     actorId: string,
-    intentId: string,
-    input: ConfirmPrivateSaleRequest,
+    intentId: string | null,
+    input: ConfirmPrivateSaleRequest | PosSaleRequest,
   ): Promise<ConfirmPrivateSaleResult>;
   list(
     tenantId: string,

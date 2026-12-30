@@ -8,6 +8,7 @@ export interface PublicTenantContext {
   name: string;
   logoUrl: string | null;
   themeKey: string;
+  open?: boolean;
 }
 
 /** 把公开店铺码转换为可信租户上下文，停用租户对外统一表现为不存在。 */
@@ -27,6 +28,12 @@ export class PublicTenantResolverService {
       tenantId: tenant.id,
       storeCode: tenant.publicStoreCode,
       name: tenant.name,
+      ...(tenant.settings &&
+      typeof tenant.settings === 'object' &&
+      !Array.isArray(tenant.settings) &&
+      tenant.settings.storeOpen === false
+        ? { open: false }
+        : {}),
       logoUrl: settings.logoUrl,
       themeKey: settings.themeKey,
     };

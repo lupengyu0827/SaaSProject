@@ -41,6 +41,7 @@ import {
   assertMoney,
   assertStatusTransition,
 } from '../domain/product.rules.js';
+import {stockProductIds} from '../infrastructure/stock-product-ids.js';
 import { toProductActivity, type ProductActivitySource } from './product-activity.mapper.js';
 
 type ProductRow = Prisma.ProductGetPayload<{
@@ -486,6 +487,16 @@ export class ProductService {
             ]
           : undefined,
       };
+      if (query.reservedState)
+        where.reservations =
+          query.reservedState === 'locked'
+            ? { some: { tenantId, status: 'active' } }
+            : { none: { tenantId, status: 'active' } };
+      if (query.stockState === 'in_stock' && !query.status) where.status = { not: 'sold' };
+      if (query.stockState) {
+        const stocked = await stockProductIds(tx, tenantId, query.stockState === 'low_stock');
+        where.id = query.stockState === 'out_of_stock' ? { notIn: stocked } : { in: stocked };
+      }
       const orderBy = this.orderBy(query);
       const [total, rows] = await Promise.all([
         tx.product.count({ where }),
@@ -503,9 +514,7 @@ export class ProductService {
           take: pageSize,
         }),
       ]);
-      let list = rows.map(toResponse);
-      if (query.stockState)
-        list = list.filter((item) => stockMatches(item.availableStockQty, query.stockState!));
+      const list = rows.map(toResponse);
       if (query.sortBy === 'price' || query.sortBy === 'stock') {
         const sign = query.sortOrder === 'asc' ? 1 : -1;
         list.sort(
@@ -516,11 +525,12 @@ export class ProductService {
               : a.availableStockQty - b.availableStockQty),
         );
       }
-      return { list, total: query.stockState ? list.length : total, page, pageSize };
+      return { list, total, page, pageSize };
     });
   }
 
   /** 查询消费者可见的在售商品，并转换为公开字段白名单。 */
+
   async listPublic(
     tenantId: string,
     query: PublicProductListQuery,
@@ -867,11 +877,22 @@ export class ProductService {
     tenantId: string,
     variantId: string,
     input: UpdateProductVariantRequest,
+    actorId: string,
   ): Promise<ProductVariantResponse> {
     if (input.price !== undefined) assertMoney(input.price, 'price');
     if (input.costPrice !== undefined) assertMoney(input.costPrice, 'costPrice');
     return this.prisma.$transaction(async (tx) => {
       await this.tenant(tx, tenantId);
+      const original = await tx.productVariant.findFirst({
+        where: {
+          tenantId,
+          id: variantId,
+          deletedAt: null,
+          product: { tenantId, deletedAt: null, status: { not: 'sold' } },
+        },
+      });
+      if (!original || !Number.isInteger(input.version))
+        throw new ConflictException('规格已售或缺少版本');
       const result = await tx.productVariant.updateMany({
         where: { id: variantId, tenantId, deletedAt: null, version: input.version },
         data: {
@@ -883,6 +904,29 @@ export class ProductService {
         },
       });
       if (result.count !== 1) throw new ConflictException('SKU 不存在或已被修改');
+      if (input.price !== undefined) {
+        const diff = { variantId, from: original.price.toFixed(2), to: input.price };
+        await tx.auditLog.create({
+          data: {
+            tenantId,
+            actorId,
+            actorType: 'merchant',
+            resourceType: 'product',
+            resourceId: original.productId,
+            action: 'product.price.changed',
+            diff,
+          },
+        });
+        await tx.domainEventOutbox.create({
+          data: {
+            tenantId,
+            aggregateType: 'product',
+            aggregateId: original.productId,
+            eventType: 'product.price.changed',
+            payload: diff,
+          },
+        });
+      }
       return this.variant(tx, tenantId, variantId);
     });
   }
@@ -1365,13 +1409,6 @@ function imageResponse(row: ProductRow['images'][number]): ProductImageResponse 
 }
 function sumStock(rows: Array<{ qtyChange: number }>): number {
   return rows.reduce((sum, row) => sum + row.qtyChange, 0);
-}
-function stockMatches(stock: number, state: NonNullable<ProductListQuery['stockState']>): boolean {
-  return state === 'out_of_stock'
-    ? stock <= 0
-    : state === 'low_stock'
-      ? stock > 0 && stock <= 5
-      : stock > 5;
 }
 function assertVariant(input: CreateProductVariantRequest): void {
   if (!input.sku.trim()) throw new ConflictException('SKU 编码不能为空');

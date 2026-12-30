@@ -29,6 +29,7 @@ export class PublicStoreService {
     return {
       storeCode: store.storeCode,
       name: store.name,
+      ...(store.open===false?{open:false}:{}),
       logoUrl: store.logoUrl,
       theme: { key: store.themeKey },
       sharePath: `/pages/index/index?storeCode=${encodeURIComponent(store.storeCode)}`,

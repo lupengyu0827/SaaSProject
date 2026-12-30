@@ -1,4 +1,5 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { ConflictException, Inject, Injectable } from '@nestjs/common';
+import { PurchaseIntentErrorCode } from '@saas/contracts';
 import type {
   PurchaseIntentListQuery,
   PurchaseIntentResponse,
@@ -33,9 +34,12 @@ export class PrismaPurchaseIntentRepository implements PurchaseIntentRepository 
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   async getContact(tenantId: string): Promise<StoreContactProfileResponse | null> {
-    const row = await this.prisma.storeContactProfile.findUnique({
-      where: { tenantId },
-      include: { tenant: { select: { publicStoreCode: true } } },
+    const row = await this.prisma.$transaction(async (tx) => {
+      await setTenant(tx, tenantId);
+      return tx.storeContactProfile.findUnique({
+        where: { tenantId },
+        include: { tenant: { select: { publicStoreCode: true } } },
+      });
     });
     return row
       ? {
@@ -90,13 +94,41 @@ export class PrismaPurchaseIntentRepository implements PurchaseIntentRepository 
   }): Promise<CreateSelectedIntentResult> {
     return this.prisma.$transaction(async (tx) => {
       await setTenant(tx, input.tenantId);
+      const tenant = await tx.tenant.findUniqueOrThrow({
+        where: { id: input.tenantId },
+        select: { settings: true },
+      });
+      if (
+        tenant.settings &&
+        typeof tenant.settings === 'object' &&
+        !Array.isArray(tenant.settings) &&
+        tenant.settings.storeOpen === false
+      )
+        throw new ConflictException({
+          code: PurchaseIntentErrorCode.STORE_CLOSED,
+          message: '店铺休息中，暂不接收新意向',
+        });
       const customer = await tx.customer.findFirst({
         where: { id: input.customerId, tenantId: input.tenantId, status: 'active' },
         select: { id: true },
       });
       if (!customer) return { intents: [], invalidProductNames: [], reused: false };
-      const cart = await tx.cartItem.findMany({
+      // Serialize selected items with POS before validating availability.
+      const selected = await tx.cartItem.findMany({
         where: { tenantId: input.tenantId, customerId: input.customerId, selected: true },
+        select: { productId: true },
+      });
+      const idsToLock = [...new Set(selected.map((item) => item.productId))].sort();
+      for (const productId of idsToLock) {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${input.tenantId}:${productId}:private-sale`},0))`;
+      }
+      const cart = await tx.cartItem.findMany({
+        where: {
+          tenantId: input.tenantId,
+          customerId: input.customerId,
+          selected: true,
+          productId: { in: idsToLock },
+        },
         include: {
           product: true,
           variant: { include: { inventoryTransactions: true } },
@@ -159,13 +191,25 @@ export class PrismaPurchaseIntentRepository implements PurchaseIntentRepository 
           },
         });
         ids.push(created.id);
-        await audit(tx, input.tenantId, input.customerId, 'purchase_intent.created', 'purchase_intent', created.id, {
-          productId: item.productId,
-          variantId: item.variantId,
-          source: input.source,
-        }, 'customer');
+        await audit(
+          tx,
+          input.tenantId,
+          input.customerId,
+          'purchase_intent.created',
+          'purchase_intent',
+          created.id,
+          {
+            productId: item.productId,
+            variantId: item.variantId,
+            source: input.source,
+          },
+          'customer',
+        );
       }
-      const rows = await tx.purchaseIntent.findMany({ where: { id: { in: ids } }, include: rowInclude });
+      const rows = await tx.purchaseIntent.findMany({
+        where: { id: { in: ids } },
+        include: rowInclude,
+      });
       return { intents: rows.map(toResponse), invalidProductNames: [], reused };
     });
   }
@@ -176,20 +220,35 @@ export class PrismaPurchaseIntentRepository implements PurchaseIntentRepository 
   ): Promise<{ list: PurchaseIntentResponse[]; total: number; page: number; pageSize: number }> {
     const page = Math.max(1, query.page ?? 1);
     const pageSize = Math.min(100, Math.max(1, query.pageSize ?? 20));
-    const where: Prisma.PurchaseIntentWhereInput = { tenantId, ...(query.status ? { status: query.status } : {}) };
-    const [rows, total] = await this.prisma.$transaction([
-      this.prisma.purchaseIntent.findMany({ where, include: rowInclude, orderBy: { createdAt: 'desc' }, skip: (page - 1) * pageSize, take: pageSize }),
-      this.prisma.purchaseIntent.count({ where }),
-    ]);
+    const where: Prisma.PurchaseIntentWhereInput = {
+      tenantId,
+      ...(query.status ? { status: query.status } : {}),
+    };
+    const [rows, total] = await this.prisma.$transaction(async (tx) => {
+      await setTenant(tx, tenantId);
+      return Promise.all([
+        tx.purchaseIntent.findMany({
+          where,
+          include: rowInclude,
+          orderBy: { createdAt: 'desc' },
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+        }),
+        tx.purchaseIntent.count({ where }),
+      ]);
+    });
     return { list: rows.map(toResponse), total, page, pageSize };
   }
 
   async listForCustomer(tenantId: string, customerId: string): Promise<PurchaseIntentResponse[]> {
-    const rows = await this.prisma.purchaseIntent.findMany({
-      where: { tenantId, customerId },
-      include: rowInclude,
-      orderBy: { createdAt: 'desc' },
-      take: 100,
+    const rows = await this.prisma.$transaction(async (tx) => {
+      await setTenant(tx, tenantId);
+      return tx.purchaseIntent.findMany({
+        where: { tenantId, customerId },
+        include: rowInclude,
+        orderBy: { createdAt: 'desc' },
+        take: 100,
+      });
     });
     return rows.map(toResponse);
   }
@@ -203,20 +262,34 @@ export class PrismaPurchaseIntentRepository implements PurchaseIntentRepository 
   ): Promise<PurchaseIntentResponse | 'invalid_transition' | null> {
     return this.prisma.$transaction(async (tx) => {
       await setTenant(tx, tenantId);
+      const source = await tx.purchaseIntent.findFirst({
+        where: { id, tenantId },
+        select: { productId: true },
+      });
+      if (!source) return null;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${tenantId}:${source.productId}:private-sale`},0))`;
       const current = await tx.purchaseIntent.findFirst({ where: { id, tenantId } });
       if (!current) return null;
       if (current.status === status) {
         const same = await tx.purchaseIntent.findUnique({ where: { id }, include: rowInclude });
         return same ? toResponse(same) : null;
       }
-      if (current.status === 'completed' || current.status === 'closed' || (status === 'contacted' && current.status !== 'new')) {
+      if (
+        current.status === 'completed' ||
+        current.status === 'closed' ||
+        (status === 'contacted' && current.status !== 'new')
+      ) {
         return 'invalid_transition';
       }
       const history = parseHistory(current.statusHistory);
       history.push({ status, changedAt: new Date().toISOString(), changedByType: 'merchant' });
       const updated = await tx.purchaseIntent.update({
         where: { id },
-        data: { status, statusReason: reason, statusHistory: history as unknown as Prisma.InputJsonValue },
+        data: {
+          status,
+          statusReason: reason,
+          statusHistory: history as unknown as Prisma.InputJsonValue,
+        },
         include: rowInclude,
       });
       await audit(tx, tenantId, actorId, 'purchase_intent.status_changed', 'purchase_intent', id, {
@@ -260,7 +333,10 @@ function parseHistory(value: Prisma.JsonValue): PurchaseIntentStatusHistoryItem[
     const changedAt = item.changedAt;
     const changedByType = item.changedByType;
     if (
-      (status === 'new' || status === 'contacted' || status === 'completed' || status === 'closed') &&
+      (status === 'new' ||
+        status === 'contacted' ||
+        status === 'completed' ||
+        status === 'closed') &&
       typeof changedAt === 'string' &&
       (changedByType === 'customer' || changedByType === 'merchant' || changedByType === 'system')
     ) {
@@ -305,8 +381,16 @@ async function audit(
   diff: Prisma.InputJsonValue,
   actorType = 'merchant',
 ): Promise<void> {
-  await tx.auditLog.create({ data: { tenantId, actorId, actorType, action, resourceType, resourceId, diff } });
+  await tx.auditLog.create({
+    data: { tenantId, actorId, actorType, action, resourceType, resourceId, diff },
+  });
   await tx.domainEventOutbox.create({
-    data: { tenantId, aggregateType: resourceType, aggregateId: resourceId, eventType: action, payload: diff },
+    data: {
+      tenantId,
+      aggregateType: resourceType,
+      aggregateId: resourceId,
+      eventType: action,
+      payload: diff,
+    },
   });
 }

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-prisma.mjs",
     "dev": "node --watch --import tsx src/main.ts",
     "lint": "eslint src test --max-warnings=0",
     "start": "node dist/main.js",

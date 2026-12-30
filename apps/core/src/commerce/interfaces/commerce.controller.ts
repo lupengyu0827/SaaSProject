@@ -1,3 +1,4 @@
+import type { MerchantOverview, MerchantStore, PosSaleRequest, StaffInput, StaffMember } from '@saas/contracts';
 import {
   Body,
   Controller,
@@ -133,6 +134,7 @@ import { ProductIntakeService } from '../application/product-intake.service.js';
 import { ProductRestockService } from '../application/product-restock.service.js';
 import { CartService } from '../application/cart.service.js';
 import { PurchaseIntentService } from '../application/purchase-intent.service.js';
+import {MerchantPort} from '../domain/ports/merchant.port.js';
 import { PrivateSaleService } from '../application/private-sale.service.js';
 
 @Controller('internal/commerce')
@@ -164,6 +166,7 @@ export class CommerceController {
     private readonly cart: CartService,
     @Inject(PurchaseIntentService)
     private readonly purchaseIntents: PurchaseIntentService,
+    @Inject(MerchantPort) private readonly merchant:MerchantPort,
     @Inject(PrivateSaleService)
     private readonly privateSales: PrivateSaleService,
   ) {}
@@ -227,6 +230,57 @@ export class CommerceController {
     @Body() input: ConfirmPrivateSaleRequest,
   ): Promise<ConfirmPrivateSaleResponse> {
     return this.privateSales.confirm(tenantId, actorId, id, input);
+  }
+
+  @Get('merchant-overview')
+  overview(@Headers('x-tenant-id') tenant: string): Promise<MerchantOverview> {
+    return this.merchant.overview(tenant);
+  }
+  @Get('store-settings')
+  store(
+    @Headers('x-tenant-id') tenant: string,
+    @Headers('x-actor-id') actor: string,
+  ): Promise<MerchantStore> {
+    return this.merchant.store(tenant, actor);
+  }
+  @Put('store-settings')
+  saveStore(
+    @Headers('x-tenant-id') tenant: string,
+    @Headers('x-actor-id') actor: string,
+    @Body() input: MerchantStore,
+  ): Promise<MerchantStore> {
+    return this.merchant.store(tenant, actor, input);
+  }
+  @Get('staff')
+  staff(
+    @Headers('x-tenant-id') tenant: string,
+    @Headers('x-actor-id') actor: string,
+  ): Promise<StaffMember[]> {
+    return this.merchant.staff(tenant, actor);
+  }
+  @Post('staff')
+  addStaff(
+    @Headers('x-tenant-id') tenant: string,
+    @Headers('x-actor-id') actor: string,
+    @Body() input: StaffInput,
+  ): Promise<StaffMember[]> {
+    return this.merchant.staff(tenant, actor, input);
+  }
+  @Post('staff/:id/disable')
+  disableStaff(
+    @Headers('x-tenant-id') tenant: string,
+    @Headers('x-actor-id') actor: string,
+    @Param('id') id: string,
+  ): Promise<StaffMember[]> {
+    return this.merchant.staff(tenant, actor, id);
+  }
+  @Post('private-sales')
+  pos(
+    @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-actor-id') actorId: string,
+    @Body() input: PosSaleRequest,
+  ): Promise<ConfirmPrivateSaleResponse> {
+    return this.privateSales.confirm(tenantId, actorId, input.intentId ?? null, input);
   }
 
   @Get('private-sales')
@@ -802,10 +856,11 @@ export class CommerceController {
   @Patch('variants/:id')
   updateVariant(
     @Headers('x-tenant-id') tenantId: string,
+    @Headers('x-actor-id') actorId:string,
     @Param('id') variantId: string,
     @Body() input: UpdateProductVariantRequest,
   ): Promise<ProductVariantResponse> {
-    return this.products.updateVariant(tenantId, variantId, input);
+    return this.products.updateVariant(tenantId, variantId, input, actorId);
   }
 
   @Delete('variants/:id')

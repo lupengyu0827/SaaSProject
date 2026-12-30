@@ -38,6 +38,8 @@ import { PrismaCartRepository } from './infrastructure/prisma-cart.repository.js
 import { PurchaseIntentService } from './application/purchase-intent.service.js';
 import { PURCHASE_INTENT_REPOSITORY } from './domain/ports/purchase-intent.repository.port.js';
 import { PrismaPurchaseIntentRepository } from './infrastructure/prisma-purchase-intent.repository.js';
+import {MerchantPort} from './domain/ports/merchant.port.js';
+import {PrismaMerchant} from './infrastructure/prisma-merchant.js';
 import { PrivateSaleService } from './application/private-sale.service.js';
 import { PRIVATE_SALE_REPOSITORY } from './domain/ports/private-sale.repository.port.js';
 import { PrismaPrivateSaleRepository } from './infrastructure/prisma-private-sale.repository.js';
@@ -81,6 +83,7 @@ import { PrismaPrivateSaleRepository } from './infrastructure/prisma-private-sal
     PrismaPurchaseIntentRepository,
     { provide: PURCHASE_INTENT_REPOSITORY, useExisting: PrismaPurchaseIntentRepository },
     PrivateSaleService,
+    {provide:MerchantPort,useClass:PrismaMerchant},
     PrismaPrivateSaleRepository,
     { provide: PRIVATE_SALE_REPOSITORY, useExisting: PrismaPrivateSaleRepository },
   ],

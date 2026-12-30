@@ -1,4 +1,24 @@
 <script setup lang="ts">
+import { onShareAppMessage } from '@dcloudio/uni-app';
+import { useStorefront } from '../../composables/use-storefront';
+import { shareStore, label } from '../../composables/use-storefront';
+import StoreGroups from '../../components/StoreGroups.vue';
+import { wallet } from '../../api/modules/store.api';
+import { requireLogin } from '../../composables/use-auth';
+const config = useStorefront();
+onShareAppMessage(() => shareStore(config));
+async function claim(id: string) {
+  if (!(await requireLogin())) return;
+  try {
+    const offers = await wallet(id);
+    void uni.showToast({
+      title: offers.some((o) => o.id === id) ? '已领取，可在购物车使用' : '此券已使用',
+      icon: 'none',
+    });
+  } catch (e) {
+    void uni.showToast({ title: e instanceof Error ? e.message : '领券失败', icon: 'none' });
+  }
+}
 import { syncTab } from '../../utils/tab-bar';
 import AppIcon from '../../components/AppIcon.vue';
 import { usePalette } from '../../theme';
@@ -24,7 +44,9 @@ const brand = useStoreName();
 const failedCover = ref(false);
 const cover = computed(
   () =>
-    (failedCover.value ? '' : products.value.find((item) => item.imageUrl)?.imageUrl) ||
+    (failedCover.value
+      ? ''
+      : config.value?.banner || products.value.find((item) => item.imageUrl)?.imageUrl) ||
     '/static/demo/hero.jpg',
 );
 const { categories, refreshCategories, failed } = useCategories();
@@ -84,6 +106,12 @@ const palette = usePalette();
       </view>
     </view>
     <view class="edition">
+      <view v-if="config?.announcement" class="tab">{{ config.announcement }}</view>
+      <view v-for="o in config?.offers" :key="o.id" class="row heading" @click="claim(o.id)">
+        {{ label(o) }}
+        <text>领券 ›</text>
+      </view>
+      <StoreGroups v-if="config?.groups.length" :groups="config.groups" />
       <scroll-view enhanced :show-scrollbar="false" scroll-x class="tabs">
         <text class="tab active" @click="openCategory('')">新品上市</text>
         <text v-if="failed" class="tab" @click="refreshCategories">重试分类</text>

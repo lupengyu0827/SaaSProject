@@ -11,6 +11,8 @@ datasource db {
 }
 
 model Tenant {
+  claims CouponClaim[]
+  visits ProductVisit[]
   id                     String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name                   String                  @db.VarChar(100)
   subdomain              String                  @unique @db.VarChar(50)
@@ -73,6 +75,8 @@ model ProviderCallbackRoute {
 }
 
 model Customer {
+  claims CouponClaim[]
+  visits ProductVisit[]
   id                  String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenantId            String                   @map("tenant_id") @db.Uuid
   wechatOpenId        String                   @map("wechat_open_id") @db.VarChar(64)
@@ -503,6 +507,7 @@ model RecyclingType {
 }
 
 model Product {
+  visits ProductVisit[]
   id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenantId           String               @map("tenant_id") @db.Uuid
   categoryId         String?              @map("category_id") @db.Uuid
@@ -813,6 +818,7 @@ model PrivateSaleReceipt {
 }
 
 model Order {
+  claims CouponClaim[]
   id                 String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenantId           String      @map("tenant_id") @db.Uuid
   orderNo            String      @map("order_no") @db.VarChar(40)
@@ -1144,5 +1150,33 @@ model RefundWebhookEvent {
   @@unique([tenantId, channel, eventId])
   @@index([tenantId, status, nextAttemptAt])
   @@map("refund_webhook_events")
+  @@schema("commerce")
+}
+
+model CouponClaim {
+  tenantId String @map("tenant_id") @db.Uuid
+  customerId String @map("customer_id") @db.Uuid
+  offerId String @map("offer_id") @db.VarChar(64)
+  terms Json
+  orderId String? @map("order_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  tenant Tenant @relation(fields:[tenantId],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  customer Customer @relation(fields:[customerId],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  order Order? @relation(fields:[orderId],references:[id],onDelete:NoAction,onUpdate:NoAction)
+  @@id([tenantId,customerId,offerId])
+  @@map("coupon_claims")
+  @@schema("commerce")
+}
+
+model ProductVisit {
+  tenantId String @map("tenant_id") @db.Uuid
+  customerId String @map("customer_id") @db.Uuid
+  productId String @map("product_id") @db.Uuid
+  minute DateTime @db.Timestamptz(6)
+  tenant Tenant @relation(fields:[tenantId],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  customer Customer @relation(fields:[customerId],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  product Product @relation(fields:[productId],references:[id],onDelete:Cascade,onUpdate:NoAction)
+  @@id([tenantId,customerId,productId,minute])
+  @@map("product_visits")
   @@schema("commerce")
 }

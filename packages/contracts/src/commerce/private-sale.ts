@@ -28,6 +28,7 @@ export interface PrivateSaleReceiptResponse {
   consumerPhoneMasked: string | null;
   operatorId: string;
   operatorName: string;
+  sellerName?: string;
   inventoryTransactionId: string;
   closedOtherIntentCount: number;
   declaration: string;

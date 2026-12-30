@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useStorefront } from '../../composables/use-storefront';
+const config = useStorefront();
 import AppIcon from '../../components/AppIcon.vue';
 import { usePalette } from '../../theme';
 
@@ -66,6 +68,14 @@ const palette = usePalette();
 
     <!-- 未搜索时：历史搜索 + 热门搜索 -->
     <view v-else-if="!searched" class="discover">
+      <view v-if="config?.hotWords.length" class="block">
+        热门搜索
+        <view class="tags">
+          <view v-for="word in config.hotWords" :key="word" class="tag" @click="handleSearch(word)">
+            {{ word }}
+          </view>
+        </view>
+      </view>
       <view v-if="history.length" class="block">
         <view class="block-head">
           <text class="muted">历史搜索</text>
@@ -107,7 +117,8 @@ const palette = usePalette();
               class="product-img"
               :src="item.imageUrl"
               mode="aspectFill"
-              lazy-load webp
+              lazy-load
+              webp
               @error="item.imageUrl = ''"
             />
             <view v-else class="img-placeholder">{{ item.name[0] }}</view>

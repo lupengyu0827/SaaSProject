@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useStorefront } from '../../composables/use-storefront';
+const config = useStorefront();
 import { useSafeArea } from '../../composables/use-safe-area';
 import { syncTab } from '../../utils/tab-bar';
 import AppIcon from '../../components/AppIcon.vue';
@@ -19,8 +21,17 @@ import {
 const selected = ref('');
 const { products, load, loading, error, retry, more, hasMore } = useCatalog(selected);
 const { categories, refreshCategories, failed } = useCategories();
-const all = { name: '全部', id: '' };
-const groups = computed(() => [all, ...categories.value]);
+const all = { name: '全部', id: '', icon: '' };
+const groups = computed(() => [
+  all,
+  ...categories.value
+    .map((c) => {
+      const rows = config.value?.categories || [];
+      const i = rows.findIndex((r) => r.id === c.id);
+      return { ...c, icon: rows[i]?.icon, rank: i < 0 ? rows.length : i };
+    })
+    .sort((a, b) => a.rank - b.rank),
+]);
 const active = computed(() => groups.value.find((g) => g.id === selected.value) || all);
 function select(id: string) {
   selected.value = id;
@@ -66,6 +77,12 @@ const palette = usePalette();
         :class="{ selected: active.id === group.id }"
         @click="select(group.id)"
       >
+        <image
+          v-if="group.icon"
+          :src="group.icon"
+          style="width: 40rpx; height: 40rpx"
+          mode="aspectFit"
+        />
         {{ group.name }}
       </view>
       <view v-if="failed" class="group" @click="refreshCategories">重试分类</view>

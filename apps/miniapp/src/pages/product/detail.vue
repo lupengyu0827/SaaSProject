@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import { onShareAppMessage } from '@dcloudio/uni-app';
+import { useStorefront } from '../../composables/use-storefront';
+import { shareStore } from '../../composables/use-storefront';
+import { visit } from '../../api/modules/store.api';
+import { isLoggedIn } from '../../composables/use-auth';
+const config = useStorefront();
 import AppIcon from '../../components/AppIcon.vue';
 import { usePalette } from '../../theme';
 
@@ -14,6 +20,7 @@ const loading = ref(true);
 const saving = ref(false);
 const error = ref('');
 const product = ref<PublicProductResponse>();
+onShareAppMessage(() => shareStore(config, product));
 const failedMedia = ref<Record<string, boolean>>({});
 const images = ref<string[]>([]);
 const currentImage = ref(0);
@@ -47,6 +54,7 @@ async function loadProduct(query?: Record<string, unknown>) {
     if (!id) throw new Error('商品编号无效');
     const data = await getProductDetail(id);
     product.value = data;
+    if (isLoggedIn()) void visit(data.id).catch(() => console.warn('足迹上报失败'));
     images.value = [
       ...new Set(
         [data.primaryImage, ...data.images.map((i) => i.url)].filter((url): url is string =>
@@ -113,7 +121,8 @@ const palette = usePalette();
               v-if="img"
               class="banner-img"
               :src="img"
-              mode="aspectFit" webp
+              mode="aspectFit"
+              webp
               @error="onImageError(idx)"
             />
             <view v-else class="img-placeholder">{{ product.name[0] }}</view>
@@ -158,15 +167,31 @@ const palette = usePalette();
       </view>
 
       <!-- 图文详情 -->
-      <view class="panel desc-panel">
+      <view
+        v-if="config?.showDescription !== false || config?.showMedia !== false"
+        class="panel desc-panel"
+      >
         <text class="panel-title">商品详情</text>
-        <view v-if="!product.description" class="spec-empty">暂无商品详情</view>
-        <text v-else class="desc-content">{{ product.description }}</text>
-        <view v-for="media in product.detailMedia" :key="media.assetId">
+        <view v-if="config?.showDescription !== false && !product.description" class="spec-empty">
+          暂无商品详情
+        </view>
+        <text v-else-if="config?.showDescription !== false" class="desc-content">
+          {{ product.description }}
+        </text>
+        <view
+          v-for="media in config?.showMedia === false ? [] : product.detailMedia"
+          :key="media.assetId"
+        >
           <video v-if="media.type === 'video'" class="media" :src="media.url" controls />
           <image
-            v-else-if="!failedMedia[media.assetId]" class="media" :src="media.url"
-            mode="widthFix" webp lazy-load @error="failedMedia[media.assetId] = true" />
+            v-else-if="!failedMedia[media.assetId]"
+            class="media"
+            :src="media.url"
+            mode="widthFix"
+            webp
+            lazy-load
+            @error="failedMedia[media.assetId] = true"
+          />
           <view v-else class="media img-placeholder">图片暂不可用</view>
         </view>
       </view>

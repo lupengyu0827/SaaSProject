@@ -6,6 +6,7 @@
         "navigationStyle": "custom",
         "enablePullDownRefresh": true,
         "backgroundTextStyle": "dark",
+        "enableShareAppMessage": true,
         "navigationBarTitleText": "首页"
       }
     },
@@ -38,6 +39,7 @@
     {
       "path": "pages/product/detail",
       "style": {
+        "enableShareAppMessage": true,
         "navigationBarTitleText": "商品详情"
       }
     },

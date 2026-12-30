@@ -52,9 +52,9 @@ const userInfo = ref<UserInfo>({
  * 页面 onShow 时刷新。
  */
 const orderEntries = ref<OrderEntry[]>([
-  { key: 'pending_payment', label: '待付款', icon: '付', badge: 1 },
+  { key: 'pending_payment', label: '待付款', icon: '付', badge: 0 },
   { key: 'pending_shipment', label: '待发货', icon: '发', badge: 0 },
-  { key: 'pending_receipt', label: '待收货', icon: '收', badge: 2 },
+  { key: 'pending_receipt', label: '待收货', icon: '收', badge: 0 },
   { key: 'review', label: '待评价', icon: '评', badge: 0 },
   { key: 'after_sale', label: '退款/售后', icon: '退', badge: 0 },
 ]);

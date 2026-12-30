@@ -225,7 +225,7 @@ const palette = usePalette();
 
       <view class="list-end">
         —
-        <text @click="showCheckout">查看结算说明</text>
+        <text @click="showCheckout">用券下单</text>
         —
       </view>
     </view>

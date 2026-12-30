@@ -62,7 +62,7 @@ onPullDownRefresh(() => {
         >{{ item.customerName || '顾客' }} {{ item.consumerPhoneMasked || '未绑定手机号' }}</text
       >
       <text class="meta"
-        >操作人 {{ item.operatorName }} · {{ new Date(item.confirmedAt).toLocaleString() }}</text
+        >销售 {{ item.sellerName || "未归属" }} · 操作人 {{ item.operatorName }} · {{ new Date(item.confirmedAt).toLocaleString() }}</text
       >
       <text class="meta"
         >库存流水 #{{ item.inventoryTransactionId }} · 关闭其他意向

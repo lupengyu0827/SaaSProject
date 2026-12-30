@@ -33,6 +33,7 @@ const menuGroups = computed<{ title: string; items: MenuItem[] }[]>(() => [
           title: '账户',
           items: [
             { label: '店铺设置', route: '/pages/profile/contact-settings' },
+            { label: '店铺运营', route: '/pages/profile/campaign' },
             { label: '员工管理', route: '/pages/profile/staff' },
           ],
         },

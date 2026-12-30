@@ -131,7 +131,7 @@ async function handleLogin(): Promise<void> {
 .submit {
   margin-top: 40rpx;
   border-radius: 999rpx;
-  background: var(--theme-accent);
+  background: var(--theme-accent, #b8935e);
   color: #ffffff;
   font-size: 30rpx;
   font-weight: 600;

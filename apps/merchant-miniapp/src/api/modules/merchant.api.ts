@@ -34,3 +34,6 @@ export const shipments = (id: string): Promise<ShipmentResponse[]> =>
   request<ShipmentResponse[]>({ path: path(id) + '/shipments' });
 export const ship = (id: string, data: CreateShipmentRequest): Promise<ShipmentResponse> =>
   request<ShipmentResponse>({ path: path(id) + '/shipments', method: 'POST', data });
+
+import type {CampaignReport,StoreCampaign} from '@saas/contracts';
+export const campaign=(data?:StoreCampaign):Promise<CampaignReport>=>request<CampaignReport>({path:base+'campaign',method:data?'PUT':'GET',data});

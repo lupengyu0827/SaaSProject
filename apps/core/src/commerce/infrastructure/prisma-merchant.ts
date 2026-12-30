@@ -1,3 +1,6 @@
+import type { VisitResponse } from '@saas/contracts';
+import type { StoreCampaign, CampaignReport, Offer } from '@saas/contracts';
+import { campaign, normalize, terms, uuid } from '../domain/campaign.js';
 import { ConflictException, ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import type { MerchantStore, StaffInput, MerchantOverview, StaffMember } from '@saas/contracts';
 import { hashPassword } from '../../auth/password-hasher.js';
@@ -11,6 +14,109 @@ function fields(value: Prisma.JsonValue): Prisma.JsonObject {
 }
 @Injectable()
 export class PrismaMerchant extends MerchantPort {
+  manage(tenantId: string, actor: string, input?: StoreCampaign): Promise<CampaignReport> {
+    return this.run(tenantId, actor, async (tx) => {
+      const settings = fields(
+        (await tx.tenant.findUniqueOrThrow({ where: { id: tenantId } })).settings,
+      );
+      let current = campaign(settings);
+      if (input !== undefined) {
+        const next = normalize(input);
+        if (current.revision !== next.revision)
+          throw new ConflictException('配置已更新，请重新加载');
+        const ids = [...new Set(next.storefront.groups.flatMap((g) => g.productIds))];
+        const cats = next.storefront.categories.map((g) => g.id);
+        if (
+          (await tx.product.count({
+            where: { tenantId, id: { in: ids }, deletedAt: null, status: 'active' },
+          })) !== ids.length ||
+          (await tx.category.count({
+            where: { tenantId, id: { in: cats }, deletedAt: null, status: 'active' },
+          })) !== cats.length ||
+          (await tx.adminUser.count({
+            where: {
+              tenantId,
+              id: { in: next.sellers },
+              status: 'active',
+              userRoles: { some: { role: { tenantId, code: staffRole } } },
+            },
+          })) !== next.sellers.length
+        )
+          throw new ConflictException('商品、分类或员工不可用');
+        next.revision++;
+        await tx.tenant.update({
+          where: { id: tenantId },
+          data: {
+            settings: {
+              ...settings,
+              campaign: JSON.parse(JSON.stringify(next)) as Prisma.InputJsonObject,
+            },
+          },
+        });
+        await record(tx, tenantId, actor, 'campaign.updated', tenantId, {
+          revision: next.revision,
+        });
+        current = next;
+      }
+      const visits = await tx.$queryRaw<
+        CampaignReport['visits']
+      >`SELECT p.name AS product,count(distinct v.customer_id)::int AS visitors,count(*)::int AS views FROM commerce.product_visits v JOIN commerce.products p ON p.id=v.product_id AND p.tenant_id=v.tenant_id WHERE v.tenant_id=${tenantId}::uuid GROUP BY p.id,p.name ORDER BY views DESC LIMIT 100`;
+      const sales = await tx.$queryRaw<
+        CampaignReport['sales']
+      >`SELECT operator_id AS id,(array_agg(operator_name ORDER BY confirmed_at DESC))[1] AS name,count(*)::int AS count,sum(display_price)::text AS amount FROM commerce.private_sale_receipts WHERE tenant_id=${tenantId}::uuid AND product_snapshot->>'sellerName' IS NOT NULL GROUP BY operator_id ORDER BY sum(display_price) DESC`;
+      return { ...current, visits, sales };
+    });
+  }
+  private async shopper(tx: Prisma.TransactionClient, tenantId: string, id: string): Promise<void> {
+    if (!(await tx.customer.count({ where: { tenantId, id, status: 'active' } })))
+      throw new ForbiddenException();
+  }
+  wallet(tenantId: string, customerId: string, id?: string): Promise<Offer[]> {
+    return this.run(tenantId, null, async (tx) => {
+      await this.shopper(tx, tenantId, customerId);
+      if (id !== undefined) {
+        const tenant = await tx.tenant.findUniqueOrThrow({ where: { id: tenantId } });
+        const offer = campaign(tenant.settings).storefront.offers.find((o) => o.id === id);
+        if (!offer || fields(tenant.settings).storeOpen === false)
+          throw new ConflictException('不可领取');
+        const added = await tx.couponClaim.createMany({
+          data: [{ tenantId, customerId, offerId: id, terms: { ...offer } }],
+          skipDuplicates: true,
+        });
+        if (added.count)
+          await record(
+            tx,
+            tenantId,
+            customerId,
+            'coupon.claimed',
+            customerId,
+            { offerId: id },
+            'customer',
+          );
+      }
+      return (
+        await tx.couponClaim.findMany({ where: { tenantId, customerId, orderId: null } })
+      ).map((c) => terms(c.terms as unknown as Offer));
+    });
+  }
+  visit(tenantId: string, customerId: string, id: string): Promise<VisitResponse> {
+    return this.run(tenantId, null, async (tx) => {
+      await this.shopper(tx, tenantId, customerId);
+      const productId = uuid(id);
+      if (
+        !(await tx.product.count({
+          where: { tenantId, id: productId, status: 'active', deletedAt: null },
+        }))
+      )
+        throw new ForbiddenException();
+      const minute = new Date(Math.floor(Date.now() / 60000) * 60000);
+      const result = await tx.productVisit.createMany({
+        data: [{ tenantId, customerId, productId, minute }],
+        skipDuplicates: true,
+      });
+      return { recorded: result.count > 0 };
+    });
+  }
   constructor(@Inject(PrismaService) private readonly db: PrismaService) {
     super();
   }
@@ -169,13 +275,14 @@ async function record(
   action: string,
   id: string,
   payload: Prisma.InputJsonObject,
+  actorType = 'merchant',
 ): Promise<void> {
   const kind = action.split('.')[0]!;
   await tx.auditLog.create({
     data: {
       tenantId,
       actorId,
-      actorType: 'merchant',
+      actorType,
       action,
       resourceType: kind,
       resourceId: id,

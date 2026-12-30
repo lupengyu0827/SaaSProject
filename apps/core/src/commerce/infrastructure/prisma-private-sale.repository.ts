@@ -1,3 +1,4 @@
+import {campaign} from "../domain/campaign.js";
 import type { PosSaleRequest } from '@saas/contracts';
 import { createHash, randomUUID } from 'node:crypto';
 
@@ -121,6 +122,7 @@ export class PrismaPrivateSaleRepository implements PrivateSaleRepository {
           select: { displayName: true },
         });
         if (!operator) return 'intent_not_active';
+ const isSeller=campaign((await tx.tenant.findUniqueOrThrow({where:{id:tenantId}})).settings).sellers.includes(actorId);
 
         const reservations = await tx.productReservation.findMany({
           where: { tenantId, productId, status: 'active' },
@@ -253,6 +255,7 @@ export class PrismaPrivateSaleRepository implements PrivateSaleRepository {
             displayPrice: pos?.amount ?? intent?.displayPrice ?? variant.price,
             paymentMethod: pos?.paymentMethod,
             productSnapshot: {
+ ...(isSeller?{sellerName:operator.displayName}:{}),
               name: intent?.productName ?? variant.product.name,
               code: intent?.productCode ?? variant.product.code,
             },
@@ -326,6 +329,7 @@ function receiptResponse(row: ReceiptRow): PrivateSaleReceiptResponse {
     consumerPhoneMasked: typeof consumer.phoneMasked === 'string' ? consumer.phoneMasked : null,
     operatorId: row.operatorId,
     operatorName: row.operatorName,
+ ...(typeof snapshot.sellerName==="string"?{sellerName:snapshot.sellerName}:{}),
     inventoryTransactionId: row.inventoryTransactionId.toString(),
     closedOtherIntentCount: row.closedOtherIntentCount,
     declaration: row.declaration,

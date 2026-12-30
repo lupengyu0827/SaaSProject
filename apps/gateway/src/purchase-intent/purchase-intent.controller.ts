@@ -1,3 +1,11 @@
+import type { VisitRequest, ClaimOfferRequest, VisitResponse } from '@saas/contracts';
+import type {
+  OrderResponse,
+  CouponCheckout,
+  StoreCampaign,
+  CampaignReport,
+  Offer,
+} from '@saas/contracts';
 import type { MerchantOverview, MerchantStore, StaffMember } from '@saas/contracts';
 import {
   Body,
@@ -43,6 +51,30 @@ import {
 export class MiniappPurchaseIntentController {
   constructor(@Inject(CoreProxyService) private readonly core: CoreProxyService) {}
 
+  @Post('visits')
+  visit(@Req() req: SaasRequest, @Body() input: VisitRequest): Promise<VisitResponse> {
+    return this.core.request('/visits', customerContext(req), { method: 'POST', body: input });
+  }
+  @Get('coupons')
+  @RequireFeature('orders.basic')
+  wallet(@Req() req: SaasRequest): Promise<Offer[]> {
+    return this.core.request('/coupons', customerContext(req));
+  }
+  @Post('coupons')
+  @RequireFeature('orders.basic')
+  claim(@Req() req: SaasRequest, @Body() input: ClaimOfferRequest): Promise<Offer[]> {
+    return this.core.request('/coupons', customerContext(req), { method: 'POST', body: input });
+  }
+  @Get('checkout') @RequireFeature('orders.basic') mine(
+    @Req() req: SaasRequest,
+  ): Promise<OrderResponse[]> {
+    return this.core.request('/checkout', customerContext(req));
+  }
+  @Post('checkout')
+  @RequireFeature('orders.basic')
+  checkout(@Req() req: SaasRequest, @Body() input: CouponCheckout): Promise<OrderResponse> {
+    return this.core.request('/checkout', customerContext(req), { method: 'POST', body: input });
+  }
   @Post()
   @ApiOperation({
     summary: '创建联系购买意向',
@@ -74,6 +106,16 @@ export class MiniappPurchaseIntentController {
 export class MerchantPurchaseIntentController {
   constructor(@Inject(CoreProxyService) private readonly core: CoreProxyService) {}
 
+  @Get('campaign')
+  @RequirePermission('tenant.settings')
+  campaign(@Req() req: SaasRequest): Promise<CampaignReport> {
+    return this.core.request('/campaign', merchantContext(req));
+  }
+  @Put('campaign')
+  @RequirePermission('tenant.settings')
+  publish(@Req() req: SaasRequest, @Body() input: StoreCampaign): Promise<CampaignReport> {
+    return this.core.request('/campaign', merchantContext(req), { method: 'PUT', body: input });
+  }
   @Get('store-contact')
   @RequirePermission('tenant.settings')
   getContact(@Req() req: SaasRequest): Promise<StoreContactProfileResponse | null> {

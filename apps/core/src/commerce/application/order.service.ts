@@ -1,3 +1,6 @@
+import { calculateCoupon, redeem, retryCheckout } from '../infrastructure/coupon.js';
+import { uuid } from '../domain/campaign.js';
+import type { CouponCheckout } from '@saas/contracts';
 import { createHash, randomUUID } from 'node:crypto';
 
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
@@ -30,16 +33,48 @@ type VariantSnapshot = ProductVariant & { product: Product };
 export class OrderService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
+  checkout(tenantId: string, actorId: string, data: CouponCheckout): Promise<OrderResponse> {
+    if (
+      !data ||
+      typeof data.address !== 'string' ||
+      !data.address.trim() ||
+      data.address.length > 300 ||
+      typeof data.offerId !== 'string' ||
+      !data.offerId ||
+      typeof data.expectedTotal !== 'string' ||
+      typeof data.idempotencyKey !== 'string' ||
+      !/^[-\w]{8,48}$/.test(data.idempotencyKey) ||
+      !Array.isArray(data.variantIds) ||
+      data.variantIds.length > 50
+    )
+      throw new ConflictException('结算参数无效');
+    return retryCheckout(() =>
+      this.create(
+        tenantId,
+        actorId,
+        {
+          idempotencyKey: 'coupon:' + actorId + ':' + data.idempotencyKey,
+          customer: { customerId: actorId, offerId: data.offerId },
+          shippingAddress: { address: data.address.trim() },
+          items: data.variantIds.map((v) => ({ variantId: uuid(v), quantity: 1 })),
+        },
+        data,
+      ),
+    );
+  }
   async create(
     tenantId: string,
     actorId: string,
     input: CreateOrderRequest,
+    checkout?: CouponCheckout,
   ): Promise<OrderResponse> {
     assertCreateOrder(input);
     assertMoney(input.shippingFee ?? '0', 'shippingFee');
     assertMoney(input.discount ?? '0', 'discount');
     const orderId = randomUUID();
-    const requestFingerprint = createHash('sha256').update(JSON.stringify(input)).digest('hex');
+    const requestFingerprint = createHash('sha256')
+      .update(JSON.stringify(checkout ? [input, checkout.expectedTotal] : input))
+      .digest('hex');
     const orderNo = `O${Date.now()}${orderId.replaceAll('-', '').slice(0, 8).toUpperCase()}`;
     const variantIds = input.items.map((item) => item.variantId).sort();
     const configuredTimeout = Number(process.env.ORDER_PAYMENT_TIMEOUT_MINUTES ?? 30);
@@ -64,7 +99,12 @@ export class OrderService {
 
         for (const variantId of variantIds) await this.lock(tx, `${tenantId}:${variantId}`);
         const variants = await tx.productVariant.findMany({
-          where: { tenantId, id: { in: variantIds }, product: { status: 'active' } },
+          where: {
+            tenantId,
+            id: { in: variantIds },
+            deletedAt: null,
+            product: { tenantId, deletedAt: null, status: 'active' },
+          },
           include: { product: true },
         });
         if (variants.length !== input.items.length)
@@ -87,7 +127,9 @@ export class OrderService {
           const variant = byId.get(item.variantId) as VariantSnapshot;
           return sum.plus(variant.price.mul(item.quantity));
         }, new Prisma.Decimal(0));
-        const discount = new Prisma.Decimal(input.discount ?? '0');
+        const discount = checkout
+          ? await calculateCoupon(tx, tenantId, actorId, checkout, subtotal)
+          : new Prisma.Decimal(input.discount ?? '0');
         const shippingFee = new Prisma.Decimal(input.shippingFee ?? '0');
         const total = subtotal.minus(discount).plus(shippingFee);
         if (total.isNegative()) throw new ConflictException('Order total cannot be negative');
@@ -138,12 +180,29 @@ export class OrderService {
             operatorId: actorId,
           })),
         });
+        if (checkout) await redeem(tx, tenantId, actorId, checkout.offerId, orderId);
         return this.response(order);
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 10_000 },
     );
   }
 
+  async mine(tenantId: string, customerId: string): Promise<OrderResponse[]> {
+    return this.prisma.$transaction(async (tx) => {
+      await this.setTenant(tx, tenantId);
+      const rows = await tx.order.findMany({
+        where: {
+          tenantId,
+          createdBy: customerId,
+          customer: { path: ['customerId'], equals: customerId },
+        },
+        include: { items: true },
+        orderBy: { createdAt: 'desc' },
+        take: 100,
+      });
+      return rows.map((row) => this.response(row));
+    });
+  }
   async get(tenantId: string, id: string): Promise<OrderResponse> {
     return this.prisma.$transaction(async (tx) => {
       await this.setTenant(tx, tenantId);
@@ -204,6 +263,10 @@ export class OrderService {
             operatorId: actorId,
           })),
         });
+        await tx.couponClaim.updateMany({
+          where: { tenantId, orderId: id },
+          data: { orderId: null },
+        });
         return this.response(
           await tx.order.update({
             where: { id: order.id },
@@ -258,6 +321,10 @@ export class OrderService {
           data: { status: 'expired', expiredAt: now },
         });
         if (updated.count !== 1) return false;
+        await tx.couponClaim.updateMany({
+          where: { tenantId, orderId: id },
+          data: { orderId: null },
+        });
         await tx.inventoryTransaction.createMany({
           data: order.items.map((item) => ({
             tenantId,

@@ -17,7 +17,7 @@ export class PublicStoreService {
     @Inject(PublicTenantResolverService)
     private readonly tenants: PublicTenantResolverService,
     @Inject(ProductService) private readonly products: ProductService,
-    @Inject(PublicCategories) private readonly categories: Pick<PublicCategories, 'list'>,
+    @Inject(PublicCategories) private readonly categories: Pick<PublicCategories, 'list'> & Partial<Pick<PublicCategories,'storefront'>>,
   ) {}
   async listCategories(storeCode: string): Promise<PublicStoreCategoryResponse[]> {
     const store = await this.tenants.resolve(storeCode);
@@ -29,6 +29,7 @@ export class PublicStoreService {
     return {
       storeCode: store.storeCode,
       name: store.name,
+      storefront:await this.categories.storefront?.(store.tenantId),
       ...(store.open===false?{open:false}:{}),
       logoUrl: store.logoUrl,
       theme: { key: store.themeKey },

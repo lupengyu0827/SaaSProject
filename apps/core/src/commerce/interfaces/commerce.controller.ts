@@ -1,4 +1,12 @@
-import type { MerchantOverview, MerchantStore, PosSaleRequest, StaffInput, StaffMember } from '@saas/contracts';
+import type { VisitRequest, ClaimOfferRequest, VisitResponse } from '@saas/contracts';
+import type { CouponCheckout, StoreCampaign, CampaignReport, Offer } from '@saas/contracts';
+import type {
+  MerchantOverview,
+  MerchantStore,
+  PosSaleRequest,
+  StaffInput,
+  StaffMember,
+} from '@saas/contracts';
 import {
   Body,
   Controller,
@@ -134,7 +142,7 @@ import { ProductIntakeService } from '../application/product-intake.service.js';
 import { ProductRestockService } from '../application/product-restock.service.js';
 import { CartService } from '../application/cart.service.js';
 import { PurchaseIntentService } from '../application/purchase-intent.service.js';
-import {MerchantPort} from '../domain/ports/merchant.port.js';
+import { MerchantPort } from '../domain/ports/merchant.port.js';
 import { PrivateSaleService } from '../application/private-sale.service.js';
 
 @Controller('internal/commerce')
@@ -166,11 +174,26 @@ export class CommerceController {
     private readonly cart: CartService,
     @Inject(PurchaseIntentService)
     private readonly purchaseIntents: PurchaseIntentService,
-    @Inject(MerchantPort) private readonly merchant:MerchantPort,
+    @Inject(MerchantPort) private readonly merchant: MerchantPort,
     @Inject(PrivateSaleService)
     private readonly privateSales: PrivateSaleService,
   ) {}
 
+  @Get('campaign')
+  campaign(
+    @Headers('x-tenant-id') t: string,
+    @Headers('x-actor-id') a: string,
+  ): Promise<CampaignReport> {
+    return this.merchant.manage(t, a);
+  }
+  @Put('campaign')
+  publish(
+    @Headers('x-tenant-id') t: string,
+    @Headers('x-actor-id') a: string,
+    @Body() input: StoreCampaign,
+  ): Promise<CampaignReport> {
+    return this.merchant.manage(t, a, input);
+  }
   @Get('store-contact')
   getStoreContact(
     @Headers('x-tenant-id') tenantId: string,
@@ -196,6 +219,40 @@ export class CommerceController {
     return this.purchaseIntents.create(tenantId, customerId, input);
   }
 
+  @Post('visits')
+  visit(
+    @Headers('x-tenant-id') t: string,
+    @Headers('x-actor-id') a: string,
+    @Body() input: VisitRequest,
+  ): Promise<VisitResponse> {
+    return this.merchant.visit(t, a, input?.productId);
+  }
+  @Get('coupons')
+  wallet(@Headers('x-tenant-id') t: string, @Headers('x-actor-id') a: string): Promise<Offer[]> {
+    return this.merchant.wallet(t, a);
+  }
+  @Post('coupons')
+  claim(
+    @Headers('x-tenant-id') t: string,
+    @Headers('x-actor-id') a: string,
+    @Body() input: ClaimOfferRequest,
+  ): Promise<Offer[]> {
+    return this.merchant.wallet(t, a, input?.offerId ?? '');
+  }
+  @Get('checkout') mine(
+    @Headers('x-tenant-id') t: string,
+    @Headers('x-actor-id') a: string,
+  ): Promise<OrderResponse[]> {
+    return this.orders.mine(t, a);
+  }
+  @Post('checkout')
+  checkout(
+    @Headers('x-tenant-id') t: string,
+    @Headers('x-actor-id') a: string,
+    @Body() input: CouponCheckout,
+  ): Promise<OrderResponse> {
+    return this.orders.checkout(t, a, input);
+  }
   @Get('purchase-intents/customer')
   listCustomerPurchaseIntents(
     @Headers('x-tenant-id') tenantId: string,
@@ -856,7 +913,7 @@ export class CommerceController {
   @Patch('variants/:id')
   updateVariant(
     @Headers('x-tenant-id') tenantId: string,
-    @Headers('x-actor-id') actorId:string,
+    @Headers('x-actor-id') actorId: string,
     @Param('id') variantId: string,
     @Body() input: UpdateProductVariantRequest,
   ): Promise<ProductVariantResponse> {

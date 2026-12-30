@@ -1,3 +1,4 @@
+import { storefrontAssetId } from '@saas/contracts';
 import { ConflictException } from '@nestjs/common';
 import type { StoreCampaign, Offer } from '@saas/contracts';
 function check(ok: unknown): asserts ok {
@@ -9,7 +10,7 @@ function str(x: string, max = 100): string {
 }
 function url(x: string): string {
   const v = str(x, 1024);
-  check(!v || /^https:\/\/[^\s]+$/i.test(v));
+  check(!v || storefrontAssetId(v) || /^https:\/\/[^\s]+$/i.test(v));
   return v;
 }
 function flag(x: boolean): boolean {

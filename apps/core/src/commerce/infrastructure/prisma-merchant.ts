@@ -1,3 +1,4 @@
+import { storefrontAssetId } from '@saas/contracts';
 import type { VisitResponse } from '@saas/contracts';
 import type { StoreCampaign, CampaignReport, Offer } from '@saas/contracts';
 import { campaign, normalize, terms, uuid } from '../domain/campaign.js';
@@ -43,6 +44,35 @@ export class PrismaMerchant extends MerchantPort {
           })) !== next.sellers.length
         )
           throw new ConflictException('商品、分类或员工不可用');
+        const images = (store: StoreCampaign['storefront']) => [
+          ...new Set(
+            [store.banner, store.shareImage, ...store.categories.map((c) => c.icon)].flatMap(
+              (value) => storefrontAssetId(value) ?? [],
+            ),
+          ),
+        ];
+        const assets = images(next.storefront);
+        const removed = images(current.storefront).filter((id) => !assets.includes(id));
+        if (assets.length) {
+          const attached = await tx.mediaAsset.updateMany({
+            where: {
+              tenantId,
+              purpose: 'storefront',
+              id: { in: assets },
+              deletedAt: null,
+              mimeType: { startsWith: 'image/' },
+              status: { in: ['temporary', 'attached'] },
+            },
+            data: { status: 'attached' },
+          });
+          if (attached.count !== assets.length)
+            throw new ConflictException('店铺图片不可用，请重新上传');
+        }
+        if (removed.length)
+          await tx.mediaAsset.updateMany({
+            where: { tenantId, purpose: 'storefront', id: { in: removed }, status: 'attached' },
+            data: { status: 'temporary' },
+          });
         next.revision++;
         await tx.tenant.update({
           where: { id: tenantId },

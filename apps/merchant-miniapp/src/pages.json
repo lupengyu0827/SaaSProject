@@ -243,7 +243,7 @@
   },
   "tabBar": {
     "color": "#706E6B",
-    "selectedColor": "#D4A359",
+    "selectedColor": "#AD792F",
     "backgroundColor": "#FFFFFF",
     "borderStyle": "white",
     "list": [

@@ -13,5 +13,11 @@
       "minified": true
     },
     "usingComponents": true
+  },
+  "h5": {
+    "publicPath": "/h5-merchant/",
+    "router": {
+      "base": "/h5-merchant/"
+    }
   }
 }

@@ -11,7 +11,7 @@ import { useMerchantSessionStore } from '../../stores/use-merchant-session-store
 const { themeClass } = useAppTheme();
 const sessionStore = useMerchantSessionStore();
 const loading = ref(true);
-const statusBarHeight = uni.getSystemInfoSync().statusBarHeight ?? 20;
+const statusBarHeight = (uni.getSystemInfoSync().statusBarHeight ?? 20) + 16;
 
 const merchantName = ref('店铺成员');
 const storeName = ref('当前店铺');
@@ -239,7 +239,7 @@ onPullDownRefresh(async () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 88rpx;
+  height: 120rpx;
   padding: 0 32rpx;
 }
 .store-switch {

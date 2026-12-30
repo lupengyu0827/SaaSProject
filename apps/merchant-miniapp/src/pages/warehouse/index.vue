@@ -3,7 +3,7 @@
 import { useAppTheme } from '../../composables/use-app-theme';
 
 const { themeClass } = useAppTheme();
-const statusBarHeight = uni.getSystemInfoSync().statusBarHeight ?? 20;
+const statusBarHeight = (uni.getSystemInfoSync().statusBarHeight ?? 20) + 16;
 
 const sources = [
   {
@@ -73,7 +73,7 @@ function openSource(route: string): void {
 .nav {
   display: flex;
   align-items: flex-end;
-  height: 88rpx;
+  height: 120rpx;
   padding: 0 32rpx 16rpx;
 }
 .nav-title {
@@ -117,7 +117,7 @@ function openSource(route: string): void {
 .source-icon {
   display: flex;
   width: 88rpx;
-  height: 88rpx;
+  height: 120rpx;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;

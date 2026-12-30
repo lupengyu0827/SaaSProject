@@ -7,7 +7,7 @@ import { useMediaResolver } from '../../composables/use-media-resolver';
 import { useAppTheme } from '../../composables/use-app-theme';
 const { themeClass } = useAppTheme();
 const { resolve, srcOf, fallback } = useMediaResolver();
-const top = (uni.getSystemInfoSync().statusBarHeight ?? 20) + 16;
+const top = ((uni.getSystemInfoSync().statusBarHeight ?? 20) + 16) + 16;
 const list = ref<ProductResponse[]>([]),
   categories = ref<CategoryResponse[]>([]),
   keyword = ref(''),

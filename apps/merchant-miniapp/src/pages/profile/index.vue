@@ -10,7 +10,7 @@ import { useMerchantSessionStore } from '../../stores/use-merchant-session-store
 
 const { themeClass } = useAppTheme();
 const sessionStore = useMerchantSessionStore();
-const statusBarHeight = uni.getSystemInfoSync().statusBarHeight ?? 20;
+const statusBarHeight = ((uni.getSystemInfoSync().statusBarHeight ?? 20) + 16) + 16;
 
 const storeName = ref('当前店铺');
 const merchantName = computed(() => sessionStore.currentMerchant?.displayName ?? '店铺成员');
@@ -21,24 +21,13 @@ interface MenuItem {
 }
 const menuGroups = computed<{ title: string; items: MenuItem[] }[]>(() => [
   {
-    title: '经营',
+    title: '店铺',
     items: [
-      { label: '商品管理', route: '/pages/products/index' },
-      { label: '商品图片上传', route: '/pages/media/upload' },
+      { label: '店铺运营（分组/装修/优惠券/热搜/分享/足迹）', route: '/pages/profile/campaign' },
+      { label: '店铺设置', route: '/pages/profile/contact-settings' },
+      { label: '员工管理', route: '/pages/profile/staff' },
     ],
   },
-  ...(sessionStore.currentMerchant?.actorType === 'merchant_owner'
-    ? [
-        {
-          title: '账户',
-          items: [
-            { label: '店铺设置', route: '/pages/profile/contact-settings' },
-            { label: '店铺运营', route: '/pages/profile/campaign' },
-            { label: '员工管理', route: '/pages/profile/staff' },
-          ],
-        },
-      ]
-    : []),
 ]);
 
 function handleMenu(item: MenuItem) {
@@ -122,7 +111,7 @@ async function refreshSession() {
 .nav {
   display: flex;
   align-items: flex-end;
-  height: 88rpx;
+  height: 120rpx;
   padding: 0 32rpx 16rpx;
 }
 .nav-title {

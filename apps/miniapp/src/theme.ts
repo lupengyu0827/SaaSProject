@@ -3,7 +3,7 @@ import { ref, type Ref } from 'vue';
 
 export const themes = {
   light: {
-    '--theme-background': '#F5F0E8',
+    '--theme-background': '#FFFFFF',
     '--theme-surface': '#FFFFFF',
     '--theme-text': '#1A1614',
     '--theme-primary': '#B8935E',

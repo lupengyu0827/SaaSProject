@@ -1,6 +1,5 @@
 {
   "pages": [
-    {"path":"pages/products/categories","style":{"navigationBarTitleText":"分类管理"}},
     {
       "path": "pages/auth/login",
       "style": {
@@ -8,6 +7,7 @@
         "backgroundColor": "#FAF8F5"
       }
     },
+    {"path":"pages/products/categories","style":{"navigationBarTitleText":"分类管理"}},
     {
       "path": "pages/workbench/index",
       "style": {

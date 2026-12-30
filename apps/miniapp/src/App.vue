@@ -27,6 +27,12 @@ button {
 
 <style>
 @import './styles/icons.css';
+page::-webkit-scrollbar,
+scroll-view::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
 
 page {
   --theme-ink: #1a1614;
@@ -34,7 +40,7 @@ page {
   --theme-taupe: #8b7e74;
   --theme-white: #ffffff;
   --theme-cream: #f5f0e8;
-  --theme-background: #f5f0e8;
+  --theme-background: #ffffff;
   --theme-text: #1a1614;
   --theme-surface: #ffffff;
   --theme-primary: #b8935e;

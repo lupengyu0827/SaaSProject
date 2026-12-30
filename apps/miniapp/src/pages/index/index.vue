@@ -3,7 +3,8 @@ import { syncTab } from '../../utils/tab-bar';
 import AppIcon from '../../components/AppIcon.vue';
 import { usePalette } from '../../theme';
 import { computed } from 'vue';
-import { onShow } from '@dcloudio/uni-app';
+import { getCurrentStoreCode } from '../../config/runtime';
+import { onLoad, onShow } from '@dcloudio/uni-app';
 import { formatCurrency } from '../../utils/product-view';
 
 import { ref } from 'vue';
@@ -17,15 +18,14 @@ import {
   useStoreName,
 } from '../../utils/catalog';
 import { useSafeArea } from '../../composables/use-safe-area';
-const { products, load, loading, error, retry, hasMore, more } = useCatalog(undefined, 10);
+const { products, load, loading, error, hasMore, more } = useCatalog(undefined, 10);
 const statusBar = useSafeArea().statusBarHeight + 8;
 const brand = useStoreName();
-const coverFailed = ref(false);
-const cover = computed(() =>
-  coverFailed.value
-    ? ''
-    : products.value[0]?.imageUrl ||
-      (import.meta.env.VITE_USE_MOCK_DATA === 'true' ? '/static/demo/hero.jpg' : ''),
+const failedCover = ref(false);
+const cover = computed(
+  () =>
+    (failedCover.value ? '' : products.value.find((item) => item.imageUrl)?.imageUrl) ||
+    '/static/demo/hero.jpg',
 );
 const { categories, refreshCategories, failed } = useCategories();
 const sections = computed(() => {
@@ -41,11 +41,21 @@ function collection() {
   void uni.navigateTo({ url: '/pages/collection/index' });
 }
 async function refresh() {
-  coverFailed.value = false;
+  failedCover.value = false;
+  const code = getCurrentStoreCode();
   await Promise.all([load(), refreshCategories()]);
+  if (code !== getCurrentStoreCode()) await refreshCategories();
 }
+let firstShow = true;
+onLoad(() => {
+  void refresh();
+});
 onShow(() => {
   syncTab(0);
+  if (firstShow) {
+    firstShow = false;
+    return;
+  }
   void refresh();
 });
 onPullDownRefresh(async () => {
@@ -58,13 +68,7 @@ const palette = usePalette();
 <template>
   <view :style="palette" class="home">
     <view class="hero">
-      <image
-        v-if="cover"
-        class="cover" webp
-        :src="cover"
-        mode="aspectFill"
-        @error="coverFailed = true"
-      />
+      <image class="cover" webp :src="cover" mode="aspectFill" @error="failedCover = true" />
       <view class="veil" />
       <view class="mast row" :style="{ paddingTop: statusBar + 'px' }">
         <text class="font-serif-display">{{ brand }}</text>
@@ -80,7 +84,7 @@ const palette = usePalette();
       </view>
     </view>
     <view class="edition">
-      <scroll-view scroll-x class="tabs">
+      <scroll-view enhanced :show-scrollbar="false" scroll-x class="tabs">
         <text class="tab active" @click="openCategory('')">新品上市</text>
         <text v-if="failed" class="tab" @click="refreshCategories">重试分类</text>
         <text v-for="item in categories" :key="item.id" class="tab" @click="openCategory(item.id)">
@@ -97,7 +101,7 @@ const palette = usePalette();
           <AppIcon name="arrow-right-line" />
         </view>
       </view>
-      <view v-if="!products.length" class="state-box" @click="retry">
+      <view v-if="!products.length" class="state-box" @click="refresh">
         {{ loading ? '加载中…' : error || '暂无在售商品' }} · 点击刷新
       </view>
       <template v-for="(section, sectionIndex) in sections" :key="sectionIndex">
@@ -114,7 +118,7 @@ const palette = usePalette();
                 class="product-img"
                 :src="item.imageUrl"
                 mode="aspectFill"
-                lazy-load webp
+                webp
                 @error="item.imageUrl = ''"
               />
               <view v-else class="img-placeholder">{{ item.name[0] }}</view>
@@ -126,7 +130,7 @@ const palette = usePalette();
         <template v-if="sectionIndex === 0">
           <text class="eyebrow">Just Arrived</text>
           <text class="title">本季新作</text>
-          <scroll-view scroll-x class="arrivals">
+          <scroll-view enhanced :show-scrollbar="false" scroll-x class="arrivals">
             <view
               v-for="item in arrivals"
               :key="item.id"
@@ -139,7 +143,8 @@ const palette = usePalette();
                   class="product-img"
                   :src="item.imageUrl"
                   mode="aspectFill"
-                  lazy-load webp
+                  lazy-load
+                  webp
                   @error="item.imageUrl = ''"
                 />
                 <view v-else class="img-placeholder">{{ item.name[0] }}</view>
@@ -164,8 +169,8 @@ const palette = usePalette();
   background: var(--theme-background);
 }
 .hero {
-  height: 74vh;
-  min-height: 840rpx;
+  height: 44vh;
+  min-height: 530rpx;
   position: relative;
   background: linear-gradient(
     135deg,
@@ -205,13 +210,13 @@ const palette = usePalette();
 .headline {
   position: absolute;
   left: 52rpx;
-  bottom: 164rpx;
+  bottom: 100rpx;
 }
 .headline .eyebrow {
   color: var(--theme-cream);
 }
 .hero-title {
-  font-size: 92rpx;
+  font-size: 68rpx;
   letter-spacing: 14rpx;
   margin: 12rpx 0 36rpx;
 }
@@ -230,8 +235,11 @@ const palette = usePalette();
   background: var(--theme-background);
   padding: 32rpx 44rpx 96rpx;
 }
+.state-box {
+  padding: 24rpx 0;
+}
 .heading {
-  margin-top: 72rpx;
+  margin: 28rpx 0;
 }
 .heading .title {
   margin-bottom: 0;
@@ -241,7 +249,7 @@ const palette = usePalette();
   margin-bottom: 100rpx;
 }
 .product-card:nth-child(even) {
-  margin-top: 112rpx;
+  margin-top: 36rpx;
 }
 .product-card:nth-child(odd) .product-cover {
   height: 510rpx;

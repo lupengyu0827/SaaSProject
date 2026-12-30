@@ -18,6 +18,7 @@
     {
       "path": "pages/category/index",
       "style": {
+        "navigationStyle": "custom",
         "navigationBarTitleText": "选物"
       }
     },
@@ -81,8 +82,8 @@
   "globalStyle": {
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "精选好物",
-    "navigationBarBackgroundColor": "#F5F0E8",
-    "backgroundColor": "#F5F0E8"
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "backgroundColor": "#FFFFFF"
   },
   "tabBar": {
     "color": "#706E6B",

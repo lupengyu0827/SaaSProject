@@ -68,20 +68,26 @@ export function useCatalog(category?: Ref<string>, pageSize = 20): Catalog {
   let page = 0;
   let version = 0;
   let query = '';
+  let scope = '';
+  let retryAppend = false;
   async function load(keyword = '', append = false): Promise<void> {
     const request = ++version;
     const code = getCurrentStoreCode();
     query = keyword;
     error.value = '';
     loading.value = true;
-    if (!append) {
+    const nextScope = JSON.stringify([code, category?.value, keyword]);
+    if (scope !== nextScope) {
+      scope = nextScope;
+      append = false;
       products.value = [];
       total.value = 0;
       page = 0;
     }
+    retryAppend = append;
     try {
       const data = await listActiveProducts({
-        page: page + 1,
+        page: append ? page + 1 : 1,
         pageSize,
         categoryId: category?.value || undefined,
         keyword: keyword || undefined,
@@ -89,7 +95,8 @@ export function useCatalog(category?: Ref<string>, pageSize = 20): Catalog {
         sortOrder: 'desc',
       });
       if (request !== version || code !== getCurrentStoreCode()) return;
-      products.value.push(...data.list.map(card));
+      const rows = data.list.map(card);
+      products.value = append ? products.value.concat(rows) : rows;
       total.value = data.list.length ? data.total : products.value.length;
       page = data.page;
     } catch (e) {
@@ -105,10 +112,11 @@ export function useCatalog(category?: Ref<string>, pageSize = 20): Catalog {
     }
   }
   async function more(): Promise<void> {
+    if (error.value && !loading.value) return retry();
     if (hasMore.value && !loading.value) return load(query, true);
   }
   function retry(): Promise<void> {
-    return load(query, page > 0);
+    return load(query, retryAppend);
   }
   onReachBottom(more);
   return { products, loading, error, total, hasMore, load, more, retry };
@@ -122,11 +130,13 @@ export function useCategories(): {
   const categories = ref<Awaited<ReturnType<typeof listPublicCategories>>>([]);
   const failed = ref(false);
   let version = 0;
+  let store: string | null = null;
   async function refreshCategories(): Promise<void> {
     const current = ++version;
     const code = getCurrentStoreCode();
     failed.value = false;
-    categories.value = [];
+    if (store !== code) categories.value = [];
+    store = code;
     if (!code) return;
     try {
       const rows = await listPublicCategories(code);

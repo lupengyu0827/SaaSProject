@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSafeArea } from '../../composables/use-safe-area';
 import { syncTab } from '../../utils/tab-bar';
 import AppIcon from '../../components/AppIcon.vue';
 import { usePalette } from '../../theme';
@@ -38,11 +39,26 @@ onShow(() => {
   void bootstrap();
 });
 
+const { statusBarHeight, navigationBarHeight } = useSafeArea();
+const top = statusBarHeight + navigationBarHeight;
 const palette = usePalette();
 </script>
 <template>
   <view :style="palette" class="catalog">
-    <scroll-view scroll-y class="rail">
+    <view
+      class="nav"
+      :style="{ paddingTop: statusBarHeight + 'px', lineHeight: navigationBarHeight + 'px' }"
+    >
+      选物
+    </view>
+    <view :style="{ height: top + 'px' }" />
+    <scroll-view
+      enhanced
+      :show-scrollbar="false"
+      scroll-y
+      class="rail"
+      :style="{ top: top + 'px' }"
+    >
       <view
         v-for="group in groups"
         :key="group.id"
@@ -68,7 +84,8 @@ const palette = usePalette();
             :src="item.imageUrl"
             mode="aspectFill"
             class="product-img"
-            lazy-load webp
+            lazy-load
+            webp
             @error="item.imageUrl = ''"
           />
           <view v-else class="img-placeholder">{{ item.name[0] }}</view>
@@ -85,6 +102,15 @@ const palette = usePalette();
   </view>
 </template>
 <style scoped>
+.nav {
+  position: fixed;
+  top: 0;
+  width: 100%;
+  text-align: center;
+  background: var(--theme-background);
+  z-index: 2;
+  font-size: 34rpx;
+}
 .catalog {
   min-height: 100vh;
   color: var(--theme-text);
@@ -93,7 +119,6 @@ const palette = usePalette();
 .rail {
   position: fixed;
   width: 164rpx;
-  height: 100vh;
   background: var(--theme-background);
   border-right: 1rpx solid var(--line, rgba(44, 36, 32, 0.1));
 }
@@ -122,7 +147,8 @@ const palette = usePalette();
   height: 590rpx;
 }
 .rail {
-  height: calc(100vh - 220rpx - env(safe-area-inset-bottom));
+  bottom: calc(220rpx + env(safe-area-inset-bottom));
+  height: auto;
 }
 .collection {
   padding-bottom: calc(220rpx + env(safe-area-inset-bottom));

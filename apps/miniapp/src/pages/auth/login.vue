@@ -194,7 +194,7 @@ onLoad((query) => {
       </view>
     </view>
 
-    <scroll-view class="login-scroll" scroll-y>
+    <scroll-view enhanced :show-scrollbar="false" class="login-scroll" scroll-y>
       <view class="login-content">
         <view class="brand-lockup">
           <view class="brand-seal"><text>✓</text></view>

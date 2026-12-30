@@ -1,5 +1,5 @@
 /** 媒体上传契约：商品、回收、售后凭证和店铺素材共享。 */
-export type MediaPurpose = 'product' | 'recycling' | 'after_sale' | 'store_branding' | 'receipt';
+export type MediaPurpose = 'product' | 'recycling' | 'after_sale' | 'store_branding' | 'storefront' | 'receipt';
 export type MediaMimeType = 'image/jpeg' | 'image/png' | 'image/webp' | 'video/mp4';
 export type MediaUploadStatus = 'initiated' | 'uploaded' | 'confirmed' | 'expired' | 'canceled';
 export type MediaAssetStatus = 'temporary' | 'attached' | 'deleted';
@@ -76,4 +76,9 @@ export interface MediaAdminListResponse {
   total: number;
   page: number;
   pageSize: number;
+}
+
+/** 店铺装修配置保留旧 HTTPS 链接，新素材使用租户内引用。 */
+export function storefrontAssetId(value: string): string | undefined {
+  return /^storefront:([a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12})$/.exec(value)?.[1];
 }

@@ -4,6 +4,62 @@ import type { CampaignReport, StaffMember, ProductResponse } from '@saas/contrac
 import { campaign, staff } from '../../api/modules/merchant.api';
 import { listProducts, listCategories } from '../../api/modules/product.api';
 import { useAppTheme } from '../../composables/use-app-theme';
+import StoreImage from '../../components/StoreImage.vue';
+import {
+  createMediaUploadSession,
+  uploadMediaFile,
+  confirmMediaUpload,
+} from '../../api/modules/media.api';
+import { inferMimeType } from '../../utils/media-url';
+const local = ref<Record<string, string>>({});
+const uploading = ref(false);
+function choose(field: 'banner' | 'shareImage' | 'icon', categoryId?: string) {
+  if (uploading.value || busy.value) return;
+  uploading.value = true;
+  error.value = '';
+  uni.chooseImage({
+    count: 1,
+    sizeType: ['original'],
+    success: async (result) => {
+      try {
+        const file = Array.isArray(result.tempFiles) ? result.tempFiles[0] : result.tempFiles;
+        const path =
+          typeof result.tempFilePaths === 'string' ? result.tempFilePaths : result.tempFilePaths[0];
+        if (!file || !path) throw new Error('未获取到图片');
+        const filename = ('name' in file && file.name) || path.split('/').pop() || 'store.jpg';
+        const session = await createMediaUploadSession({
+          purpose: 'storefront',
+          fileName: filename,
+          mimeType: inferMimeType(filename),
+          sizeBytes: file.size,
+        });
+        void uni.showLoading({ title: '正在上传', mask: true });
+        await uploadMediaFile(session, path, (progress) => {
+          void uni.showLoading({ title: '上传 ' + progress + '%', mask: true });
+        }).result;
+        const asset = await confirmMediaUpload(session.id);
+        const value = 'storefront:' + asset.id;
+        const store = s.value;
+        if (!store) return;
+        local.value[value] = path;
+        if (field === 'icon') {
+          const item = store.categories.find((c) => c.id === categoryId);
+          if (item) item.icon = value;
+        } else store[field] = value;
+      } catch (e) {
+        error.value = e instanceof Error ? e.message : '图片上传失败';
+      } finally {
+        uploading.value = false;
+        uni.hideLoading();
+        if (error.value) void uni.showToast({ title: error.value, icon: 'none' });
+      }
+    },
+    fail: (e: { errMsg: string }) => {
+      uploading.value = false;
+      if (!e.errMsg.includes('cancel')) void uni.showToast({ title: '无法选择图片', icon: 'none' });
+    },
+  });
+}
 const { themeClass } = useAppTheme();
 const report = ref<CampaignReport>(),
   s = computed(() => report.value?.storefront);
@@ -21,15 +77,19 @@ function toggle(ids: string[], id: string) {
   if (i < 0) ids.push(id);
   else ids.splice(i, 1);
 }
-function up(i: number) {
+function switchTab(i: number) {
+  tab.value = i;
+  void uni.pageScrollTo({ scrollTop: 0, duration: 0 });
+}
+function move(i: number, step: number) {
   const rows = s.value?.categories;
-  if (rows && i > 0) rows.splice(i - 1, 0, ...rows.splice(i, 1));
+  if (rows?.[i + step]) rows.splice(i + step, 0, ...rows.splice(i, 1));
 }
 function addOffer() {
   s.value?.offers.push({ id: Date.now().toString(36), kind: 'fixed', minimum: '0', value: '' });
 }
 async function run(save = false) {
-  if (busy.value) return;
+  if (busy.value || uploading.value) return;
   busy.value = true;
   error.value = '';
   try {
@@ -46,7 +106,7 @@ async function run(save = false) {
       const [data, users, cats] = await Promise.all([campaign(), staff(), listCategories()]);
       people.value = users.filter((u) => u.status === 'active');
       data.sellers = data.sellers.filter((id) => people.value.some((p) => p.id === id));
-      const active = cats.filter((c) => c.status === 'active');
+      const active = cats.filter((c) => c.status === 'active' && !c.deletedAt);
       names.value = Object.fromEntries(active.map((c) => [c.id, c.name]));
       const rows = data.storefront.categories.filter((c) => names.value[c.id]);
       for (const c of active)
@@ -76,45 +136,91 @@ onMounted(() => run());
 </script>
 <template>
   <view class="desk" :class="themeClass">
-    <view v-if="error" @click="run()">{{ error }} · 点击重新载入并放弃修改</view>
+    <view v-if="error" class="error" @click="run()">{{ error }} · 点击重新载入并放弃修改</view>
     <view v-if="busy">处理中…</view>
     <template v-if="report && s && !busy">
-      <text
-        v-for="(title, i) in tabs"
-        :key="title"
-        class="choice"
-        :class="{ chosen: i === tab }"
-        @click="tab = i"
-        >{{ title }}</text
-      >
+      <view class="tabs">
+        <view
+          v-for="(title, i) in tabs"
+          :key="title"
+          class="tab"
+          :class="{ selected: i === tab }"
+          @click="switchTab(i)"
+          >{{ title }}</view
+        >
+      </view>
       <template v-if="tab === 0">
+        <view class="panel">
+          <view class="heading">店铺首页</view>
+          <StoreImage
+            label="首页横幅"
+            :value="s.banner"
+            :local="local[s.banner]"
+            @choose="choose('banner')"
+            @clear="s.banner = ''"
+          />
+          店铺公告<input
+            v-model="s.announcement"
+            class="field"
+            maxlength="300"
+            placeholder="输入营业时间或活动信息"
+          />
+          热搜词<input
+            v-model="hot"
+            maxlength="620"
+            class="field"
+            placeholder="多个关键词用逗号分隔"
+          />
+        </view>
         <view class="panel"
-          ><view class="heading">首页与搜索</view>
-          <input
-            v-model="s.banner"
+          ><view class="heading">微信分享</view> 分享标题<input
+            v-model="s.shareTitle"
             class="field"
-            maxlength="1024"
-            placeholder="首页横幅 HTTPS 图片链接" />
-          <input v-model="s.announcement" class="field" placeholder="公告" />
-          <input v-model="hot" class="field" placeholder="热搜词，以逗号分隔" />
-          <input v-model="s.shareTitle" class="field" placeholder="分享标题" />
-          <input
-            v-model="s.shareImage"
-            class="field"
-            maxlength="1024"
-            placeholder="分享图 HTTPS 链接" />
-          <view>商品描述 <up-switch v-model="s.showDescription" /></view>
-          <view>详情图和视频 <up-switch v-model="s.showMedia" /></view
-        ></view>
+            maxlength="100"
+            placeholder="好友收到的分享卡片标题"
+          />
+          <StoreImage
+            label="分享图"
+            :value="s.shareImage"
+            :local="local[s.shareImage]"
+            @choose="choose('shareImage')"
+            @clear="s.shareImage = ''"
+          />
+        </view>
+        <view class="panel"
+          ><view class="heading">商品详情展示</view>
+          <view class="line"
+            >商品描述<up-switch v-model="s.showDescription" active-color="var(--theme-accent)"
+          /></view>
+          <view class="line"
+            >详情图和视频<up-switch v-model="s.showMedia" active-color="var(--theme-accent)"
+          /></view>
+        </view>
         <view class="panel"
           ><view class="heading">分类顺序与图标</view>
-          <view v-for="(c, i) in s.categories" :key="c.id"
-            >{{ names[c.id] }} <text v-if="i" class="choice" @click="up(i)">上移</text>
-            <input
-              v-model="c.icon"
-              class="field"
-              maxlength="1024"
-              placeholder="图标 HTTPS 图片链接" /></view
+          <view class="sub">{{
+            s.categories.length ? '点击图标上传或更换，使用箭头调整展示顺序' : '暂无启用的分类'
+          }}</view>
+          <view v-for="(c, i) in s.categories" :key="c.id" class="line">
+            <StoreImage
+              compact
+              :label="names[c.id] + '图标'"
+              :value="c.icon"
+              :local="local[c.icon]"
+              @choose="choose('icon', c.id)"
+              @clear="c.icon = ''"
+            />
+            <text class="grow">{{ names[c.id] }}</text>
+            <view class="move" :class="{ off: i === 0 }" aria-label="上移" @click="move(i, -1)"
+              ><image src="/static/merchant/up.png"
+            /></view>
+            <view
+              class="move"
+              :class="{ off: i === s.categories.length - 1 }"
+              aria-label="下移"
+              @click="move(i, 1)"
+              ><image src="/static/merchant/down.png"
+            /></view> </view
         ></view>
       </template>
       <template v-if="tab === 1">
@@ -123,7 +229,9 @@ onMounted(() => run());
         >
         <view v-for="(g, i) in s.groups" :key="i" class="panel">
           <input v-model="g.name" class="field" placeholder="分组名称" />
-          首页推荐 <up-switch v-model="g.recommended" />
+          <view class="line"
+            >首页推荐 <up-switch v-model="g.recommended" active-color="var(--theme-accent)"
+          /></view>
           <text class="choice" @click="editing = editing === i ? -1 : i"
             >选商品 · {{ g.productIds.length }}</text
           >
@@ -187,10 +295,54 @@ onMounted(() => run());
           >{{ v.product }} · {{ v.visitors }} 人 · {{ v.views }} 次</view
         ></view
       >
-      <button v-else class="primary" @click="run(true)">发布全部配置</button>
+      <view v-else class="dock"
+        ><button class="primary" :disabled="uploading" @click="run(true)">
+          {{ uploading ? '上传中…' : '发布全部配置' }}
+        </button></view
+      >
     </template></view
   >
 </template>
 <style scoped lang="scss">
-@import '../../styles/merchant.scss';
+@import '../../styles/merchant-manage.scss';
+.tabs {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 8rpx;
+}
+.tab {
+  flex: 1;
+  text-align: center;
+  line-height: 88rpx;
+  font-size: 26rpx;
+  border-radius: 16rpx;
+}
+.tab:nth-child(2) {
+  flex: 1.5;
+}
+.selected,
+.chosen {
+  background: var(--theme-accent-soft);
+  font-weight: 600;
+}
+.selected {
+  background: var(--theme-text);
+  color: var(--theme-bg);
+}
+.choice {
+  display: inline-flex;
+  padding: 0 24rpx;
+  border-radius: 16rpx;
+  margin: 8rpx 8rpx 16rpx 0;
+  border: 1rpx solid var(--theme-border);
+  font-size: 26rpx;
+}
+.chosen {
+  border-color: var(--theme-accent);
+  box-shadow: inset 6rpx 0 var(--theme-accent);
+}
+.sub {
+  margin-bottom: 16rpx;
+}
 </style>

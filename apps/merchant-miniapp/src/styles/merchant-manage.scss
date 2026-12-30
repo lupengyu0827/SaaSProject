@@ -1,0 +1,113 @@
+@import './tokens.scss';
+.desk {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 32rpx 32rpx calc(176rpx + env(safe-area-inset-bottom));
+  background: var(--theme-bg);
+  color: var(--theme-text);
+  font-size: 28rpx;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.panel,
+.tabs {
+  padding: 24rpx;
+  margin-bottom: 24rpx;
+  background: var(--theme-surface);
+  border-radius: $radius-card;
+  box-shadow: $shadow-luxury;
+}
+.heading {
+  font-size: 32rpx;
+  font-weight: 600;
+  margin-bottom: 16rpx;
+}
+.sub,
+.action {
+  color: var(--theme-text-secondary);
+  font-size: 24rpx;
+}
+.line,
+.actions,
+.action,
+.move,
+.tabs,
+.choice {
+  display: flex;
+  align-items: center;
+}
+.line {
+  min-height: 96rpx;
+  gap: 16rpx;
+  justify-content: space-between;
+}
+.line + .line,
+.actions {
+  border-top: 1rpx solid var(--theme-border-soft);
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.actions {
+  margin-top: 8rpx;
+}
+.action,
+.move,
+.choice {
+  min-width: 88rpx;
+  min-height: 88rpx;
+  justify-content: center;
+}
+.move image {
+  width: 40rpx;
+  height: 40rpx;
+}
+.off {
+  opacity: 0.25;
+  pointer-events: none;
+}
+.field {
+  display: block;
+  box-sizing: border-box;
+  background: var(--theme-bg);
+  padding: 20rpx 24rpx;
+  border-radius: $radius-control;
+  margin: 8rpx 0 24rpx;
+  min-height: 88rpx;
+  height: auto;
+  overflow-wrap: anywhere;
+}
+input.field {
+  height: 88rpx;
+}
+.dock {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 8;
+  background: var(--theme-surface);
+  padding: 16rpx 32rpx calc(16rpx + env(safe-area-inset-bottom));
+  border-top: 1rpx solid var(--theme-border-soft);
+}
+button {
+  font-size: 30rpx;
+  font-weight: 600;
+  line-height: 96rpx;
+  background: var(--theme-accent-soft);
+  color: var(--theme-text);
+  border-radius: $radius-control;
+}
+button::after {
+  border: none;
+}
+.primary {
+  background: var(--theme-accent);
+  color: $text-primary;
+}
+.error {
+  color: var(--theme-danger);
+  padding: 16rpx 0;
+}

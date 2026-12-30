@@ -14,11 +14,12 @@ export const tradeTools = [
   entry('销售单据', 'receipt', 'sales/index'),
   entry('锁单中', 'lock', 'lock/list'),
 ];
+export const categories = entry('分类管理', 'categories', 'products/categories');
 export const catalogTools = [
   entry('在售商品', 'active', 'products/active'),
   entry('仓库', 'warehouse', 'warehouse/list'),
   entry('商品管理', 'products', 'products/index'),
-  entry('分类管理', 'categories', 'products/categories'),
+  categories,
 ];
 export const campaign = entry('店铺运营', 'campaign', 'profile/campaign');
 export const ownerTools = [

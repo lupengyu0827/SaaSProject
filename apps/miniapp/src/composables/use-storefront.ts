@@ -1,3 +1,5 @@
+import { storefrontAssetId } from '@saas/contracts';
+import { absolutePublicMediaUrl } from '../utils/product-view';
 import { ref, type Ref } from 'vue';
 import { onShow } from '@dcloudio/uni-app';
 import { getPublicStore } from '../api/modules/store.api';
@@ -6,7 +8,9 @@ import type { Storefront, Offer } from '@saas/contracts';
 export function useStorefront(): Ref<Storefront | undefined> {
   const config = ref<Storefront>();
   let version = 0;
-  onShow(() => { void refresh(); });
+  onShow(() => {
+    void refresh();
+  });
   async function refresh(): Promise<void> {
     const code = getCurrentStoreCode(),
       request = ++version;
@@ -14,7 +18,24 @@ export function useStorefront(): Ref<Storefront | undefined> {
     if (!code) return;
     try {
       const data = await getPublicStore(code);
-      if (code === getCurrentStoreCode() && request === version) config.value = data.storefront;
+      if (code === getCurrentStoreCode() && request === version) {
+        const store = data.storefront;
+        if (!store) return;
+        const resolve = (value: string) => {
+          const id = storefrontAssetId(value);
+          return id
+            ? absolutePublicMediaUrl(
+                '/api/public/stores/' + encodeURIComponent(code) + '/media/' + id + '/content',
+              )
+            : value;
+        };
+        config.value = {
+          ...store,
+          banner: resolve(store.banner),
+          shareImage: resolve(store.shareImage),
+          categories: store.categories.map((c) => ({ ...c, icon: resolve(c.icon) })),
+        };
+      }
     } catch {
       if (request === version) config.value = undefined;
     }

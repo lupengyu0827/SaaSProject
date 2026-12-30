@@ -88,3 +88,7 @@
 4. 未解决风险、阻塞和建议的下一张任务卡。
 
 不要重复长篇项目背景，也不要粘贴完整命令日志。
+
+## 本地补充（2026-12-30）
+- pages.json 第一项必须是入口页：merchant-miniapp=pages/auth/login，miniapp=pages/index/index。新增页面一律追加，不得插到第一行。交付前检查。
+- contracts 新增导出后，本地需先 `pnpm --filter @saas/contracts build` 再跑两端 dev；提交说明里提醒。

@@ -13,7 +13,7 @@ import { computed, reactive, ref, shallowRef } from 'vue';
 import {
   getProduct,
   listProductLifecycleEvents,
-  relistProduct,
+  updateProduct, updateVariant, relistProduct,
   restockProduct,
   unlistProduct,
 } from '../../api/modules/product.api';
@@ -467,6 +467,39 @@ async function submitRestock(): Promise<void> {
   }
 }
 
+async function changeProduct(
+  field: 'name' | 'description' | 'price',
+  variant?: ProductVariantResponse,
+) {
+  const current = product.value;
+  if (!current || submitting.value) return;
+  const result = await uni.showModal({
+    title: field === 'price' ? '调整售价' : field === 'name' ? '修改商品名' : '修改描述',
+    editable: true,
+    content:
+      variant?.price ?? (field === 'description' ? (current.description ?? '') : current.name),
+  });
+  if (!result.confirm) return;
+  const value = result.content?.trim();
+  if (
+    !value ||
+    (variant && (!/^(0|[1-9]\d{0,9})(\.\d{1,2})?$/.test(value) || Number(value) <= 0))
+  ) {
+    void uni.showToast({ title: '请核对输入内容', icon: 'none' });
+    return;
+  }
+  submitting.value = true;
+  try {
+    if (variant) await updateVariant(variant.id, { version: variant.version, price: value });
+    else await updateProduct(current.id, { version: current.version, [field]: value });
+    await loadProduct(true);
+  } catch (e) {
+    void uni.showToast({ title: e instanceof Error ? e.message : '更新失败', icon: 'none' });
+  } finally {
+    submitting.value = false;
+  }
+}
+
 function handleEdit(): void {
   const current = product.value;
   if (!current) return;
@@ -477,11 +510,11 @@ function handleEdit(): void {
 function handleCreateOrder(): void {
   const current = product.value;
   if (!current) return;
-  const firstVariant = current.variants[0];
+  const firstVariant = current.variants.find(v=>v.availableStockQty>0);
   // 微信小程序运行环境（JSCore）无 URLSearchParams，使用原生拼接。
   const params = [`productId=${encodeURIComponent(current.id)}`];
   if (firstVariant) params.push(`variantId=${encodeURIComponent(firstVariant.id)}`);
-  void uni.navigateTo({ url: `/pages/order/index?${params.join('&')}` });
+  void uni.navigateTo({ url: `/pages/order/checkout?${params.join('&')}` });
 }
 
 /** 打开锁单弹层（创建 ProductReservation）。 */
@@ -787,6 +820,8 @@ onShow(() => {
       <view v-if="attributeRows.length" class="card">
         <view class="card-head">
           <text class="card-title">商品属性</text>
+          <text v-if="product.status!=='sold'" class="card-meta" @click="changeProduct('name')">编辑名称</text>
+          <text v-if="product.status!=='sold'" class="card-meta" @click="changeProduct('description')">编辑描述</text>
         </view>
         <view v-for="row in attributeRows" :key="row.label" class="attr-row">
           <text class="attr-label">{{ row.label }}</text>
@@ -804,6 +839,7 @@ onShow(() => {
           <view class="sku-head">
             <text class="sku-spec">{{ variantSpecText(variant) }}</text>
             <text class="sku-price">¥ {{ variant.price }}</text>
+            <text v-if="product.status!=='sold'" class="card-meta" @click="changeProduct('price',variant)">调价</text>
           </view>
           <view class="sku-meta">
             <text class="sku-code">{{ variant.sku }}</text>

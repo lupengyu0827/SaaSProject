@@ -15,7 +15,7 @@ import type {
   ProductReservationStatus,
 } from '@saas/contracts';
 import { computed, reactive, ref } from 'vue';
-import { onLoad } from '@dcloudio/uni-app';
+import { onLoad,onShow } from '@dcloudio/uni-app';
 
 import { listProductReservations } from '../../api/modules/reservation.api';
 import { listCategories } from '../../api/modules/product.api';
@@ -205,7 +205,6 @@ function depositText(item: ProductReservationResponse): string {
 }
 
 function openDetail(item: ProductReservationResponse): void {
-  uni.setStorageSync('reservation-preview', item);
   void uni.navigateTo({ url: `/pages/lock/detail?id=${encodeURIComponent(item.id)}` });
 }
 
@@ -218,6 +217,8 @@ function onEndDateChange(e: { detail: { value: string } }): void {
 
 onLoad(() => {
   void loadCategories();
+});
+onShow(()=>{
   void fetchReservations(true);
 });
 </script>

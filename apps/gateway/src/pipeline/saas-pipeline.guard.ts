@@ -63,6 +63,7 @@ export class SaasPipelineGuard implements CanActivate {
         context.getHandler(),
         context.getClass(),
       ]),
+      request.actor.type === 'merchant_staff',
     );
     return true;
   }

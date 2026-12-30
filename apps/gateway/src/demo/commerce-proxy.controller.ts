@@ -748,6 +748,7 @@ export class CommerceProxyController {
   }
 
   @Get('products')
+  @RequirePermission('products.read')
   @ApiOperation({ summary: '分页查询商家商品', description: '按状态、库存、分类、品牌和关键词查询商家商品读模型。' })
   list(@Req() req: SaasRequest, @Query() query: ProductListQuery): Promise<ProductPageResponse> {
     const search = new URLSearchParams();
@@ -780,6 +781,7 @@ export class CommerceProxyController {
   }
 
   @Get('products/:id')
+  @RequirePermission('products.read')
   @ApiOperation({ summary: '查询商家商品详情', description: '返回商品、库存、库位、入库快照和商家可见全部详情媒体。' })
   @ApiOkResponse(merchantProductResponseOptions)
   get(@Req() req: SaasRequest, @Param('id') id: string): Promise<ProductResponse> {

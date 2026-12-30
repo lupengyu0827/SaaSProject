@@ -1,3 +1,4 @@
+import type { ProductVariantResponse, UpdateProductVariantRequest } from '@saas/contracts';
 /** 商家商品草稿 API：统一经由 API Client 注入商家令牌、租户与请求 ID。 */
 import type {
   BindProductDraftMediaRequest,
@@ -197,4 +198,8 @@ export function deleteCategory(id: string): Promise<DeleteCatalogItemResponse> {
     method: 'DELETE',
     source: PRODUCT_SOURCE,
   });
+}
+
+export function updateVariant(id: string, data: UpdateProductVariantRequest): Promise<ProductVariantResponse> {
+  return request<ProductVariantResponse>({ path: '/commerce/variants/' + encodeURIComponent(id), method: 'PATCH', data });
 }

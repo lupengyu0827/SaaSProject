@@ -1,6 +1,7 @@
-<!-- 我的：店铺身份、套餐、资产管理、设置与服务（骨架页）。 -->
+<!-- 我的：店铺身份、商品和店主设置。 -->
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { onShow } from '@dcloudio/uni-app';
+import { computed, ref } from 'vue';
 
 import { getMerchantSession, logoutMerchant } from '../../api/modules/auth.api';
 import { getMerchantAccessToken } from '../../config/runtime';
@@ -16,9 +17,9 @@ const merchantName = computed(() => sessionStore.currentMerchant?.displayName ??
 
 interface MenuItem {
   label: string;
-  route?: string;
+  route: string;
 }
-const menuGroups: { title: string; items: MenuItem[] }[] = [
+const menuGroups = computed<{ title: string; items: MenuItem[] }[]>(() => [
   {
     title: '经营',
     items: [
@@ -26,22 +27,21 @@ const menuGroups: { title: string; items: MenuItem[] }[] = [
       { label: '商品图片上传', route: '/pages/media/upload' },
     ],
   },
-  {
-    title: '账户',
-    items: [{ label: '套餐与配额' }, { label: '店铺设置' }, { label: '关于与帮助' }],
-  },
-];
+  ...(sessionStore.currentMerchant?.actorType === 'merchant_owner'
+    ? [
+        {
+          title: '账户',
+          items: [
+            { label: '店铺设置', route: '/pages/profile/contact-settings' },
+            { label: '员工管理', route: '/pages/profile/staff' },
+          ],
+        },
+      ]
+    : []),
+]);
 
-function handleTodo(): void {
-  void uni.showToast({ title: '功能建设中，敬请期待', icon: 'none' });
-}
-
-function handleMenu(item: MenuItem): void {
-  if (item.route) {
-    void uni.navigateTo({ url: item.route });
-    return;
-  }
-  handleTodo();
+function handleMenu(item: MenuItem) {
+  void uni.navigateTo({ url: item.route });
 }
 
 async function handleLogout(): Promise<void> {
@@ -50,7 +50,10 @@ async function handleLogout(): Promise<void> {
   await uni.reLaunch({ url: '/pages/auth/login' });
 }
 
-onMounted(async () => {
+onShow(() => {
+  void refreshSession();
+});
+async function refreshSession() {
   if (!getMerchantAccessToken()) {
     await uni.reLaunch({ url: '/pages/auth/login' });
     return;
@@ -63,7 +66,7 @@ onMounted(async () => {
     sessionStore.clear();
     await uni.reLaunch({ url: '/pages/auth/login' });
   }
-});
+}
 </script>
 
 <template>

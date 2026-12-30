@@ -64,7 +64,7 @@ const categoryIndex = computed(() =>
 
 /** 筛选状态（与后端 ProductListQuery 扩展参数对齐；多平台同步/送检状态后端待接入）。 */
 const filter = reactive<{
-  status: 'all' | ProductStatus;
+  status: 'all' | 'stock' | ProductStatus;
   ownership: '' | ProductOwnershipType;
   minPrice: string;
   maxPrice: string;
@@ -165,7 +165,8 @@ async function fetchProducts(reset = false): Promise<void> {
       pageSize,
       keyword: keyword.value.trim() || undefined,
       categoryId: categoryId.value || undefined,
-      status: filter.status === 'all' ? undefined : filter.status,
+      stockState: filter.status === 'stock' ? 'in_stock' : undefined,
+      status: filter.status === 'all' || filter.status === 'stock' ? undefined : filter.status,
       sortBy: 'updatedAt',
       sortOrder: 'desc',
       ownership: filter.ownership || undefined,
@@ -805,6 +806,8 @@ onPullDownRefresh(async () => {
                   <text
                     v-for="option in [
                       { label: '全部', value: 'all' },
+                      { label: '在库', value: 'stock' },
+                      { label: '已售', value: 'sold' },
                       { label: '已上架', value: 'active' },
                       { label: '未上架', value: 'archived' },
                       { label: '草稿', value: 'draft' },
@@ -812,7 +815,7 @@ onPullDownRefresh(async () => {
                     :key="option.value"
                     class="filter-option"
                     :class="{ 'filter-option--active': filter.status === option.value }"
-                    @click="filter.status = option.value as 'all' | ProductStatus"
+                    @click="filter.status = option.value as 'all' | 'stock' | ProductStatus"
                   >{{ option.label }}</text>
                 </view>
                 <!-- 商品属性 -->

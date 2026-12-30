@@ -3,7 +3,7 @@
   - 商品图轮播 + 商品信息（销售价可显示/隐藏）
   - 锁单记录：定金支付 / 凭证 / 预计成交 / 更新时间 / 备注 / 回收部门 / 销售人员 / 锁单人员 / 锁单时间 / 数量 / 收货地址
   - 底部：修改（弹窗预填提交）/ 开单（跳转开单页）
-  - 数据：GET /product-reservations/:id（未落地回退列表页预览数据）+ GET /products/:id 补商品图
+  - 数据：GET /product-reservations/:id+ GET /products/:id 补商品图
 -->
 <script setup lang="ts">
 import type {
@@ -13,12 +13,12 @@ import type {
   ProductResponse,
 } from '@saas/contracts';
 import { computed, reactive, ref } from 'vue';
-import { onLoad } from '@dcloudio/uni-app';
+import { onLoad,onShow } from '@dcloudio/uni-app';
 
 import { getProduct } from '../../api/modules/product.api';
 import { confirmMediaUpload, createMediaUploadSession, uploadMediaFile } from '../../api/modules/media.api';
 import {
-  getProductReservation,
+  cancelProductReservation, getProductReservation,
   updateProductReservation,
 } from '../../api/modules/reservation.api';
 import EmployeePicker from '../../components/common/EmployeePicker.vue';
@@ -223,9 +223,9 @@ function openOrder(): void {
   const params = [
     `productId=${encodeURIComponent(current.productId)}`,
     `variantId=${encodeURIComponent(current.variantId)}`,
-    `quantity=${current.quantity}`,
+    `reservationId=${current.id}`,
   ].join('&');
-  void uni.navigateTo({ url: `/pages/order/index?${params}` });
+  void uni.navigateTo({ url: `/pages/order/checkout?${params}` });
 }
 
 function openProductDetail(): void {
@@ -245,14 +245,10 @@ async function loadDetail(id: string): Promise<void> {
   try {
     item.value = await getProductReservation(id);
   } catch {
-    const preview: ProductReservationResponse | undefined = uni.getStorageSync('reservation-preview');
-    if (preview && preview.id === id) {
-      item.value = preview;
-    } else {
-      errorMessage.value = '锁单详情暂不可用，请稍后重试';
-      loading.value = false;
-      return;
-    }
+    item.value = null;
+    errorMessage.value = '锁单详情暂不可用';
+    loading.value = false;
+    return;
   }
   // 补商品详情图与属性（锁单快照只有主图）。
   const current = item.value;
@@ -275,8 +271,28 @@ onLoad((query) => {
     loading.value = false;
     return;
   }
-  void loadDetail(id);
 });
+onShow(() => {
+  if (reservationId.value) void loadDetail(reservationId.value);
+});
+async function unlock() {
+  const current = item.value;
+  if (
+    !current ||
+    !(await uni.showModal({ title: '确认解锁？', content: '商品将恢复可用库存' })).confirm
+  )
+    return;
+  try {
+    await cancelProductReservation(current.id, {
+      version: current.version,
+      reason: '商家手动解锁',
+    });
+    await loadDetail(current.id);
+  } catch (e) {
+    void uni.showToast({ title: e instanceof Error ? e.message : '解锁失败', icon: 'none' });
+  }
+}
+
 </script>
 
 <template>
@@ -405,7 +421,7 @@ onLoad((query) => {
       </scroll-view>
 
       <!-- 底部操作：修改 / 开单（图 3/4） -->
-      <view class="footer">
+      <view v-if="item.status==='active'" class="footer"><button class="foot-btn foot-btn--ghost" @click="unlock">解锁</button>
         <button class="foot-btn foot-btn--ghost" @click="openEditSheet">修改</button>
         <button class="foot-btn foot-btn--primary" @click="openOrder">开单</button>
       </view>

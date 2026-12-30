@@ -1,7 +1,7 @@
 <!-- 商家经营工作台：按竞品奢当家首页信息架构重构，视觉对齐消费者端轻奢风（米白底 / 暖金 / 衬线标题 / 卡片化）。 -->
 <script setup lang="ts">
-import { onPullDownRefresh } from '@dcloudio/uni-app';
-import { onMounted, ref } from 'vue';
+import { onPullDownRefresh, onShow } from '@dcloudio/uni-app';
+import { computed, ref } from 'vue';
 
 import { getMerchantSession, logoutMerchant } from '../../api/modules/auth.api';
 import { getMerchantAccessToken } from '../../config/runtime';
@@ -19,61 +19,61 @@ const storeName = ref('当前店铺');
 interface ModuleItem {
   label: string;
   icon: string;
-  route?: string;
+  route: string;
 }
 
 /** 销售模块。 */
 const salesItems: ModuleItem[] = [
+  { label: '订单管理', icon: '/static/icons/order-list.png', route: '/pages/order/list' },
   { label: '购买意向', icon: '/static/icons/order-list.png', route: '/pages/intents/index' },
   { label: '销售单据', icon: '/static/icons/order-list.png', route: '/pages/sales/index' },
   { label: '在售商品', icon: '/static/icons/product.png', route: '/pages/products/active' },
   { label: '锁单中', icon: '/static/icons/lock.png', route: '/pages/lock/list' },
-  { label: '寄卖传送', icon: '/static/icons/consign.png' },
-  { label: '订单管理', icon: '/static/icons/order-list.png' },
 ];
 
 /** 仓库模块。 */
 const warehouseItems: ModuleItem[] = [
   { label: '仓库', icon: '/static/icons/warehouse.png', route: '/pages/warehouse/list' },
-  { label: '质押商品', icon: '/static/icons/pledge.png' },
-  { label: '商品盘点', icon: '/static/icons/inventory.png' },
-  { label: '临时仓', icon: '/static/icons/temp.png' },
-  { label: '库龄预警', icon: '/static/icons/alarm.png' },
-  { label: '采购清单', icon: '/static/icons/purchase.png' },
 ];
 
 /** 店铺模块。 */
-const storeItems: ModuleItem[] = [
-  { label: '官方微信', icon: '/static/icons/staff.png', route: '/pages/profile/contact-settings' },
-  { label: '曝光指数', icon: '/static/icons/exposure.png' },
-  { label: '员工权限', icon: '/static/icons/staff.png' },
-  { label: '其他记账', icon: '/static/icons/bookkeeping.png' },
-];
+const storeItems = computed<ModuleItem[]>(() => [
+  ...(sessionStore.currentMerchant?.actorType === 'merchant_owner'
+    ? [
+        { label: '员工管理', icon: '/static/icons/staff.png', route: '/pages/profile/staff' },
+        {
+          label: '店铺设置',
+          icon: '/static/icons/staff.png',
+          route: '/pages/profile/contact-settings',
+        },
+      ]
+    : []),
+  { label: '商品管理', icon: '/static/icons/product.png', route: '/pages/products/index' },
+  { label: '分类管理', icon: '/static/icons/inventory.png', route: '/pages/products/categories' },
+]);
 
-/** 未建设功能统一占位提示。 */
-function handleTodo(): void {
-  void uni.showToast({ title: '功能建设中，敬请期待', icon: 'none' });
-}
-
-/** 搜索。 */
-function handleSearch(): void {
-  handleTodo();
-}
-
-/** 切换店铺。 */
-function handleSwitchStore(): void {
-  handleTodo();
-}
-
-/** 模块入口跳转：已有页面真实跳转，其余占位提示。 */
-function handleModule(item: ModuleItem): void {
-  if (item.route) {
-    void uni.navigateTo({ url: item.route });
-    return;
+import { overview } from '../../api/modules/merchant.api';
+const stats = ref<Awaited<ReturnType<typeof overview>>>();
+async function refreshStats() {
+  try {
+    stats.value = await overview();
+  } catch {
+    stats.value = undefined;
   }
-  handleTodo();
 }
-
+function handleSearch() {
+  void uni.navigateTo({ url: '/pages/warehouse/list' });
+}
+function handleSwitchStore() {
+  if (sessionStore.currentMerchant?.actorType === 'merchant_owner')
+    void uni.navigateTo({ url: '/pages/profile/contact-settings' });
+}
+function handleModule(item: ModuleItem) {
+  void uni.navigateTo({ url: item.route });
+}
+function pos() {
+  void uni.switchTab({ url: '/pages/order/index' });
+}
 /** 退出商家工作台。 */
 async function handleLogout(): Promise<void> {
   await logoutMerchant();
@@ -81,7 +81,10 @@ async function handleLogout(): Promise<void> {
   await uni.reLaunch({ url: '/pages/auth/login' });
 }
 
-onMounted(async () => {
+onShow(() => {
+  void refreshSession();
+});
+async function refreshSession() {
   if (!getMerchantAccessToken()) {
     await uni.reLaunch({ url: '/pages/auth/login' });
     return;
@@ -89,6 +92,7 @@ onMounted(async () => {
   try {
     const session = await getMerchantSession();
     sessionStore.setContext(session);
+    void refreshStats();
     merchantName.value = sessionStore.currentMerchant?.displayName ?? '店铺成员';
     storeName.value = sessionStore.currentTenant?.name ?? '当前店铺';
   } catch {
@@ -97,13 +101,14 @@ onMounted(async () => {
   } finally {
     loading.value = false;
   }
-});
+}
 
 onPullDownRefresh(async () => {
   try {
     if (!getMerchantAccessToken()) return;
     const session = await getMerchantSession();
     sessionStore.setContext(session);
+    void refreshStats();
     merchantName.value = sessionStore.currentMerchant?.displayName ?? '店铺成员';
     storeName.value = sessionStore.currentTenant?.name ?? '当前店铺';
   } finally {
@@ -119,19 +124,31 @@ onPullDownRefresh(async () => {
       <view class="nav-inner">
         <view class="store-switch" @click="handleSwitchStore">
           <text class="store-name">{{ loading ? '加载中…' : storeName }}</text>
-          <text class="store-arrow">⌄</text>
+          <text
+            v-if="sessionStore.currentMerchant?.actorType === 'merchant_owner'"
+            class="store-arrow"
+            >⌄</text
+          >
         </view>
         <!-- 扫一扫 / 客服 / 消息 暂未开放（后续按真实未读数渲染红点，禁止写死数量） -->
       </view>
       <!-- 搜索 -->
       <view class="search-shell" @click="handleSearch">
         <image class="search-icon" src="/static/icons/search.png" mode="aspectFit" />
-        <text class="search-placeholder">搜索商品名称、描述、备注、独立编码</text>
+        <text class="search-placeholder">搜索商品名称、编码、SKU</text>
       </view>
     </view>
 
     <view class="body">
-      <!-- 销售模块 -->
+      <button class="start" @click="pos">＋ 销售开单</button>
+      <view v-if="stats" class="metrics"
+        ><view>今日销售 ¥{{ stats.todayAmount }} · {{ stats.todaySales }} 单</view
+        ><view
+          >今日线上订单 {{ stats.todayOrders }} · 待发货 {{ stats.awaitingShipment }} · 待联系
+          {{ stats.newIntents }}</view
+        ></view
+      >
+      <view v-else class="metrics" @click="refreshStats">刷新经营统计</view>
       <view class="section">
         <view class="section-head">
           <text class="section-mark" />
@@ -358,5 +375,17 @@ onPullDownRefresh(async () => {
 .logout-text {
   color: var(--theme-text-muted);
   font-size: 24rpx;
+}
+.start {
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
+  font-size: 34rpx;
+  border-radius: 22rpx;
+}
+.metrics {
+  padding: 24rpx 0;
+  color: var(--theme-text);
+  font-size: 26rpx;
+  line-height: 1.9;
 }
 </style>

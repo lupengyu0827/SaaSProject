@@ -56,6 +56,7 @@ export class UpdateProductReservationDto implements UpdateProductReservationRequ
   @IsOptional() @IsString() @MaxLength(200) reason?: string;
 }
 export class ProductReservationListQueryDto implements ProductReservationListQuery {
+  @IsOptional() @IsUUID() productId?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) page?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) pageSize?: number;
   @IsOptional() @IsString() @MaxLength(100) keyword?: string;

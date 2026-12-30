@@ -3,7 +3,7 @@ import { onShow } from '@dcloudio/uni-app';
 import { computed, ref } from 'vue';
 
 import { getMerchantSession, logoutMerchant } from '../../api/modules/auth.api';
-import { catalogTools, campaign, ownerTools, navigateTool } from '../../utils/merchant-menu';
+import { categories, campaign, ownerTools, navigateTool } from '../../utils/merchant-menu';
 import { getMerchantAccessToken } from '../../config/runtime';
 import { useAppTheme } from '../../composables/use-app-theme';
 import { useMerchantSessionStore } from '../../stores/use-merchant-session-store';
@@ -17,7 +17,7 @@ const merchantName = computed(() => sessionStore.currentMerchant?.displayName ??
 
 const menu = computed(() => [
   campaign,
-  ...catalogTools.slice(2),
+  categories,
   ...(isOwner.value ? ownerTools : []),
 ]);
 async function handleLogout(): Promise<void> {

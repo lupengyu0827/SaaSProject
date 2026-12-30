@@ -9,19 +9,19 @@ const sources = [
   {
     label: '自有商品入库',
     caption: '录入自有商品，可同步上架',
-    icon: '/static/icons/product.png',
+    icon: '/static/merchant/product.png',
     route: '/pages/intake/form?ownership=owned&action=stock_and_publish',
   },
   {
     label: '寄卖商品入库',
     caption: '登记寄卖人、售价分成',
-    icon: '/static/icons/consign.png',
+    icon: '/static/merchant/consign.png',
     route: '/pages/intake/form?ownership=consigned',
   },
   {
     label: '同行收货入库',
     caption: '同行收件、定价上架',
-    icon: '/static/icons/inventory.png',
+    icon: '/static/merchant/inventory.png',
     route: '/pages/intake/form?ownership=other',
   },
 ] as const;

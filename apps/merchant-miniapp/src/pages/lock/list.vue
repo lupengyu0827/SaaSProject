@@ -239,7 +239,7 @@ v-model="keyword" placeholder="搜索商品名称/描述/独立编码/系统编�
       </view>
       <view class="toolbar-spacer" />
       <view class="toolbar-filter" @click="showFilter = true">
-        <image class="filter-icon" src="/static/icons/filter.png" mode="aspectFit" />
+        <image class="filter-icon" src="/static/merchant/filter.png" mode="aspectFit" />
         <text class="filter-text">筛选</text>
       </view>
     </view>

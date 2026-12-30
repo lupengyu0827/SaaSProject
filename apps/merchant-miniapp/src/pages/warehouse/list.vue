@@ -639,7 +639,7 @@ onPullDownRefresh(async () => {
         <view class="switch-dot" :class="{ 'switch-dot--on': showAll }" />
       </view>
       <view class="toolbar-filter" @click="openFilter">
-        <image class="filter-icon" src="/static/icons/filter.png" mode="aspectFit" />
+        <image class="filter-icon" src="/static/merchant/filter.png" mode="aspectFit" />
         <text class="filter-text">筛选</text>
       </view>
 

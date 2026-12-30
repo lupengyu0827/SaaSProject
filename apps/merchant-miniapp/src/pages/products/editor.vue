@@ -380,7 +380,7 @@ onUnload(() => {
 
       <view class="section">
         <view class="section-head">
-          <image class="section-icon" src="/static/merchant/image.svg" mode="aspectFit" />
+          <image class="section-icon" src="/static/merchant/image.png" mode="aspectFit" />
           <text class="section-title">1. 商品图片</text>
         </view>
         <scroll-view v-if="localImages.length" class="image-scroll" scroll-x>
@@ -408,7 +408,7 @@ onUnload(() => {
 
       <view class="section">
         <view class="section-head">
-          <image class="section-icon" src="/static/merchant/file-text.svg" mode="aspectFit" />
+          <image class="section-icon" src="/static/merchant/file-text.png" mode="aspectFit" />
           <text class="section-title">2. 基本资料</text>
         </view>
         <view class="field">
@@ -457,7 +457,7 @@ onUnload(() => {
 
       <view class="section">
         <view class="section-head">
-          <image class="section-icon" src="/static/merchant/sparkles.svg" mode="aspectFit" />
+          <image class="section-icon" src="/static/merchant/sparkles.png" mode="aspectFit" />
           <text class="section-title">3. 成色与属性</text>
         </view>
         <view class="field">
@@ -490,7 +490,7 @@ onUnload(() => {
 
       <view v-if="previewing" class="preview">
         <view class="preview-head">
-          <image class="preview-icon" src="/static/merchant/eye.svg" mode="aspectFit" />
+          <image class="preview-icon" src="/static/merchant/eye.png" mode="aspectFit" />
           <text class="preview-kicker">CONSUMER PREVIEW</text>
         </view>
         <image

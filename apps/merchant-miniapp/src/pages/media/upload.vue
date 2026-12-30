@@ -159,15 +159,15 @@ function persistQueue(): void {
 function statusIcon(status: UploadQueueItem['status']): string | null {
   switch (status) {
     case 'uploaded':
-      return '/static/merchant/check-circle.svg';
+      return '/static/merchant/check-circle.png';
     case 'failed':
-      return '/static/merchant/alert-circle.svg';
+      return '/static/merchant/alert-circle.png';
     case 'canceled':
-      return '/static/merchant/x-circle.svg';
+      return '/static/merchant/x-circle.png';
     case 'uploading':
-      return '/static/merchant/upload-cloud.svg';
+      return '/static/merchant/upload-cloud.png';
     default:
-      return '/static/merchant/image.svg';
+      return '/static/merchant/image.png';
   }
 }
 
@@ -188,7 +188,7 @@ onLoad((query) => {
 
     <view class="actions">
       <button class="btn-secondary" :disabled="uploading" @click="handleChoose">
-        <image class="btn-icon" src="/static/merchant/camera.svg" mode="aspectFit" />
+        <image class="btn-icon" src="/static/merchant/camera.png" mode="aspectFit" />
         <text>拍照或选择图片</text>
       </button>
       <button
@@ -202,7 +202,7 @@ onLoad((query) => {
     </view>
 
     <view v-if="queue.length === 0" class="empty-state">
-      <image class="empty-icon" src="/static/merchant/upload-cloud.svg" mode="aspectFit" />
+      <image class="empty-icon" src="/static/merchant/upload-cloud.png" mode="aspectFit" />
       <text class="empty-text">尚未选择图片，单批最多 20 张</text>
     </view>
 
@@ -232,14 +232,14 @@ onLoad((query) => {
           class="action-btn retry"
           @click="handleRetry(item)"
         >
-          <image class="action-icon" src="/static/merchant/refresh-cw.svg" mode="aspectFit" />
+          <image class="action-icon" src="/static/merchant/refresh-cw.png" mode="aspectFit" />
         </view>
         <view
           v-else-if="item.status !== 'uploaded'"
           class="action-btn cancel"
           @click="handleCancel(item)"
         >
-          <image class="action-icon" src="/static/merchant/x-circle.svg" mode="aspectFit" />
+          <image class="action-icon" src="/static/merchant/x-circle.png" mode="aspectFit" />
         </view>
       </view>
     </view>

@@ -159,7 +159,7 @@ onReachBottom(() => void loadProducts(false));
   <view class="page" :class="themeClass">
     <!-- 搜索 -->
     <view class="search-shell">
-      <image class="search-icon" src="/static/icons/search.png" mode="aspectFit" />
+      <image class="search-icon" src="/static/merchant/search.png" mode="aspectFit" />
       <input
         v-model="keyword"
         class="search-input"

@@ -94,7 +94,7 @@ onPullDownRefresh(async () => {
       class="create-btn"
       @click="handleCreate"
     >
-      <image class="create-icon" src="/static/merchant/plus.svg" mode="aspectFit" />
+      <image class="create-icon" src="/static/merchant/plus.png" mode="aspectFit" />
       <text>新建商品草稿</text>
     </view>
 

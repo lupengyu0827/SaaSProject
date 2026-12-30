@@ -9,8 +9,8 @@ import { useMerchantSessionStore } from '../../stores/use-merchant-session-store
 const { themeClass } = useAppTheme();
 const sessionStore = useMerchantSessionStore();
 const submitting = ref(false);
-/** 本地联调预填的测试账号（owner@s0-mobile.local），便于登录调试；上线前必须移除。 */
-const form = reactive({ email: 'owner@s0-mobile.local', password: 'S0-Mobile-Test-2026!' });
+/** 本地联调预填的测试账号（demo@shiguang.local），便于登录调试；上线前必须移除。 */
+const form = reactive({ email: 'demo@shiguang.local', password: 'demo123456' });
 
 /** 提交商家账号密码登录。 */
 async function handleLogin(): Promise<void> {

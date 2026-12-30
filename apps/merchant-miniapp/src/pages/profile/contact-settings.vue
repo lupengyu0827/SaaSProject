@@ -226,7 +226,7 @@ function mimeFromPath(path: string): MediaMimeType {
   margin-top: 36rpx;
   border: 0;
   border-radius: 8rpx;
-  color: var(--theme-on-accent);
+  color: #fff;
   background: var(--theme-accent);
   line-height: 84rpx;
 }

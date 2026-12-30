@@ -230,10 +230,15 @@ const palette = usePalette();
   text-overflow: ellipsis;
 }
 .search {
-  padding: 12rpx;
+  width: 72rpx;
+  height: 72rpx;
+  flex: none;
   display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 50%;
   border: 1rpx solid currentColor;
+  box-sizing: border-box;
 }
 .headline {
   position: absolute;

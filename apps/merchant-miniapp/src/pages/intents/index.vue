@@ -137,7 +137,7 @@ onPullDownRefresh(() => {
   background: var(--theme-surface);
 }
 .pill.active {
-  color: var(--theme-on-accent);
+  color: #fff;
   background: var(--theme-accent);
 }
 .card {
@@ -185,7 +185,7 @@ onPullDownRefresh(() => {
   height: 68rpx;
   flex: 1;
   margin: 0;
-  color: var(--theme-on-accent);
+  color: #fff;
   background: var(--theme-accent);
   font-size: 21rpx;
   line-height: 68rpx;

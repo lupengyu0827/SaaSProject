@@ -31,6 +31,7 @@ const ALLOWED_PURPOSES: MediaPurpose[] = [
   'recycling',
   'after_sale',
   'store_branding',
+  'storefront',
   'receipt',
 ];
 const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024;
@@ -157,7 +158,7 @@ export class MediaService {
     if (!ALLOWED_PURPOSES.includes(input.purpose)) {
       throw mediaConflict(MediaErrorCode.UPLOAD_MISMATCH, '不支持该媒体用途');
     }
-    if (!ALLOWED_MIME_TYPES.includes(input.mimeType)) {
+    if (!ALLOWED_MIME_TYPES.includes(input.mimeType) || (input.purpose === 'storefront' && input.mimeType === 'video/mp4')) {
       throw mediaConflict(MediaErrorCode.UNSUPPORTED_MIME_TYPE, '不支持该图片格式');
     }
     if (

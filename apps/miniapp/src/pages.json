@@ -77,6 +77,18 @@
       "style": {
         "navigationBarTitleText": "确认订单"
       }
+    },
+    {
+      "path": "pages/favorites/index",
+      "style": {
+        "navigationBarTitleText": "我的收藏"
+      }
+    },
+    {
+      "path": "pages/footprint/index",
+      "style": {
+        "navigationBarTitleText": "浏览足迹"
+      }
     }
   ],
   "globalStyle": {

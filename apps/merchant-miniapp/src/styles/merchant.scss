@@ -1,0 +1,60 @@
+.desk {
+  min-height: 100vh;
+  background: var(--theme-bg);
+  padding: 26rpx 28rpx 100rpx;
+  box-sizing: border-box;
+  color: var(--theme-text);
+  font-size: 27rpx;
+  line-height: 1.65;
+}
+.panel {
+  padding: 28rpx;
+  margin: 20rpx 0;
+  background: var(--theme-surface);
+  border-radius: 22rpx;
+}
+.heading {
+  font-size: 36rpx;
+  font-weight: 700;
+}
+.line {
+  display: flex;
+  gap: 18rpx;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.thumb {
+  width: 126rpx;
+  height: 126rpx;
+  border-radius: 14rpx;
+}
+.sub {
+  font-size: 24rpx;
+  color: var(--theme-text-secondary);
+}
+.field,
+.choice {
+  padding: 18rpx;
+  margin: 16rpx 0;
+  background: var(--theme-bg);
+  border-radius: 12rpx;
+}
+.choice {
+  display: inline-block;
+  margin: 8rpx;
+  padding: 12rpx 22rpx;
+}
+.primary,
+.chosen {
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
+}
+.primary {
+  margin-top: 20rpx;
+  font-size: 29rpx;
+}
+.amount {
+  color: var(--theme-accent);
+  font-size: 38rpx;
+  font-weight: 600;
+}

@@ -3,6 +3,7 @@ export type PurchaseIntentStatus = 'new' | 'contacted' | 'completed' | 'closed';
 export type PurchaseIntentSource = 'cart' | 'product_detail';
 
 export enum PurchaseIntentErrorCode {
+  STORE_CLOSED = 'PURCHASE_INTENT_STORE_CLOSED',
   CONTACT_NOT_CONFIGURED = 'PURCHASE_INTENT_CONTACT_NOT_CONFIGURED',
   PRODUCT_NOT_AVAILABLE = 'PURCHASE_INTENT_PRODUCT_NOT_AVAILABLE',
   NO_VALID_SELECTION = 'PURCHASE_INTENT_NO_VALID_SELECTION',

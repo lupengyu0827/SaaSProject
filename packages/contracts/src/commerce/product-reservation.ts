@@ -72,6 +72,7 @@ export interface ProductReservationResponse {
 }
 
 export interface ProductReservationListQuery {
+  productId?:string;
   page?: number;
   pageSize?: number;
   /** 商品名/描述/独立编码/系统编码。 */

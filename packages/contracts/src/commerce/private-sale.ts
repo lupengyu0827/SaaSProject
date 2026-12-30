@@ -16,7 +16,9 @@ export interface ConfirmPrivateSaleRequest {
 export interface PrivateSaleReceiptResponse {
   id: string;
   saleNo: string;
-  intentId: string;
+  intentId: string | null;
+  paymentMethod?: string | null;
+  customerName?: string | null;
   reservationId: string | null;
   productId: string;
   variantId: string;
@@ -48,4 +50,37 @@ export interface PrivateSaleReceiptListResponse {
   total: number;
   page: number;
   pageSize: number;
+}
+
+export const POS_METHODS = ['微信', '支付宝', '现金', '银行卡', '其他'] as const;
+export interface PosSaleRequest extends ConfirmPrivateSaleRequest {
+  variantId: string;
+  intentId?: string;
+  reservationId?: string;
+  customerName?: string;
+  phone?: string;
+  amount: string;
+  paymentMethod: (typeof POS_METHODS)[number];
+}
+export interface MerchantOverview {
+  todayAmount: string;
+  todaySales: number;
+  todayOrders: number;
+  awaitingShipment: number;
+  newIntents: number;
+  totalAmount: string;
+  totalSales: number;
+}
+export interface MerchantStore {
+  name: string;
+  open: boolean;
+}
+export interface StaffInput {
+  displayName: string;
+  email: string;
+  password: string;
+}
+export interface StaffMember extends Omit<StaffInput, 'password'> {
+  id: string;
+  status: string;
 }

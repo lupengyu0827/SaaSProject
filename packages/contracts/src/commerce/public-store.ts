@@ -12,6 +12,7 @@ export interface PublicStoreThemeResponse {
 /** 消费者店铺公开资料；不暴露内部 tenantId、订阅和联系方式。 */
 export interface PublicStoreResponse {
   storeCode: string;
+  open?: boolean;
   name: string;
   logoUrl: string | null;
   theme: PublicStoreThemeResponse;

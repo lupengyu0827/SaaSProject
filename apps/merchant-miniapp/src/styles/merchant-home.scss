@@ -1,0 +1,49 @@
+@import './tokens.scss';
+.page {
+  min-height: 100vh;
+  padding: 0 32rpx calc(40rpx + env(safe-area-inset-bottom));
+  background: var(--theme-bg);
+  color: var(--theme-text);
+  font-size: 26rpx;
+}
+.nav {
+  display: flex;
+  align-items: center;
+  height: 96rpx;
+  max-width: calc(100% - 100px);
+  font: 700 36rpx $font-display;
+}
+.truncate {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.card {
+  background: var(--theme-surface);
+  border-radius: $radius-card;
+  box-shadow: $shadow-luxury;
+}
+.ink {
+  background: var(--theme-text);
+  color: var(--theme-bg);
+}
+.title {
+  font-size: 30rpx;
+  font-weight: 600;
+  margin: 32rpx 0 16rpx;
+}
+.arrow {
+  color: var(--theme-text-secondary);
+  font-size: 36rpx;
+  margin-left: 12rpx;
+}
+.logout {
+  margin-top: 24rpx;
+  text-align: center;
+  padding: 28rpx;
+  color: var(--theme-text-secondary);
+}
+.pressed {
+  opacity: 0.6;
+}

@@ -24,6 +24,8 @@ const menuGroups = computed<{ title: string; items: MenuItem[] }[]>(() => [
     title: '店铺',
     items: [
       { label: '店铺运营（分组/装修/优惠券/热搜/分享/足迹）', route: '/pages/profile/campaign' },
+      { label: '商品管理', route: '/pages/products/index' },
+      { label: '分类管理', route: '/pages/products/categories' },
       { label: '店铺设置', route: '/pages/profile/contact-settings' },
       { label: '员工管理', route: '/pages/profile/staff' },
     ],
